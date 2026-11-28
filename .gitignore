@@ -1,0 +1,9 @@
+# Local credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+
+# Build output
+backend/target/
+frontend/node_modules/
+frontend/dist/
