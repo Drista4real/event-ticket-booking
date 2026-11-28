@@ -31,4 +31,21 @@ public class SessionSeat {
 
     protected SessionSeat() {
     }
+
+    public UUID id() {
+        return id;
+    }
+
+    public BigDecimal price() {
+        return price;
+    }
+
+    public String status() {
+        return status;
+    }
+
+    public void holdFor(UUID bookingId) {
+        currentBookingId = bookingId;
+        status = "HELD";
+    }
 }

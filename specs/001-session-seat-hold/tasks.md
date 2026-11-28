@@ -11,8 +11,8 @@ Nguồn nghiệp vụ: [đặc tả](spec.md), [kế hoạch bốn mốc](plan.m
 
 ## Mốc 2 · US1 giữ một ghế và US3 chọn đúng suất
 
-- [ ] T005 [US1] Viết các ca giữ thành công, suất đóng bán và rollback trong `backend/src/test/java/vn/eventbooking/SeatHoldServiceTest.java`. Dùng fixture ghế đã bán để kiểm AC-08 và AC-09.
-- [ ] T006 [US1] Triển khai giao dịch giữ ghế, lưu giá và tạo đơn trong `backend/src/main/java/vn/eventbooking/booking/application/SeatHoldService.java`. Nghiệm thu AC-01, AC-08 và AC-09 bằng test của T005.
+- [x] T005 [US1] Viết các ca giữ thành công, suất đóng bán và rollback trong `backend/src/test/java/vn/eventbooking/SeatHoldServiceTest.java`. Dùng fixture ghế đã bán để kiểm AC-08 và AC-09.
+- [x] T006 [US1] Triển khai giao dịch giữ ghế, lưu giá và tạo đơn trong `backend/src/main/java/vn/eventbooking/booking/application/SeatHoldService.java`. Nghiệm thu AC-01, AC-08 và AC-09 bằng test của T005.
 
 ## Mốc 3 · US2 hết hạn và US3 tranh ghế
 
