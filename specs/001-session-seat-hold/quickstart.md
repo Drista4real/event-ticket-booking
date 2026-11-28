@@ -21,5 +21,5 @@ Spring Boot áp dụng migration, rồi phép kiểm gọi `Flyway.validate()`. 
 
 | Môi trường | Trạng thái |
 |---|---|
-| PostgreSQL Testcontainers | 18 test đạt, gồm 4 test API. |
-| Supabase phát triển | Chờ xác thực CLI và cấp project để chạy T012. |
+| PostgreSQL Testcontainers | Chạy lại `verify` với `postgres:17.12-alpine`, cùng phiên bản PostgreSQL với project phát triển. Cả 18 test đạt, gồm 4 test API. |
+| Supabase phát triển | CLI đã kết nối, hai khách thử đã đăng nhập và kết nối TLS tới Session pooler đã được kiểm tra. Lần chạy T012 dừng ở bước Flyway mở kết nối với mã PostgreSQL `28P01`. Chưa có kết quả migration, tranh ghế hoặc kiểm tra chủ đơn trên Supabase. |

@@ -98,6 +98,8 @@ class SupabaseSeatHoldIT {
                     SELECT current_booking_id FROM booking_app.session_seats
                     WHERE id=? AND status='HELD'
                     """, UUID.class, inventory)).isEqualTo(id);
+            System.out.printf("T012: winner=%s POST=201, other POST=409 SEAT_HELD; owner GET=200, "
+                    + "other GET=404; one booking item, matching customer and HELD seat.%n", firstWon ? "A" : "B");
         } finally {
             transactions.executeWithoutResult(tx -> {
                 List<UUID> ids = jdbc.queryForList("SELECT booking_id FROM booking_app.booking_items WHERE session_seat_id=?",
