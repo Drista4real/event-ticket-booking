@@ -28,7 +28,7 @@ class SeatExpiryTest extends SeatHoldIntegrationTest {
         var expired = holds.findBooking(customer, original.bookingId()).orElseThrow();
         assertThat(expired.status()).isEqualTo("EXPIRED");
         assertThat(expired.expiresAt()).isEqualTo(DEADLINE);
-        assertThat(status(original.bookingId())).isEqualTo("EXPIRED");
+        assertThat(storedStatus(original.bookingId())).isEqualTo("EXPIRED");
         assertThat(owner()).isNull();
         assertThat(jdbc.queryForObject("SELECT status FROM booking_app.session_seats WHERE session_id = ?",
                 String.class, SESSION)).isEqualTo("AVAILABLE");
@@ -44,12 +44,12 @@ class SeatExpiryTest extends SeatHoldIntegrationTest {
         expiry.releaseOverdueBatch();
         expiry.releaseOverdueBatch();
 
-        assertThat(status(other.bookingId())).isEqualTo("EXPIRED");
+        assertThat(storedStatus(other.bookingId())).isEqualTo("EXPIRED");
         assertThat(jdbc.queryForObject("SELECT status FROM booking_app.session_seats WHERE session_id = ?",
                 String.class, other.sessionId())).isEqualTo("AVAILABLE");
         assertThat(holds.findBooking(customer, first.bookingId()).orElseThrow().status()).isEqualTo("EXPIRED");
         assertThat(owner()).isEqualTo(next.bookingId());
-        assertThat(status(next.bookingId())).isEqualTo("PENDING_PAYMENT");
+        assertThat(storedStatus(next.bookingId())).isEqualTo("PENDING_PAYMENT");
     }
 
     @Test
@@ -58,12 +58,12 @@ class SeatExpiryTest extends SeatHoldIntegrationTest {
         when(clock.instant()).thenReturn(DEADLINE.minusSeconds(1));
         assertThatThrownBy(() -> holds.hold(UUID.randomUUID(), SESSION, SEAT))
                 .isInstanceOf(SeatHoldException.class).hasMessage("SEAT_HELD");
-        assertThat(status(original.bookingId())).isEqualTo("PENDING_PAYMENT");
+        assertThat(storedStatus(original.bookingId())).isEqualTo("PENDING_PAYMENT");
 
         when(clock.instant()).thenReturn(DEADLINE);
         var next = holds.hold(UUID.randomUUID(), SESSION, SEAT);
-        assertThat(status(original.bookingId())).isEqualTo("EXPIRED");
-        assertThat(status(next.bookingId())).isEqualTo("PENDING_PAYMENT");
+        assertThat(storedStatus(original.bookingId())).isEqualTo("EXPIRED");
+        assertThat(storedStatus(next.bookingId())).isEqualTo("PENDING_PAYMENT");
         assertThat(owner()).isEqualTo(next.bookingId());
         assertThat(next.expiresAt()).isEqualTo(DEADLINE.plusSeconds(600));
     }

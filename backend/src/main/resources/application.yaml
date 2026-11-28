@@ -1,6 +1,17 @@
 spring:
   application:
     name: event-ticket-booking
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${BOOKING_JWT_ISSUER}
+          jwk-set-uri: ${BOOKING_JWT_JWKS_URI}
+          audiences: ${BOOKING_JWT_AUDIENCE:authenticated}
+          jws-algorithms: ES256,RS256
   datasource:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:5}

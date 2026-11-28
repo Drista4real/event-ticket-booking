@@ -23,7 +23,7 @@ Nguồn nghiệp vụ: [đặc tả](spec.md), [kế hoạch bốn mốc](plan.m
 
 ## Mốc 4 · API và tích hợp
 
-- [ ] T011 [US1] Viết test tại `backend/src/test/java/vn/eventbooking/SeatHoldApiTest.java` và nối POST giữ ghế, GET đơn với principal trong `backend/src/main/java/vn/eventbooking/booking/api/` theo hợp đồng REST.
-- [ ] T012 Kiểm chứng trên project Supabase phát triển với hai khách, chạy Flyway validate, đối chiếu quyền sở hữu đơn và ghi kết quả ở `specs/001-session-seat-hold/quickstart.md`.
+- [x] T011 [US1] Viết test tại `backend/src/test/java/vn/eventbooking/SeatHoldApiTest.java` và nối POST giữ ghế, GET đơn với principal trong `backend/src/main/java/vn/eventbooking/booking/api/` theo hợp đồng REST.
+- [x] T012 Kiểm chứng trên project Supabase phát triển với hai khách, chạy Flyway validate, đối chiếu quyền sở hữu đơn và ghi kết quả ở `specs/001-session-seat-hold/quickstart.md`.
 
 T001–T004 là nền cho T005–T006. Sau mốc 2, T007 và T008 có thể viết độc lập; mốc 4 dùng kết quả của mốc 3. AC-02, AC-03 và AC-06 thuộc lần tích hợp thanh toán và vé.
