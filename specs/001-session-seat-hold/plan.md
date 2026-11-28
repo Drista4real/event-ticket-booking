@@ -1,6 +1,7 @@
 # Kế hoạch triển khai 001 · Giữ một ghế theo suất diễn
 
-**Chờ duyệt trước khi code · 28/11/2026**  
+**Mốc 1 đã được duyệt triển khai · 28/11/2026**
+
 **Đầu vào:** [Đặc tả A01 đã duyệt](spec.md). **Mục tiêu:** khách giữ được một ghế trong 10 phút, thấy hạn giữ và có thể đặt lại ghế ngay khi lượt giữ cũ hết hạn.
 
 ## Cấu trúc dự án
