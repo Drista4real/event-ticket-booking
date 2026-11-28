@@ -50,4 +50,4 @@ Mỗi tiêu chí là một phép thử độc lập. Ghế mặc định là A01
 
 **Mốc nghiệm thu đầu tiên** gồm AC-01, AC-04, AC-05, AC-07, AC-08 và AC-09. Với AC-08 và AC-09 có thể chuẩn bị sẵn một ghế đã bán. AC-02, AC-03 và AC-06 được nghiệm thu khi tích hợp thanh toán và vé.
 
-Nguồn nghiệp vụ: [Quy trình đặt vé sự kiện và các tình huống A01](https://chatgpt.com/space/page_f70004418ee48191a5395e681261ac47).
+Nguồn nghiệp vụ: [Quy trình đặt vé sự kiện và ba tình huống minh họa với ghế A01](https://chatgpt.com/space/page_f70004418ee48191a5395e681261ac47).

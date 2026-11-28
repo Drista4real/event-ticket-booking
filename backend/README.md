@@ -1,0 +1,27 @@
+# Backend đặt vé sự kiện
+
+## Chạy mốc 1 của tính năng 001 trên máy phát triển
+
+Cần JDK 25 và Docker Engine chạy Linux containers. Mở PowerShell trong thư mục `backend/`.
+
+```powershell
+.\mvnw.cmd '-Dtest=SeatSchemaTest' test
+.\mvnw.cmd verify
+```
+
+Testcontainers khởi tạo PostgreSQL trống, Flyway dựng schema `booking_app`, rồi bộ test thêm A01 vào hai suất 19:00 và 21:00. Hai phép thử xác nhận có thể mở bán cùng ghế vật lý ở hai suất và PostgreSQL từ chối bản ghi trùng trong cùng suất. Mỗi test tự rollback dữ liệu. Image mặc định là `postgres:18-alpine`. Để đối chiếu với phiên bản chính của project Supabase, dùng ví dụ `-Dtest.postgres.image=postgres:17-alpine` nếu project chạy PostgreSQL 17.
+
+## Kết nối project Supabase phát triển
+
+Trong mục **Connect**, lấy endpoint direct của project phát triển, hoặc dùng **Session pooler** khi máy chỉ có IPv4. Dùng tài khoản PostgreSQL cho JDBC. Lấy chứng chỉ gốc từ **Database settings** và đặt `sslmode=verify-full`, `sslrootcert` trong JDBC URL. Lấy tên người dùng theo đúng loại endpoint đã chọn. [Kết nối PostgreSQL trên Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+| Biến môi trường của tiến trình backend | Giá trị cần cung cấp |
+|---|---|
+| `SPRING_DATASOURCE_URL` | JDBC URL của ứng dụng, dạng `jdbc:postgresql://HOST:5432/postgres?sslmode=verify-full&sslrootcert=C:/certs/supabase.crt` |
+| `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Thông tin tài khoản ứng dụng |
+| `SPRING_FLYWAY_URL`, `SPRING_FLYWAY_USER`, `SPRING_FLYWAY_PASSWORD` | JDBC URL và tài khoản migration của cùng database |
+| `DB_POOL_SIZE` | Số kết nối tối đa cho mỗi tiến trình ứng dụng, mặc định 5 |
+
+Trong project phát triển, tài khoản migration cần quyền tạo schema `booking_app` hoặc sở hữu schema đã chuẩn bị sẵn. Tài khoản ứng dụng cần `USAGE` trên schema và quyền đọc/ghi các bảng nghiệp vụ theo chức năng. Giữ schema này ngoài danh sách schema exposed của Data API. Cung cấp mật khẩu qua môi trường hoặc secret manager của máy chạy.
+
+Khi đã chọn đúng project phát triển và thiết lập các biến trên, chạy `.\mvnw.cmd spring-boot:run`. Khi khởi động, Flyway áp dụng các migration còn thiếu và Hibernate kiểm tra mapping. Dữ liệu mẫu chỉ nằm trong `src/test/resources/fixtures/`.

@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: event-ticket-booking
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+  flyway:
+    schemas: booking_app
+    default-schema: booking_app
+    clean-disabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: booking_app
