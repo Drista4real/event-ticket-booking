@@ -9,3 +9,5 @@
 | `GET /api/v1/bookings/{bookingId}` của khách sở hữu | `200 OK` kèm mã đơn, suất, ghế, trạng thái có hiệu lực tại thời điểm tra cứu và hạn giữ ban đầu. |
 
 Cả hai API yêu cầu xác thực. Danh tính khách lấy từ principal đã xác minh ở backend. Yêu cầu chưa xác thực trả `401`. Với truy vấn đơn không tồn tại hoặc thuộc khách khác, trả `404`. Phản hồi tranh ghế chỉ mô tả tình trạng ghế. Frontend dựa vào `expiresAt` để hiển thị đồng hồ, backend quyết định hiệu lực thực tế.
+
+Gửi access token của khách trong header `Authorization: Bearer <access_token>`. Gửi JSON với `Content-Type: application/json`. Body giữ ghế chỉ có một trường `seatId`. Backend trả lỗi nghiệp vụ dưới dạng `{"code":"SEAT_HELD"}` khi khách khác đang giữ ghế. Hai trường hợp tra cứu đơn trả `404` đều có body rỗng.

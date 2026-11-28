@@ -31,3 +31,9 @@ Trong mục **Connect**, lấy endpoint direct của project phát triển, ho�
 Trong project phát triển, tài khoản migration cần quyền tạo schema `booking_app` hoặc sở hữu schema đã chuẩn bị sẵn. Tài khoản ứng dụng cần `USAGE` trên schema và quyền đọc/ghi các bảng nghiệp vụ theo chức năng. Giữ schema này ngoài danh sách schema exposed của Data API. Cung cấp mật khẩu qua môi trường hoặc secret manager của máy chạy.
 
 Khi đã chọn đúng project phát triển và thiết lập các biến trên, chạy `.\mvnw.cmd spring-boot:run`. Khi khởi động, Flyway áp dụng các migration còn thiếu và Hibernate kiểm tra mapping. Dữ liệu mẫu chỉ nằm trong `src/test/resources/fixtures/`.
+
+## API giữ ghế của tính năng 001
+
+Trước khi khởi động backend, đặt `BOOKING_JWT_ISSUER` thành `https://<project-ref>.supabase.co/auth/v1` và `BOOKING_JWT_JWKS_URI` thành URL issuer nối với `/.well-known/jwks.json`. Dùng signing key bất đối xứng ES256 hoặc RS256. Backend xác minh chữ ký, issuer, audience, thời hạn và UUID khách trong `sub`. Audience mặc định là `authenticated` và có thể cấu hình qua `BOOKING_JWT_AUDIENCE`. [JWT của Supabase Auth](https://supabase.com/docs/guides/auth/jwts)
+
+Chạy `.\mvnw.cmd '-Dtest=SeatHoldApiTest' test` để thử hai API trên PostgreSQL trong Docker. Xem [các bước kiểm chứng với hai khách trên Supabase](../specs/001-session-seat-hold/quickstart.md).

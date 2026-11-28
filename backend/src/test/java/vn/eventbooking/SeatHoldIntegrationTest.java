@@ -54,7 +54,7 @@ abstract class SeatHoldIntegrationTest {
         when(clock.instant()).thenReturn(START);
     }
 
-    String status(UUID bookingId) {
+    String storedStatus(UUID bookingId) {
         return jdbc.queryForObject("SELECT status FROM booking_app.bookings WHERE id = ?", String.class, bookingId);
     }
 
