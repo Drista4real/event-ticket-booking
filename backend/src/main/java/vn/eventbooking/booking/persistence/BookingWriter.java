@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import vn.eventbooking.booking.application.SeatHoldReceipt;
 
 @Repository
 public class BookingWriter {
@@ -14,6 +15,25 @@ public class BookingWriter {
 
     public BookingWriter(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public boolean expirePending(UUID bookingId, Instant now) {
+        return jdbc.update("""
+                UPDATE booking_app.bookings SET status = 'EXPIRED'
+                WHERE id = ? AND status = 'PENDING_PAYMENT' AND expires_at <= ?
+                """, bookingId, Timestamp.from(now)) == 1;
+    }
+
+    public SeatHoldReceipt receipt(UUID bookingId) {
+        return jdbc.queryForObject("""
+                SELECT s.session_id, s.seat_id, p.seat_number, b.status, b.expires_at
+                FROM booking_app.bookings b JOIN booking_app.booking_items i ON i.booking_id = b.id
+                JOIN booking_app.session_seats s ON s.id = i.session_seat_id
+                JOIN booking_app.seats p ON p.id = s.seat_id
+                WHERE b.id = ?
+                """, (row, index) -> new SeatHoldReceipt(bookingId, row.getObject("session_id", UUID.class),
+                row.getObject("seat_id", UUID.class), row.getString("seat_number"), row.getString("status"),
+                row.getTimestamp("expires_at").toInstant()), bookingId);
     }
 
     public UUID insertPending(UUID customerId, UUID sessionSeatId, BigDecimal price,

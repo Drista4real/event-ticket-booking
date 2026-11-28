@@ -11,6 +11,12 @@ Cần JDK 25 và Docker Engine chạy Linux containers. Mở PowerShell trong th
 
 Testcontainers khởi tạo PostgreSQL trống, Flyway dựng schema `booking_app`, rồi bộ test thêm A01 vào hai suất 19:00 và 21:00. Hai phép thử xác nhận có thể mở bán cùng ghế vật lý ở hai suất và PostgreSQL từ chối bản ghi trùng trong cùng suất. Mỗi test tự rollback dữ liệu. Image mặc định là `postgres:18-alpine`. Để đối chiếu với phiên bản chính của project Supabase, dùng ví dụ `-Dtest.postgres.image=postgres:17-alpine` nếu project chạy PostgreSQL 17.
 
+## Hết hạn và tranh ghế của tính năng 001
+
+Chạy `.\mvnw.cmd '-Dtest=SeatExpiryTest,SeatContentionTest' test` trong `backend/`. Các test điều khiển đồng hồ backend và gọi tác vụ dọn trực tiếp. Ca tranh ghế cho 2 hoặc 100 khách xuất phát cùng lúc tại service; các giao dịch dùng pool kết nối PostgreSQL của ứng dụng. Test đối chiếu người thắng với chủ ghế và đếm số đơn, dòng đơn thực tế.
+
+Khi ứng dụng chạy, tác vụ nền mặc định xét tối đa 100 lượt quá hạn mỗi 30 giây và bỏ qua ghế đang bị khóa ở lượt quét đó. Có thể cấu hình lịch bằng `booking.expiry-cron`. Đọc đơn hoặc đặt lại ghế sẽ kiểm tra hạn ngay trong giao dịch, kể cả giữa hai lần quét.
+
 ## Kết nối project Supabase phát triển
 
 Trong mục **Connect**, lấy endpoint direct của project phát triển, hoặc dùng **Session pooler** khi máy chỉ có IPv4. Dùng tài khoản PostgreSQL cho JDBC. Lấy chứng chỉ gốc từ **Database settings** và đặt `sslmode=verify-full`, `sslrootcert` trong JDBC URL. Lấy tên người dùng theo đúng loại endpoint đã chọn. [Kết nối PostgreSQL trên Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)

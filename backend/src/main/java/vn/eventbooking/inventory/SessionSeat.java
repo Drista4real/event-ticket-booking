@@ -44,6 +44,15 @@ public class SessionSeat {
         return status;
     }
 
+    public UUID currentBookingId() {
+        return currentBookingId;
+    }
+
+    public void release() {
+        currentBookingId = null;
+        status = "AVAILABLE";
+    }
+
     public void holdFor(UUID bookingId) {
         currentBookingId = bookingId;
         status = "HELD";

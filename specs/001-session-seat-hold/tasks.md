@@ -16,10 +16,10 @@ Nguồn nghiệp vụ: [đặc tả](spec.md), [kế hoạch bốn mốc](plan.m
 
 ## Mốc 3 · US2 hết hạn và US3 tranh ghế
 
-- [ ] T007 [P] [US2] Viết `backend/src/test/java/vn/eventbooking/SeatExpiryTest.java` cho hai phía mốc 18:10:00 và tác vụ dọn cũ sau khi Minh đã giữ ghế.
-- [ ] T008 [P] [US3] Viết `backend/src/test/java/vn/eventbooking/SeatContentionTest.java` dùng hai giao dịch độc lập tranh cùng ghế, sau đó kiểm tra số đơn và chủ ghế.
-- [ ] T009 [US2] Thống nhất kiểm tra hạn trên đường đọc, đặt lại và tác vụ nền trong `backend/src/main/java/vn/eventbooking/booking/application/`. Kiểm AC-04, AC-05.
-- [ ] T010 [US3] Áp dụng khóa theo dòng ghế của suất trong `backend/src/main/java/vn/eventbooking/inventory/`. Kiểm AC-07, sau đó lặp lại với 100 yêu cầu cùng ghế.
+- [x] T007 [P] [US2] Viết `backend/src/test/java/vn/eventbooking/SeatExpiryTest.java` cho hai phía mốc 18:10:00 và tác vụ dọn cũ sau khi Minh đã giữ ghế.
+- [x] T008 [P] [US3] Viết `backend/src/test/java/vn/eventbooking/SeatContentionTest.java` dùng hai giao dịch độc lập tranh cùng ghế, sau đó kiểm tra số đơn và chủ ghế.
+- [x] T009 [US2] Thống nhất kiểm tra hạn trên đường đọc, đặt lại và tác vụ nền trong `backend/src/main/java/vn/eventbooking/booking/application/`. Kiểm AC-04, AC-05.
+- [x] T010 [US3] Áp dụng khóa theo dòng ghế của suất trong `backend/src/main/java/vn/eventbooking/inventory/`. Kiểm AC-07, sau đó lặp lại với 100 yêu cầu cùng ghế.
 
 ## Mốc 4 · API và tích hợp
 
