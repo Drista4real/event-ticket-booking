@@ -22,4 +22,13 @@ Spring Boot áp dụng migration, rồi phép kiểm gọi `Flyway.validate()`. 
 | Môi trường | Trạng thái |
 |---|---|
 | PostgreSQL Testcontainers | Chạy lại `verify` với `postgres:17.12-alpine`, cùng phiên bản PostgreSQL với project phát triển. Cả 18 test đạt, gồm 4 test API. |
-| Supabase phát triển | CLI đã kết nối, hai khách thử đã đăng nhập và kết nối TLS tới Session pooler đã được kiểm tra. Lần chạy T012 dừng ở bước Flyway mở kết nối với mã PostgreSQL `28P01`. Chưa có kết quả migration, tranh ghế hoặc kiểm tra chủ đơn trên Supabase. |
+| Supabase phát triển | T012 đạt lúc 00:01 ngày 29/11/2026 (UTC+7) trên project `event-ticket-booking-dev`. Maven ghi nhận 1 test đạt. Flyway áp dụng V1 và chạy `validate()` thành công. |
+
+Lan và Minh gửi đồng thời hai yêu cầu giữ ghế A01 của cùng một suất.
+
+| Khách | Giữ ghế A01 | Xem đơn vừa tạo |
+|---|---|---|
+| Minh | `201 Created`, đơn `PENDING_PAYMENT` | `200 OK` |
+| Lan | `409 Conflict`, mã `SEAT_HELD` | `404 Not Found` |
+
+Trước khi dọn dữ liệu thử, test xác nhận PostgreSQL có đúng một dòng đơn cho ghế của suất này. Đơn thuộc Minh và ghế ở trạng thái `HELD` trỏ đến đúng đơn đó. Khi chạy lại, cả hai khách đều có thể là người giữ ghế thành công.
