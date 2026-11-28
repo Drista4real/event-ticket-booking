@@ -1,4 +1,4 @@
-# A01 · Công việc triển khai giữ một ghế theo suất diễn
+# Tính năng 001 · Công việc triển khai giữ một ghế theo suất diễn
 
 Nguồn nghiệp vụ: [đặc tả](spec.md), [kế hoạch bốn mốc](plan.md), [mô hình dữ liệu](data-model.md) và [hợp đồng REST](contracts/seat-holds.md). Mốc 1 nghiệm thu ở tầng cơ sở dữ liệu. Các ca AC yêu cầu đơn, khách hoặc API được nghiệm thu ở các mốc sau.
 

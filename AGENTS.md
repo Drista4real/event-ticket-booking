@@ -11,6 +11,8 @@
 
 ## Commit message
 
+Với tính năng giữ ghế theo suất diễn, dùng mã `001` khi đặt tên nhánh, viết tiêu đề PR, commit và tài liệu. `A01` là số ghế trong ví dụ nghiệp vụ và dữ liệu kiểm thử.
+
 Dùng định dạng `<type>: <short description>` với một dấu cách sau dấu hai chấm.
 
 | Type | Mục đích |

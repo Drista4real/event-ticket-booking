@@ -2,7 +2,7 @@
 
 **Mốc 1 đã được duyệt triển khai · 28/11/2026**
 
-**Đầu vào:** [Đặc tả A01 đã duyệt](spec.md). **Mục tiêu:** khách giữ được một ghế trong 10 phút, thấy hạn giữ và có thể đặt lại ghế ngay khi lượt giữ cũ hết hạn.
+**Đầu vào:** [Đặc tả tính năng 001 đã duyệt](spec.md). **Mục tiêu:** khách giữ được một ghế trong 10 phút, thấy hạn giữ và có thể đặt lại ghế ngay khi lượt giữ cũ hết hạn.
 
 ## Cấu trúc dự án
 
@@ -32,7 +32,7 @@ event-ticket-booking/
 │       │   ├── application.yaml        URL, giới hạn pool và thời gian giữ
 │       │   └── db/migration/           Lịch sử schema do Flyway quản lý
 │       ├── test/java/vn/eventbooking/  Test theo module tương ứng
-│       └── test/resources/fixtures/    Dữ liệu A01 của hai suất diễn
+│       └── test/resources/fixtures/    Dữ liệu thử với ghế A01 ở hai suất diễn
 └── frontend/                           React và TypeScript ở giai đoạn giao diện
 ```
 

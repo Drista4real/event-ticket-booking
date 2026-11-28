@@ -1,6 +1,6 @@
 # Backend đặt vé sự kiện
 
-## Chạy mốc 1 trên máy phát triển
+## Chạy mốc 1 của tính năng 001 trên máy phát triển
 
 Cần JDK 25 và Docker Engine chạy Linux containers. Mở PowerShell trong thư mục `backend/`.
 

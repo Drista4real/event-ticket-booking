@@ -10,11 +10,11 @@
 | `.specify/` | Cấu hình dự án, workflow, script PowerShell và mẫu của Spec Kit. |
 | `.agents/skills/` | Các skill Spec Kit cài cho Codex trong dự án này. |
 
-**Tính năng 001:** [Đặc tả A01 đã duyệt](specs/001-session-seat-hold/spec.md) · [Kế hoạch](specs/001-session-seat-hold/plan.md) · [Danh sách task](specs/001-session-seat-hold/tasks.md) · [Mô hình dữ liệu](specs/001-session-seat-hold/data-model.md) · [Hợp đồng API](specs/001-session-seat-hold/contracts/seat-holds.md).
+**Tính năng 001 · Giữ ghế theo suất diễn.** [Đặc tả đã duyệt](specs/001-session-seat-hold/spec.md) · [Kế hoạch](specs/001-session-seat-hold/plan.md) · [Danh sách task](specs/001-session-seat-hold/tasks.md) · [Mô hình dữ liệu](specs/001-session-seat-hold/data-model.md) · [Hợp đồng API](specs/001-session-seat-hold/contracts/seat-holds.md).
 
-## Chọn tính năng A01 trong Spec Kit bằng PowerShell
+## Chọn tính năng 001 trong Spec Kit bằng PowerShell
 
-Sau khi clone, mở PowerShell tại thư mục gốc `event-ticket-booking`. Để xem A01 khi PR #1 đang chờ duyệt, chạy `git switch feature/session-seat-hold`. Sau khi PR được merge, bạn có thể dùng các lệnh dưới đây ngay trên nhánh `develop` đã cập nhật.
+Sau khi clone, mở PowerShell tại thư mục gốc `event-ticket-booking` trên nhánh `develop` đã cập nhật hoặc nhánh tính năng chứa thư mục `specs/001-session-seat-hold`.
 
 ```powershell
 $env:SPECIFY_FEATURE_DIRECTORY = 'specs/001-session-seat-hold'
