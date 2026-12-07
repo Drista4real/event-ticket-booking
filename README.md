@@ -2,6 +2,8 @@
 
 Ứng dụng đặt ghế theo số cho từng suất diễn. Tính năng đầu tiên cho phép mỗi yêu cầu giữ một ghế, sử dụng Spring Boot và PostgreSQL trên Supabase.
 
+**Bắt đầu từ [Lộ trình MVP](docs/mvp-roadmap.md)** để xem khách sẽ làm được gì, dự án đang ở chặng nào và cách tự nghiệm thu từng chặng.
+
 | Thư mục | Nội dung |
 |---|---|
 | `specs/` | Mỗi tính năng có một thư mục đánh số chứa đặc tả, kế hoạch, mô hình dữ liệu và hợp đồng API. |
