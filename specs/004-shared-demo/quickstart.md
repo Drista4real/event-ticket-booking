@@ -19,14 +19,14 @@ npm run test:e2e
 Pop-Location
 ```
 
-Sau khi cài dependency frontend như trên, chạy lệnh dưới đây từ gốc repo.
+Smoke test dùng Node 24.5 trở lên. Sau khi cài dependency frontend như trên, chạy lệnh dưới đây từ gốc repo.
 
 ```powershell
 $env:PLAYWRIGHT_CHANNEL = 'msedge'
 node frontend/integration/demo-container-smoke.mjs
 ```
 
-Script dùng PostgreSQL 17.12 và một dịch vụ Auth cục bộ phát JWT thử cho Lan và Minh. Script dựng image với ba build args công khai, chạy Flyway V1–V4 trong một lượt riêng, rồi phục vụ web bằng tài khoản runtime có quyền nghiệp vụ. Container ứng dụng giới hạn ở 512 MiB và tắt swap. Các cổng thử chỉ mở trên loopback. Container, volume và mạng của lượt thử được dọn khi kết thúc. CA cho kết nối Supabase ở mốc 2 nằm tại `/app/certs/supabase-root-2021.crt` trong image. [Hợp đồng cấu hình](contracts/demo-deployment.md#các-nhóm-cấu-hình-dự-kiến)
+Script dùng PostgreSQL 17.12 và một dịch vụ Auth cục bộ phát JWT thử cho Lan và Minh. Script dựng image với ba build args công khai, chạy Flyway V1–V4 trong một lượt riêng, rồi phục vụ web bằng tài khoản runtime có quyền nghiệp vụ. Container ứng dụng giới hạn ở 512 MiB và tắt swap. Các cổng thử chỉ mở trên loopback qua HTTPS. Mỗi lượt tạo một chứng chỉ thử, và Playwright chuyển request của web và Auth qua trình khách TLS của Node để xác minh chứng chỉ đó. Container, volume và mạng của lượt thử được dọn khi kết thúc. Nếu Docker nằm ngoài vị trí cài đặt chuẩn, đặt biến `BOOKING_SMOKE_DOCKER` thành đường dẫn tuyệt đối tới tệp thực thi Docker. CA cho kết nối Supabase ở mốc 2 nằm tại `/app/certs/supabase-root-2021.crt` trong image. [Hợp đồng cấu hình](contracts/demo-deployment.md#các-nhóm-cấu-hình-dự-kiến)
 
 ### Kết quả mốc 1
 
@@ -40,6 +40,8 @@ Script dùng PostgreSQL 17.12 và một dịch vụ Auth cục bộ phát JWT th
 | Docker 512 MiB khi hai khách thao tác | Lan và Minh cùng giữ A01. Một yêu cầu trả 201, một trả 409. Sau checkout, SQL có đúng 1 đơn, 1 vé và 1 chứng từ. Khách còn lại không mở được đơn. RAM đỉnh 263,0 MiB. |
 
 BuildKit cảnh báo do tên biến `VITE_SUPABASE_PUBLISHABLE_KEY` chứa `KEY`. Giá trị truyền ở bước build là khóa publishable công khai.
+
+Lượt kiểm lại qua HTTPS trong PR #30 cũng đạt hai ca giữ ghế đồng thời và thanh toán. Container sẵn sàng sau 8,1 giây. RAM đỉnh là 233,1 MiB lúc khởi động và 260,5 MiB trong lượt hai khách.
 
 Số đo Docker dùng mức đỉnh của cả container ứng dụng. Lượt này chạy cục bộ. Kiểm qua Supabase demo và URL Render bắt đầu ở mốc 2.
 
