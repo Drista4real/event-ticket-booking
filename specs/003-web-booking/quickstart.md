@@ -9,7 +9,7 @@ Chuẩn bị hai tài khoản thử và hai ngữ cảnh trình duyệt độc l
 | SC-03 · AC-06, 07, 08 | Thử FAILED rồi trả lại trước hạn cũ; PENDING rồi tải lại, mất mạng và kết nối lại. Đúng hạn thấy EXPIRED, mã lần thử và 0 vé. Minh giữ lại ghế; gửi kết quả thu muộn, Lan thấy SUCCESS, đối soát, 0 vé; chủ ghế vẫn là Minh. |
 | SC-04 · AC-09, 10 | Lan đăng xuất, Minh dùng lại trình duyệt, thử Back và mở đường dẫn của Lan. Danh sách và trang chi tiết không hiện dữ liệu Lan. Cho JWT hết hạn, đăng nhập lại và tìm đơn từ đầu. Thử thêm tài khoản chưa có đơn. |
 
-Các lệnh dự kiến sau khi hoàn thành task: trong `backend/` chạy `.\mvnw.cmd '-Dtest.postgres.image=postgres:17.12-alpine' clean verify`; trong `frontend/` chạy `npm ci`, `npm run test:unit`, `npm run build` và `npm run test:e2e`. Chạy lại T018 cho hồi quy 002. Ghi môi trường, mã commit, kết quả từng SC, số đơn/vé và kết quả dọn trước khi duyệt chặng 3. Tài liệu này là kịch bản dự kiến.
+Các lệnh dự kiến sau khi hoàn thành task: trong `backend/` chạy `.\mvnw.cmd '-Dtest.postgres.image=postgres:17.12-alpine' clean verify`; trong `frontend/` chạy `npm ci`, `npm run test:unit`, `npm run build` và `npm run test:e2e`. Chạy lại T018 cho hồi quy 002. Ghi môi trường, mã commit, kết quả từng SC, số đơn/vé và kết quả dọn trước khi duyệt chặng 3.
 
 ## Mốc 1 · Chạy web với backend thật
 
@@ -87,7 +87,7 @@ Trên Windows, Maven verify chạy 53 test với PostgreSQL 17.12 trong Docker. 
 
 Lượt tích hợp dùng Edge, Vite, Spring Boot và PostgreSQL 17.12 với JWT thử cục bộ. Lan thử lại từ FAILED sang PENDING với hạn giữ gốc. Phát lại lần thử đã kết thúc sau khi khởi động lại backend giữ nguyên mã chứng từ và thời điểm cổng. Profile prod trả 404 cho endpoint mô phỏng. Sau khi đưa đơn đến hạn trong database thử, Lan thấy mã lần thử và 0 vé. Minh giữ lại A01 trước khi hệ thống nhận kết quả thu muộn của Lan. Sau đối soát, Lan vẫn có 0 vé và Minh vẫn giữ A01. Ở suất 21:00, chủ động ngắt phản hồi mô phỏng sau khi backend xử lý vẫn cho thấy đúng một vé A01 và giữ nguyên mã vé sau tải lại.
 
-Nghiệm thu toàn bộ hành trình trên Supabase dev thuộc T018–T020.
+Xem [bằng chứng Supabase dev ở mốc 5](#kết-quả-nghiệm-thu).
 
 ## Mốc 4 · Tìm lại đơn và vé
 
@@ -104,4 +104,57 @@ Maven verify đạt 56 test với PostgreSQL 17.12 trong Docker. Vitest đạt 1
 
 Lượt tích hợp dùng Edge, Vite, Spring Boot, PostgreSQL 17.12 và hai JWT thử cục bộ. Lan tạo một vé A01 suất 19:00. Khi phản hồi giữ A01 suất 21:00 bị ngắt sau khi backend trả 201, lịch sử tìm đúng đơn đó và web chỉ gửi một yêu cầu giữ. Trong hồ sơ trình duyệt mới, Lan đăng nhập lại, thấy suất 21:00 hết hạn và mở lại đúng mã vé của suất 19:00. Sau khi Minh đăng nhập trên cùng hồ sơ, phản hồi lịch sử của Lan được gửi tới muộn. Minh thấy 0 đơn/vé của Lan khi phản hồi tới, khi mở link cũ và khi dùng Back. API chi tiết và tổng hợp thanh toán đều trả 404 khi Minh dùng mã đơn của Lan.
 
-Nghiệm thu toàn bộ hành trình trên Supabase dev thuộc T018–T020.
+Xem [bằng chứng Supabase dev ở mốc 5](#kết-quả-nghiệm-thu).
+
+## Mốc 5 · Hồi quy và nghiệm thu trên Supabase dev
+
+Mở PowerShell tại thư mục dự án. Với các test cục bộ, bật Docker và dùng Node, JDK theo hướng dẫn của repo.
+
+```powershell
+Push-Location backend
+.\mvnw.cmd '-Dtest.postgres.image=postgres:17.12-alpine' clean verify
+Pop-Location
+Push-Location frontend
+npm ci
+npm run test:unit
+npm run build
+npm run test:e2e
+Pop-Location
+```
+
+Cấp cấu hình JDBC/Flyway, mã project dev và hai JWT còn hạn theo [hướng dẫn 001](../001-session-seat-hold/quickstart.md). Kết nối PostgreSQL ở chế độ `verify-full` với CA Supabase phù hợp. Cho tiến trình kiểm thử thêm các biến sau.
+
+| Biến của tiến trình | Giá trị |
+|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | URL và khóa public của cùng project dev, dùng để đăng nhập thật trong trình duyệt |
+| `BOOKING_WEB_LAN_EMAIL`, `BOOKING_WEB_LAN_PASSWORD` | Tài khoản Supabase Auth dành cho Lan |
+| `BOOKING_WEB_MINH_EMAIL`, `BOOKING_WEB_MINH_PASSWORD` | Tài khoản Supabase Auth dành cho Minh |
+| `PLAYWRIGHT_CHANNEL` | Có thể đặt `msedge` để dùng Edge đã cài. Nếu bỏ trống, cài Chromium bằng `npx playwright install chromium` trong `frontend/`. |
+
+Trong `backend/` chạy các test chủ động bật cho Supabase.
+
+```powershell
+.\mvnw.cmd '-Dtest=SupabaseSeatHoldIT,SupabaseBookingPaymentIT' test
+.\mvnw.cmd '-Dtest=SupabaseWebBookingIT' test
+```
+
+Bài web dùng Spring Boot profile `test` và Vite trên loopback. Trình duyệt đăng nhập qua Supabase Auth, còn các API giữ ghế, thanh toán và lịch sử dùng PostgreSQL dev. Cổng mô phỏng trả PENDING trước khi bài thử gửi kết quả có chữ ký. Ca thu muộn đặt đồng hồ của tiến trình thử đúng hạn gốc. Ca mất phiên dùng phản hồi 401 thật từ API khi gửi JWT không hợp lệ, rồi đăng nhập lại qua Supabase Auth. Các thiết lập này chỉ dùng trong lần chạy thử.
+
+Mỗi lượt tạo sự kiện và suất theo mã riêng. Sau khi đối chiếu dữ liệu đã commit với giao diện, test dọn các bản ghi theo ID của fixture và xác nhận số dòng còn lại. Lượt chạy mặc định của Maven và Playwright dùng dữ liệu cục bộ.
+
+### Kết quả nghiệm thu
+
+Lượt web hoàn tất lúc 00:59:12 ngày 08/12/2026 (UTC+7). Mã ứng dụng đã kiểm tra là `49a0e31` trên `develop`. Bộ nghiệm thu nằm trong cùng PR với tài liệu này. Môi trường gồm Edge, Vite và Spring Boot cục bộ, hai tài khoản Supabase Auth Lan và Minh, cùng PostgreSQL 17.12 của project `event-ticket-booking-dev`. JDBC dùng Session pooler với CA Supabase và `verify-full`.
+
+| Task | Kết quả |
+|---|---|
+| T018 | Maven clean verify đạt 56/56 test trên Testcontainers PostgreSQL 17.12. Supabase dev đạt 1/1 ca giữ ghế 001 và 3/3 ca thanh toán 002, gồm đúng hạn, thu muộn và thử lại kèm thu thừa. Flyway nâng schema `booking_app` từ V3 lên V4 và chạy validate thành công. |
+| T019 | Vitest đạt 18/18, Vite production build thành công, Playwright smoke trên Edge đạt 3/3. Playwright chạy thêm 4/4 kịch bản SC qua Spring Boot và Supabase dev, dùng hai ngữ cảnh độc lập cho tranh ghế và một ngữ cảnh dùng chung cho đổi tài khoản. |
+| T020 | 4/4 kịch bản đạt trên Supabase Auth và database dev. SQL đối chiếu vé, chứng từ, trạng thái và chủ ghế. Fixture `web003-a46e4c65-1b0c-4862-9846-0a480603a113` tạo 6 đơn thử. Sau dọn theo ID của lượt chạy, truy vấn xác nhận 0 dòng fixture còn lại. |
+
+| Kịch bản | Tiêu chí | Kết quả quan sát trên web và đối chiếu PostgreSQL |
+|---|---|---|
+| SC-01 · Đạt | AC-01, AC-02, AC-04, AC-05, AC-09 | Lan thấy đúng suất 19:00 và 21:00, A01 và giá 150.000,50 VND. Sự kiện trống và suất kín hiện thông báo tương ứng. Tải lại đơn giữ vẫn có hạn và giá ban đầu. Sau thanh toán, Lan đăng nhập trong hồ sơ trình duyệt mới và mở lại đúng mã vé từ mục Đơn/vé. SQL xác nhận A01 đã bán cho đơn Lan, đúng 1 chứng từ áp dụng và đúng 1 vé trùng mã trên web. |
+| SC-02 · Đạt | AC-02, AC-03 | Hai phiên cùng bấm giữ A01 suất 19:00 trả một 201 và một 409 `SEAT_HELD`. Minh thắng lượt này. Lan thấy A01 bị khóa và giữ được A02. SQL có đúng một đơn cho A01 suất 19:00, thuộc Minh, và 0 đơn A01 ở suất 21:00. |
+| SC-03 · Đạt | AC-06, AC-07, AC-08 | Sau FAILED, Lan thử lại bằng mã khác với cùng hạn. Khi PENDING, web khóa mở lần mới. Sau mất kết nối khi đọc kết quả, tải lại hoặc mở tab mới vẫn tìm được mã lần thử. Đúng hạn, đơn hiện EXPIRED, kết quả chưa rõ và 0 vé. Khi cổng báo đã thu, đơn vẫn EXPIRED, có 1 khoản HOLD_EXPIRED để đối soát, 0 chứng từ áp dụng và 0 vé. SQL xác nhận Minh giữ A01. |
+| SC-04 · Đạt | AC-10 và đăng nhập lại sau 401 | Lan đăng nhập lại qua Supabase Auth sau khi API từ chối JWT, rồi mở đúng vé. Minh đăng nhập trên cùng trình duyệt và thấy 0 đơn/vé của Lan dù phản hồi cũ của Lan tới muộn. Link cũ trả 404 và Back vẫn hiện thông báo không tìm thấy. SQL xác nhận đúng 1 vé và 1 chứng từ áp dụng của Lan cho ca này. |
