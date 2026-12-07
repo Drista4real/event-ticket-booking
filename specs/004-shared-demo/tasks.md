@@ -6,15 +6,15 @@ Căn cứ [đặc tả đã duyệt](spec.md), [kế hoạch](plan.md), [mô hì
 
 ### Giai đoạn 1 · Chuẩn bị
 
-- [ ] T001 Tạo nhánh triển khai `feature/*` từ `develop`. Đọc baseline CI ở `.github/workflows/ci.yml`. Chạy Maven verify, Vitest, Vite build và Playwright smoke hiện có theo `specs/004-shared-demo/quickstart.md`. Ghi SHA và kết quả nền.
+- [x] T001 Tạo nhánh triển khai `feature/*` từ `develop`. Đọc baseline CI ở `.github/workflows/ci.yml`. Chạy Maven verify, Vitest, Vite build và Playwright smoke hiện có theo `specs/004-shared-demo/quickstart.md`. Ghi SHA và kết quả nền.
 
 ### Giai đoạn 2A · Nền tảng ứng dụng
 
-- [ ] T002 [P] Viết trước `backend/src/test/java/vn/eventbooking/DemoProfileTest.java` cho login/assets công khai, `/healthz` tối thiểu, JWT thiếu trả 401, khách khác trả 404, mô phỏng chỉ chạy đúng phạm vi và callback ngoài trả 404 trong demo. Kiểm lại profile dev/test và prod. Quan sát test mới thất bại trước khi sửa backend.
-- [ ] T003 Triển khai `backend/src/main/resources/application-demo.yaml`, `backend/src/main/java/vn/eventbooking/booking/api/BookingSecurity.java`, `backend/src/main/java/vn/eventbooking/demo/api/DemoHealthController.java` và cầu nối trong `backend/src/main/java/vn/eventbooking/payment/`. Bind cổng Render, cấu hình pool nhỏ, bật checkout nội bộ của chủ đơn, tắt callback ngoài và giữ Flyway tắt theo mặc định trên demo. Theo [data-model.md](data-model.md) cho `DemoOrder.expiresAt` và `DemoOrder.status`. Chạy T002 và hồi quy 001–003.
-- [ ] T004 [P] Tạo `Dockerfile` nhiều stage và `.dockerignore`. Build theo lockfile frontend, đóng gói `frontend/dist` tại classpath `/static` trong JAR. Chỉ khai báo ba build args Vite công khai theo hợp đồng. Gắn CA Supabase đã xác minh vào phần runtime bên ngoài thư mục phục vụ tĩnh. Loại `.env` và tệp credential khỏi context. Kiểm tra build thiếu cấu hình public báo lỗi và image/bundle không chứa bí mật.
-- [ ] T005 Build image rồi chạy giới hạn 512 MB với PostgreSQL thử đã áp dụng Flyway, dùng fixture `backend/src/test/resources/fixtures/seat-selection-demo.sql`. Từ URL cục bộ chạy smoke login/assets, 401, `/healthz` và giữ/checkout, theo `specs/004-shared-demo/quickstart.md`. Ghi RAM lúc boot và lúc hai phiên hoạt động.
-- [ ] T006 Chạy Maven verify, Vitest, Vite build và Playwright mặc định trên SHA ứng viên, ghi vào `specs/004-shared-demo/quickstart.md`. Mở PR mốc đóng gói vào `develop` để duyệt trước khi dùng SHA đó làm bản demo.
+- [x] T002 [P] Viết trước `backend/src/test/java/vn/eventbooking/DemoProfileTest.java` cho login/assets công khai, `/healthz` tối thiểu, JWT thiếu trả 401, khách khác trả 404, mô phỏng chỉ chạy đúng phạm vi và callback ngoài trả 404 trong demo. Kiểm lại profile dev/test và prod. Quan sát test mới thất bại trước khi sửa backend.
+- [x] T003 Triển khai `backend/src/main/resources/application-demo.yaml`, `backend/src/main/java/vn/eventbooking/booking/api/BookingSecurity.java`, `backend/src/main/java/vn/eventbooking/demo/api/DemoHealthController.java` và cầu nối trong `backend/src/main/java/vn/eventbooking/payment/`. Bind cổng Render, cấu hình pool nhỏ, bật checkout nội bộ của chủ đơn, tắt callback ngoài và giữ Flyway tắt theo mặc định trên demo. Theo [data-model.md](data-model.md) cho `DemoOrder.expiresAt` và `DemoOrder.status`. Chạy T002 và hồi quy 001–003.
+- [x] T004 [P] Tạo `Dockerfile` nhiều stage và `.dockerignore`. Build theo lockfile frontend, đóng gói `frontend/dist` tại classpath `/static` trong JAR. Chỉ khai báo ba build args Vite công khai theo hợp đồng. Gắn CA Supabase đã xác minh vào phần runtime bên ngoài thư mục phục vụ tĩnh. Loại `.env` và tệp credential khỏi context. Kiểm tra build thiếu cấu hình public báo lỗi và image/bundle không chứa bí mật.
+- [x] T005 Build image rồi chạy giới hạn 512 MB với PostgreSQL thử đã áp dụng Flyway, dùng fixture `backend/src/test/resources/fixtures/seat-selection-demo.sql`. Từ URL cục bộ chạy smoke login/assets, 401, `/healthz` và giữ/checkout, theo `specs/004-shared-demo/quickstart.md`. Ghi RAM lúc boot và lúc hai phiên hoạt động.
+- [x] T006 Chạy Maven verify, Vitest, Vite build và Playwright mặc định trên SHA ứng viên, ghi vào `specs/004-shared-demo/quickstart.md`. Mở PR mốc đóng gói vào `develop` để duyệt trước khi dùng SHA đó làm bản demo.
 
 ## Mốc 2 · Chuẩn bị môi trường và URL
 

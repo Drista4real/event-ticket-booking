@@ -18,7 +18,7 @@ import vn.eventbooking.payment.gateway.MockPaymentGateway;
 import vn.eventbooking.payment.gateway.MockPaymentGateway.Outcome;
 
 @Service
-@Profile({"dev", "test"})
+@Profile("!prod & (test | dev | demo)")
 @ConditionalOnProperty("booking.mock-gateway.secret")
 public class WebMockCheckout {
     private record Target(BigDecimal amount, String status) {}

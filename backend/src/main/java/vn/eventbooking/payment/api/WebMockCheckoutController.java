@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.eventbooking.payment.application.WebMockCheckout;
 
 @RestController
-@Profile({"dev", "test"})
+@Profile("!prod & (test | dev | demo)")
 @ConditionalOnProperty("booking.mock-gateway.secret")
 class WebMockCheckoutController {
     private final WebMockCheckout checkout;
