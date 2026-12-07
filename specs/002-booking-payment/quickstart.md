@@ -24,7 +24,7 @@ Cổng tạo thông báo JSON chứa mã giao dịch, mã lần thử, mã đơn
 3. **Mua đúng hạn.** Linh giữ ghế, mở lần thử, cổng báo thu đủ trước hạn rồi gửi lại. Linh đọc được đơn CONFIRMED và một vé. Minh đọc đơn hoặc bắt đầu trả cho đơn này đều nhận 404. Đối chiếu một chứng từ được áp dụng và một vé cho đúng ghế của suất.
 4. **Thu muộn.** Trong ca độc lập, để đơn Linh hết hạn rồi cho Minh giữ lại ghế. Trước khi cổng trả kết quả, Linh đọc lại đơn và thấy “Đơn hết hạn · Chưa rõ kết quả thanh toán”, mã lần thử trùng với mã nhận lúc bắt đầu và 0 vé. Kiểm không thể trả lại cho đơn cũ và chưa ghi khoản thu cần đối soát. Sau đó cổng báo thành công cho Linh. Linh thấy SUCCESS, EXPIRED, đang đối soát và 0 vé. Kiểm A01 vẫn giữ cho Minh và tài khoản vận hành tra được khoản thu theo mã giao dịch.
 5. **Thử lại.** Mô phỏng một thất bại rồi mở lần thử mới trong hạn cũ. Phát một kết quả còn chờ và kiểm yêu cầu mới bị chặn. Sau thành công, gửi trùng và gửi thêm một mã giao dịch thu tiền khác. Kiểm chỉ một vé, khoản thu thêm có hồ sơ đối soát.
-6. Trước khi dọn dữ liệu, ghi phiên bản migration, kết quả HTTP, số giao dịch, số vé, chủ ghế và số hồ sơ đối soát vào PR triển khai. Dọn riêng bản ghi của lần thử theo thứ tự phụ thuộc. Trạng thái nghiệm thu hiện tại là **chưa chạy**.
+6. Trước khi dọn dữ liệu, ghi phiên bản migration, kết quả HTTP, số giao dịch, số vé, chủ ghế và số hồ sơ đối soát vào PR triển khai. Dọn riêng bản ghi của lần thử theo thứ tự phụ thuộc.
 
 ### Bằng chứng T017
 
@@ -44,3 +44,15 @@ Cấp các biến JDBC, Flyway, project ref và token A/B cho cùng tiến trìn
 ```
 
 Ba phép thử gọi backend qua HTTP thật và kiểm tra dữ liệu đã commit bằng SQL. Ở ca đối soát, kết nối Flyway tạo vai trò chỉ đọc trong một giao dịch, tra mã khoản thu rồi rollback vai trò và các quyền thử. Tài khoản Flyway cần quyền tạo vai trò và cấp quyền trên view trong project dev. Mỗi ca dùng suất, ghế và mã giao dịch riêng. Cuối mỗi ca, test xóa dữ liệu của ca đó và kiểm tra số bản ghi còn lại.
+
+### Kết quả T018 trên Supabase dev
+
+Lượt chạy lại kết thúc lúc 14:27:18 ngày 07/12/2026 (UTC+7) trên project `event-ticket-booking-dev`. Maven ghi nhận 3/3 ca đạt, 0 lỗi và 0 bỏ qua. Flyway validate thành công trên schema `booking_app` ở V3, gồm bảng thanh toán V2 và view đối soát V3.
+
+| Ca | Kết quả HTTP và dữ liệu đã đối chiếu |
+|---|---|
+| Lan trả đúng hạn | Giữ ghế và mở thanh toán trả 201. Hai thông báo cùng mã đều trả 200. Đơn CONFIRMED, A01 SOLD cho đơn Lan, 1 khoản thu được áp dụng và 1 vé khớp ghế, suất. Minh xem kết quả hoặc mở thanh toán cho đơn Lan đều nhận 404. |
+| Lan hết hạn, Minh giữ lại A01 | Lan xem đơn nhận 200 với EXPIRED, lần thử PENDING còn nguyên mã, 0 vé và 0 hồ sơ đối soát. Mở lần mới trả 409. Khi cổng xác nhận đã thu, lần thử thành SUCCESS, đơn vẫn EXPIRED và có 0 vé. Vận hành tra được HOLD_EXPIRED; A01 vẫn HELD cho đơn Minh. |
+| Thử lại và thu thừa | Sau FAILED, lần mới trả 201 với hạn gốc. Khi còn PENDING, mở thêm lần thử trả 409 và đơn có 0 vé. Sau khi gửi trùng và thu thêm bằng mã khác, có 2 khoản thu, 1 khoản áp dụng và 1 vé. Vai trò chỉ đọc tra được EXTRA_PAYMENT theo mã thu thêm. |
+
+Sau từng ca, giao dịch dọn fixture đã commit. Kiểm tra sau dọn ghi nhận 0 suất, ghế, ghế theo suất và chứng từ còn lại theo định danh của ca. Vai trò và quyền thử đối soát được rollback. Đối chiếu ba ca Supabase với bộ hồi quy T017 (gồm các biến thể ghế đã bán cho Minh, thông báo sai lệch, lỗi trước commit), SC-01 đến SC-04 đều đạt.
