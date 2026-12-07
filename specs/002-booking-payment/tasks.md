@@ -25,9 +25,9 @@ Các đường dẫn `main/` và `test/` dưới đây tính từ `backend/src/`
 
 ## Mốc 3 · US2 · Thu muộn và bảo toàn ghế của khách sau (P1)
 
-- [ ] T010 [US2] Viết `test/java/vn/eventbooking/LatePaymentTest.java` cho AC-04, AC-05, AC-06. Dùng đồng hồ kiểm 18:09:59 và 18:10:00, callback phải chờ khóa qua hạn, dọn ghế trước/sau callback, ghế trống hoặc Minh đã giữ/mua. Kiểm thêm lần thử PENDING đi qua hạn khi cổng vẫn im lặng. Đếm vé và hồ sơ đối soát.
-- [ ] T011 [US2] Phối hợp `main/java/vn/eventbooking/booking/application/SeatExpiryService.java` với `main/java/vn/eventbooking/payment/application/PaymentResultService.java`. Phân giải đúng ghế lịch sử, chỉ giải phóng khi chủ hiện tại khớp, lưu thu muộn cùng hồ sơ đối soát và không cấp vé. Từ chối mở lần mới cho đơn hết hạn. FR-04.
-- [ ] T012 [US2] Trong `main/java/vn/eventbooking/payment/api/PaymentController.java`, hiển thị đồng thời khoản thu thành công, đơn hết hạn và lý do đối soát cho chủ đơn. Với EXPIRED và PENDING, kiểm chủ đơn thấy kết quả chưa rõ, đúng mã lần thử, 0 vé và không thể thử lại. Bổ sung kiểm HTTP vào `test/java/vn/eventbooking/PaymentApiTest.java`, đối chiếu với dữ liệu T010. FR-06.
+- [x] T010 [US2] Viết `test/java/vn/eventbooking/LatePaymentTest.java` cho AC-04, AC-05, AC-06. Dùng đồng hồ kiểm 18:09:59 và 18:10:00, callback phải chờ khóa qua hạn, dọn ghế trước/sau callback, ghế trống hoặc Minh đã giữ/mua. Kiểm thêm lần thử PENDING đi qua hạn khi cổng vẫn im lặng. Đếm vé và hồ sơ đối soát.
+- [x] T011 [US2] Phối hợp `main/java/vn/eventbooking/booking/application/SeatExpiryService.java` với `main/java/vn/eventbooking/payment/application/PaymentResultService.java`. Phân giải đúng ghế lịch sử, chỉ giải phóng khi chủ hiện tại khớp, lưu thu muộn cùng hồ sơ đối soát và không cấp vé. Từ chối mở lần mới cho đơn hết hạn. FR-04.
+- [x] T012 [US2] Trong `main/java/vn/eventbooking/payment/api/PaymentController.java`, hiển thị đồng thời khoản thu thành công, đơn hết hạn và lý do đối soát cho chủ đơn. Với EXPIRED và PENDING, kiểm chủ đơn thấy kết quả chưa rõ, đúng mã lần thử, 0 vé và không thể thử lại. Bổ sung kiểm HTTP vào `test/java/vn/eventbooking/PaymentApiTest.java`, đối chiếu với dữ liệu T010. FR-06.
 
 **Qua mốc** khi Linh có 0 vé ở đúng hạn và người đọc xác định được A01 còn trống, đang do Minh giữ hay đã bán cho Minh.
 
