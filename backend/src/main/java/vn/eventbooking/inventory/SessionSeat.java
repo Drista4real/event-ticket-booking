@@ -53,6 +53,13 @@ public class SessionSeat {
         status = "AVAILABLE";
     }
 
+    public void sellTo(UUID booking) {
+        if (!"HELD".equals(status) || !booking.equals(currentBookingId)) {
+            throw new IllegalStateException("Booking no longer holds this seat");
+        }
+        status = "SOLD";
+    }
+
     public void holdFor(UUID bookingId) {
         currentBookingId = bookingId;
         status = "HELD";

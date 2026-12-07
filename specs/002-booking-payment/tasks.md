@@ -15,11 +15,11 @@ Các đường dẫn `main/` và `test/` dưới đây tính từ `backend/src/`
 
 ## Mốc 2 · US1 · Trả đúng hạn và nhận vé (P1)
 
-- [ ] T005 [P] [US1] Viết `test/java/vn/eventbooking/PaymentCheckoutTest.java` cho AC-01, AC-02, AC-03. Kiểm giá chốt sau khi đổi giá bán, còn chờ khi đóng trang, bán và cấp một vé trước hạn, dọn hết hạn sau xác nhận và độc lập giữa hai suất.
-- [ ] T006 [P] [US1] Viết `test/java/vn/eventbooking/PaymentApiTest.java` cho AC-03, AC-10 và [hợp đồng giao tiếp](contracts/payments.md). Bao phủ 401, 404 của chủ khác và đơn không tồn tại, tạo 201, gửi lại 200, hai thao tác mở đồng thời, dữ liệu cũ và GET đơn của 001.
-- [ ] T007 [US1] Trong `main/java/vn/eventbooking/payment/application/PaymentAttemptService.java`, kiểm chủ đơn, hạn, quyền giữ và giá từ dòng đơn, xử lý khóa gửi lại và một lần chờ. Lưu trước khi bàn giao cho cổng. Khi khởi động lại giữa hai bước, tiếp tục cùng mã lần thử. FR-01, FR-02.
-- [ ] T008 [US1] Trong `main/java/vn/eventbooking/payment/application/PaymentResultService.java` và `main/java/vn/eventbooking/inventory/SessionSeatRepository.java`, xác minh nguồn và khớp tham chiếu, số tiền, loại tiền. Khóa dòng ghế, đọc lại đồng hồ rồi ghi SUCCESS, CONFIRMED, SOLD và vé trong một giao dịch. Từ chối bán khi bất kỳ điều kiện nào thiếu. FR-02, FR-03.
-- [ ] T009 [US1] Nối POST, GET cho khách và callback của cổng theo hợp đồng trong `main/java/vn/eventbooking/payment/api/PaymentController.java` và `main/java/vn/eventbooking/booking/api/BookingSecurity.java`. Chỉ callback có xác thực riêng của cổng. Trả đủ trạng thái đơn, tiền và vé cho chủ đơn. Chạy T005–T006. FR-01, FR-06.
+- [x] T005 [P] [US1] Viết `test/java/vn/eventbooking/PaymentCheckoutTest.java` cho AC-01, AC-02, AC-03. Kiểm giá chốt sau khi đổi giá bán, còn chờ khi đóng trang, bán và cấp một vé trước hạn, dọn hết hạn sau xác nhận và độc lập giữa hai suất.
+- [x] T006 [P] [US1] Viết `test/java/vn/eventbooking/PaymentApiTest.java` cho AC-03, AC-10 và [hợp đồng giao tiếp](contracts/payments.md). Bao phủ 401, 404 của chủ khác và đơn không tồn tại, tạo 201, gửi lại 200, hai thao tác mở đồng thời, dữ liệu cũ và GET đơn của 001.
+- [x] T007 [US1] Trong `main/java/vn/eventbooking/payment/application/PaymentAttemptService.java`, kiểm chủ đơn, hạn, quyền giữ và giá từ dòng đơn, xử lý khóa gửi lại và một lần chờ. Lưu trước khi bàn giao cho cổng. Khi khởi động lại giữa hai bước, tiếp tục cùng mã lần thử. FR-01, FR-02.
+- [x] T008 [US1] Trong `main/java/vn/eventbooking/payment/application/PaymentResultService.java` và `main/java/vn/eventbooking/inventory/SessionSeatRepository.java`, xác minh nguồn và khớp tham chiếu, số tiền, loại tiền. Khóa dòng ghế, đọc lại đồng hồ rồi ghi SUCCESS, CONFIRMED, SOLD và vé trong một giao dịch. Từ chối bán khi bất kỳ điều kiện nào thiếu. FR-02, FR-03.
+- [x] T009 [US1] Nối POST, GET cho khách và callback của cổng theo hợp đồng trong `main/java/vn/eventbooking/payment/api/PaymentController.java` và `main/java/vn/eventbooking/booking/api/BookingSecurity.java`. Chỉ callback có xác thực riêng của cổng. Trả đủ trạng thái đơn, tiền và vé cho chủ đơn. Chạy T005–T006. FR-01, FR-06.
 
 **Qua mốc** khi một lượt thanh toán đúng hạn có đúng một vé cho Linh, còn lần thử đang chờ có 0 vé và không thể bắt đầu lần mới bằng khóa khác.
 
