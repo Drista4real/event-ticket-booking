@@ -1,4 +1,4 @@
-# 004 · Hướng dẫn triển khai và nghiệm thu dự kiến
+# 004 · Hướng dẫn triển khai và nghiệm thu
 
 Dùng hướng dẫn này sau khi các task tương ứng được duyệt và triển khai. [Kế hoạch và mốc triển khai](plan.md) · [Hợp đồng cấu hình](contracts/demo-deployment.md) · [Ma trận task](tasks.md)
 
@@ -19,7 +19,29 @@ npm run test:e2e
 Pop-Location
 ```
 
-Sau T004, build từ gốc repo với ba build args công khai đã nêu trong [hợp đồng](contracts/demo-deployment.md#các-nhóm-cấu-hình-dự-kiến). Chạy image với `--memory=512m`, PostgreSQL thử, profile `demo`, `PORT` do môi trường cấp và quyền runtime tương ứng. Mở trang login và asset, kiểm `/healthz` trả 200, API nghiệp vụ chưa có JWT trả 401, và hai phiên giữ/checkout hoạt động trong giới hạn RAM. Kiểm cuộc gọi callback ngoài ở demo nhận 404. Ghi mức RAM của cả container khi boot và khi hai khách thao tác.
+Sau khi cài dependency frontend như trên, chạy lệnh dưới đây từ gốc repo.
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+node frontend/integration/demo-container-smoke.mjs
+```
+
+Script dùng PostgreSQL 17.12 và một dịch vụ Auth cục bộ phát JWT thử cho Lan và Minh. Script dựng image với ba build args công khai, chạy Flyway V1–V4 trong một lượt riêng, rồi phục vụ web bằng tài khoản runtime có quyền nghiệp vụ. Container ứng dụng giới hạn ở 512 MiB và tắt swap. Các cổng thử chỉ mở trên loopback. Container, volume và mạng của lượt thử được dọn khi kết thúc. CA cho kết nối Supabase ở mốc 2 nằm tại `/app/certs/supabase-root-2021.crt` trong image. [Hợp đồng cấu hình](contracts/demo-deployment.md#các-nhóm-cấu-hình-dự-kiến)
+
+### Kết quả mốc 1
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Baseline `5284da3` từ `develop` | Maven verify 56/56, Vitest 18/18, Vite build đạt, Playwright trên Edge 3/3. |
+| Ứng viên `26683dd` | Maven verify 64/64, Vitest 18/18, Vite build đạt, Playwright trên Edge 3/3. |
+| TDD profile demo và hồi quy thanh toán | 5 test demo mới thất bại trước triển khai. Sau triển khai, 17/17 test mục tiêu đạt, gồm quyền của chủ đơn, phát lại vẫn chỉ 1 vé, thời hạn giữ 3 phút và callback ngoài trả 404. |
+| Docker build và Flyway | Thiếu khóa publishable hoặc truyền khóa dạng secret làm build thất bại. Image chỉ nhận bí mật từ runtime. Bundle có khóa publishable thử. Flyway áp dụng đến V4. |
+| Docker 512 MiB lúc khởi động | Trang đăng nhập và asset tải được, `GET /healthz` trả 200, API nghiệp vụ thiếu JWT trả 401. Sẵn sàng sau 8,1 giây, RAM đỉnh 229,0 MiB. |
+| Docker 512 MiB khi hai khách thao tác | Lan và Minh cùng giữ A01. Một yêu cầu trả 201, một trả 409. Sau checkout, SQL có đúng 1 đơn, 1 vé và 1 chứng từ. Khách còn lại không mở được đơn. RAM đỉnh 263,0 MiB. |
+
+BuildKit cảnh báo do tên biến `VITE_SUPABASE_PUBLISHABLE_KEY` chứa `KEY`. Giá trị truyền ở bước build là khóa publishable công khai.
+
+Số đo Docker dùng mức đỉnh của cả container ứng dụng. Lượt này chạy cục bộ. Kiểm qua Supabase demo và URL Render bắt đầu ở mốc 2.
 
 ## 2. Chuẩn bị Supabase Free và mở URL Render
 
