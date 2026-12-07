@@ -19,7 +19,7 @@ const accounts = {
 
 function findDockerExecutable() {
   const configured = process.env.BOOKING_SMOKE_DOCKER
-  const programFiles = process.env.ProgramW6432 ?? process.env.ProgramFiles ?? 'C:\\Program Files'
+  const programFiles = process.env.ProgramW6432 ?? process.env.ProgramFiles ?? String.raw`C:\Program Files`
   const defaults = process.platform === 'win32'
     ? [join(programFiles, 'Docker', 'Docker', 'resources', 'bin', 'docker.exe')]
     : ['/usr/bin/docker', '/usr/local/bin/docker', '/opt/homebrew/bin/docker', '/snap/bin/docker']
