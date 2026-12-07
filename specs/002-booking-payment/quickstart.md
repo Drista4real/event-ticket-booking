@@ -14,7 +14,7 @@ Các lệnh dưới đây dùng **sau khi triển khai task tương ứng**. M�
 
 Flyway migrate và validate chạy trên PostgreSQL trong Testcontainers. Cổng mô phỏng được đăng ký ở profile `dev` hoặc `test`. Cấp thuộc tính `booking.mock-gateway.secret` từ môi trường chạy với bí mật ngẫu nhiên ít nhất 32 byte. Test đơn vị tự tạo bí mật cho mỗi lần chạy.
 
-Cổng tạo thông báo JSON chứa mã giao dịch, mã lần thử, mã đơn, số tiền, VND, trạng thái và giờ của cổng. Chữ ký là HMAC-SHA256 dạng hex trên toàn bộ byte UTF-8 của thông báo. Khi nơi nhận trả 5xx, cổng gửi lại một lần với cùng nội dung và chữ ký. Mốc 2 sẽ nối nơi nhận với API của backend.
+Cổng tạo thông báo JSON chứa mã giao dịch, mã lần thử, mã đơn, số tiền, VND, trạng thái và giờ của cổng. Chữ ký là HMAC-SHA256 dạng hex trên toàn bộ byte UTF-8 của thông báo. Khi nơi nhận trả 5xx, cổng gửi lại một lần với cùng nội dung và chữ ký. Từ mốc 2, nơi nhận là POST `/api/v1/payment-gateway/results`. Trong Testcontainers, `PaymentCheckoutTest` dùng mã lần thử đã lưu để gửi thông báo có chữ ký qua HTTP mô phỏng (MockMvc), rồi tra cứu vé bằng danh tính của chủ đơn.
 
 ## Kịch bản tích hợp trên Supabase phát triển ở mốc 5
 

@@ -25,7 +25,7 @@ public class SeatExpiryService {
     }
 
     // The caller holds the session-seat row lock until both updates commit.
-    boolean expireIfDue(SessionSeat seat, UUID expectedOwner, Instant now) {
+    public boolean expireIfDue(SessionSeat seat, UUID expectedOwner, Instant now) {
         if ("HELD".equals(seat.status()) && expectedOwner.equals(seat.currentBookingId())
                 && bookings.expirePending(expectedOwner, now)) {
             seat.release();

@@ -10,3 +10,11 @@ Các đường dẫn khách hàng dùng JWT hiện có. Backend lấy mã khách
 | Người phụ trách · tra hồ sơ bằng mã giao dịch | Quyền đọc dành cho vận hành, mã giao dịch | Xem khoản thu thực tế, loại tiền, lý do, bằng chứng sai lệch và đơn nếu xác định được. Không công khai schema qua Supabase Data API. |
 
 Ưu tiên kiểm tra quyền sở hữu trước khi trả lý do từ chối hoặc kết quả của khóa cũ. Với giao dịch mâu thuẫn hoặc chưa xác định đúng đơn, chỉ vận hành thấy dữ liệu chưa đối chiếu. Trình duyệt quay lại trang đặt vé chỉ kích hoạt tra cứu. Hợp đồng GET đơn của 001 tiếp tục hoạt động với các trường cũ.
+
+## Dữ liệu trả về ở mốc 2
+
+POST mở lần thanh toán trả `attemptId`, `status`, `amount`, `currency` và `expiresAt`. Backend lưu lần thử trước khi trả mã để bàn giao cho cổng mô phỏng. Nếu mất phản hồi hoặc tiến trình khởi động lại, khách gửi lại đúng khóa trên cùng đơn để lấy mã đã lưu. Khi một lần thử khác còn chờ, lỗi 409 có mã `PAYMENT_PENDING`. Đơn đã hết quyền mua trả `HOLD_UNAVAILABLE`.
+
+GET tổng hợp trả `bookingId`, `bookingStatus`, `expiresAt`, `attempts`, `tickets`, `reviewReferences` và `canRetry`. Mỗi vé ghi mã vé, suất, mã ghế và số ghế. Với đơn đã xác nhận, khách tra cứu được vé cả khi thời điểm hiện tại đã qua hạn giữ ban đầu.
+
+Cổng gửi chữ ký qua header `X-Gateway-Signature`. Nơi nhận dùng thuộc tính `booking.mock-gateway.secret`, kiểm chữ ký trên byte gốc trước khi đọc nội dung. API trả 200 sau khi giao dịch xử lý kết quả hoàn tất. Các ca độc lập cho việc thu muộn và tra cứu đối soát đầy đủ được nghiệm thu ở mốc 3 và 4.

@@ -1,0 +1,107 @@
+package vn.eventbooking.payment.application;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import vn.eventbooking.booking.application.SeatExpiryService;
+import vn.eventbooking.booking.application.SeatHoldReceipt;
+import vn.eventbooking.booking.persistence.BookingWriter;
+import vn.eventbooking.inventory.SessionSeat;
+import vn.eventbooking.inventory.SessionSeatRepository;
+
+@Service
+public class PaymentAttemptService {
+    public record Attempt(UUID attemptId, BigDecimal amount, String currency, String status, Instant expiresAt) {}
+    public record Opened(Attempt attempt, boolean created) {}
+    public record Ticket(UUID ticketId, UUID sessionId, UUID seatId, String seatNumber) {}
+    public record Summary(UUID bookingId, String bookingStatus, Instant expiresAt, List<Attempt> attempts,
+                          List<Ticket> tickets, List<String> reviewReferences, boolean canRetry) {}
+
+    private final JdbcTemplate jdbc;
+    private final SessionSeatRepository inventory;
+    private final SeatExpiryService expiry;
+    private final BookingWriter bookings;
+    private final Clock clock;
+
+    public PaymentAttemptService(JdbcTemplate jdbc, SessionSeatRepository inventory, SeatExpiryService expiry,
+                                BookingWriter bookings, Clock clock) {
+        this.jdbc = jdbc;
+        this.inventory = inventory;
+        this.expiry = expiry;
+        this.bookings = bookings;
+        this.clock = clock;
+    }
+
+    private record Locked(SessionSeat seat, SeatHoldReceipt order) {
+        boolean eligible() {
+            return "PENDING_PAYMENT".equals(order.status()) && "HELD".equals(seat.status())
+                    && order.bookingId().equals(seat.currentBookingId());
+        }
+    }
+
+    private Locked lock(UUID owner, UUID booking) {
+        SessionSeat seat = inventory.lockSeatForBooking(owner, booking)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        expiry.expireIfDue(seat, booking, clock.instant().truncatedTo(ChronoUnit.MICROS));
+        return new Locked(seat, bookings.receipt(booking));
+    }
+
+    private record KeyedAttempt(String key, Attempt value) {}
+
+    private List<KeyedAttempt> attempts(UUID booking, Instant expires) {
+        return jdbc.query("""
+                SELECT request_key, id, amount, currency, status FROM booking_app.payment_attempts
+                WHERE booking_id=? ORDER BY id
+                """, (r, n) -> new KeyedAttempt(r.getString("request_key"), new Attempt(r.getObject("id", UUID.class),
+                r.getBigDecimal("amount"), r.getString("currency"), r.getString("status"), expires)), booking);
+    }
+
+    // A rejected new attempt can still have expired the old hold.
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public Opened open(UUID owner, UUID booking, String key) {
+        Locked current = lock(owner, booking);
+        if (key == null || key.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "MISSING_KEY");
+        Instant expires = current.order().expiresAt();
+        List<KeyedAttempt> previous = attempts(booking, expires);
+        for (var prior : previous) {
+            if (prior.key().equals(key)) return new Opened(prior.value(), false);
+        }
+        if (!current.eligible()) throw new ResponseStatusException(HttpStatus.CONFLICT, "HOLD_UNAVAILABLE");
+        if (previous.stream().anyMatch(a -> "PENDING".equals(a.value().status()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "PAYMENT_PENDING");
+        }
+        Attempt attempt = jdbc.queryForObject("""
+                INSERT INTO booking_app.payment_attempts(booking_id, request_key, amount, currency, status)
+                SELECT booking_id, ?, booked_price, 'VND', 'PENDING' FROM booking_app.booking_items
+                WHERE booking_id=? AND session_seat_id=? RETURNING id, amount, currency, status
+                """, (r, n) -> new Attempt(r.getObject("id", UUID.class), r.getBigDecimal("amount"),
+                r.getString("currency"), r.getString("status"), expires), key, booking, current.seat().id());
+        return new Opened(attempt, true);
+    }
+
+    @Transactional
+    public Summary summary(UUID owner, UUID booking) {
+        Locked current = lock(owner, booking);
+        var order = current.order();
+        var attempts = attempts(booking, order.expiresAt()).stream().map(KeyedAttempt::value).toList();
+        var tickets = jdbc.query("SELECT id FROM booking_app.tickets WHERE booking_id=?",
+                (r, n) -> new Ticket(r.getObject(1, UUID.class), order.sessionId(), order.seatId(), order.seatNumber()), booking);
+        var reviews = jdbc.queryForList("""
+                SELECT DISTINCT r.reference FROM booking_app.payment_reviews r
+                JOIN booking_app.payment_receipts p ON p.reference=r.reference
+                JOIN booking_app.payment_attempts a ON a.id=p.attempt_id
+                WHERE a.booking_id=? AND p.reported_booking=CAST(? AS text) AND p.amount=a.amount AND p.currency=a.currency
+                """, String.class, booking, booking);
+        return new Summary(booking, order.status(), order.expiresAt(), attempts, tickets, reviews,
+                current.eligible() && attempts.stream().noneMatch(a -> "PENDING".equals(a.status())));
+    }
+}
