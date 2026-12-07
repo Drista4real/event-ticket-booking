@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Access } from '../api/CatalogList'
+import { Checkout } from '../payments/Checkout'
+import type { BookingStatus } from '../payments/checkoutApi'
 import { money, showTime } from './format'
 
 interface Detail {
   eventName: string, startsAt: string, seatNumber: string, bookedPrice: string, currency: string,
-  status: 'PENDING_PAYMENT' | 'EXPIRED' | 'CONFIRMED', expiresAt: string, serverNow: string
+  status: BookingStatus, expiresAt: string, serverNow: string
 }
 const statusLabels = {PENDING_PAYMENT: 'Chờ thanh toán', EXPIRED: 'Đã hết hạn', CONFIRMED: 'Đã xác nhận'}
 
-export function Booking({bookingId, token, onUnauthorized, onBack}: Access & {bookingId: string, onBack: () => void}) {
+export function Booking({bookingId, userId, token, onUnauthorized, onBack}: Access & {bookingId: string, userId: string, onBack: () => void}) {
   const [detail, setDetail] = useState<Detail | null>(null)
+  const [paymentStatus, setPaymentStatus] = useState<BookingStatus>('PENDING_PAYMENT')
   const [seconds, setSeconds] = useState(0)
   const [error, setError] = useState('')
   const reload = useRef<() => void>(() => {})
@@ -75,18 +78,22 @@ export function Booking({bookingId, token, onUnauthorized, onBack}: Access & {bo
     }
   }, [bookingId, token, onUnauthorized])
 
+  const status = paymentStatus === 'PENDING_PAYMENT' ? detail?.status : paymentStatus
   const clock = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
   return <section><h1>Thông tin giữ ghế</h1>
     {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => reload.current()}>Thử lại</button></>}
     {!error && !detail && <p role="status">Đang tải đơn giữ ghế…</p>}
-    {detail && <><h2>{detail.eventName}</h2><p role="status">{statusLabels[detail.status]}</p>
+    {detail && <><h2>{detail.eventName}</h2><p role="status">{status && statusLabels[status]}</p>
       <dl className="receipt">
         <dt>Suất diễn · Giờ Việt Nam</dt><dd><time dateTime={detail.startsAt}>{showTime.format(new Date(detail.startsAt))}</time></dd>
         <dt>Ghế</dt><dd>{detail.seatNumber}</dd>
         <dt>Giá đã chốt</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>
         <dt>Hạn giữ ghế · Giờ Việt Nam</dt><dd><time dateTime={detail.expiresAt}>{showTime.format(new Date(detail.expiresAt))}</time></dd>
-        {detail.status === 'PENDING_PAYMENT' && <><dt>Thời gian còn lại</dt><dd role="timer">{clock}</dd></>}
-      </dl></>}
+        {status === 'PENDING_PAYMENT' && <><dt>Thời gian còn lại</dt><dd role="timer">{clock}</dd></>}
+      </dl>
+      <Checkout bookingId={bookingId} userId={userId} token={token} onUnauthorized={onUnauthorized}
+        snapshot={detail} canPay={status === 'PENDING_PAYMENT' && seconds > 0 && !error} onStatus={setPaymentStatus} />
+    </>}
     <button className="secondary" onClick={onBack}>Quay lại chọn sự kiện</button>
   </section>
 }

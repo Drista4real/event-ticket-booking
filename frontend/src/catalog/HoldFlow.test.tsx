@@ -7,6 +7,10 @@ const startsAt = '2027-01-20T12:00:00Z'
 const booking = { bookingId: 'order', sessionId: 'early', seatId: 's2', seatNumber: 'A02',
   eventName: 'Hòa nhạc', startsAt, bookedPrice: '12345678901234567.25', currency: 'VND',
   status: 'PENDING_PAYMENT', expiresAt: '2027-01-20T11:08:00Z', serverNow }
+const paymentSummary = (bookingStatus = 'PENDING_PAYMENT') => Response.json({
+  bookingId: booking.bookingId, bookingStatus, expiresAt: booking.expiresAt, attempts: [], tickets: [],
+  reviewReferences: [], reviews: [], canRetry: bookingStatus === 'PENDING_PAYMENT',
+})
 const seats = (status = 'AVAILABLE', saleStatus = 'OPEN') => ({ sessionId: 'early', serverNow, saleStatus,
   seats: ['A01', 'A02'].map((seatNumber, i) => ({seatId: 's' + (i + 1), seatNumber, currency: 'VND',
     price: '150000.50', status: i ? 'AVAILABLE' : status})) })
@@ -38,6 +42,7 @@ it('reloads a conflicting seat and keeps the original server deadline across a r
       if (seatId === 's1') return Response.json({code: 'SEAT_HELD'}, {status: 409})
       if (seatId === 's2') return new Promise(resolve => { finish = () => resolve(Response.json(booking, {status: 201})) })
     }
+    if (url.endsWith('/payment-summary')) return paymentSummary(reads >= 3 ? 'EXPIRED' : 'PENDING_PAYMENT')
     if (url.endsWith('/bookings/order')) {
       reads++
       return Response.json({...booking, serverNow: reads === 1 ? serverNow : '2027-01-20T11:07:59Z',
@@ -97,7 +102,10 @@ it('rereads a visible booking on focus and reports an expired session', async ()
   const unauthorized = vi.fn()
   localStorage.setItem('active-booking:lan', 'order')
   let valid = true
-  vi.stubGlobal('fetch', async () => valid ? Response.json(booking) : new Response(null, {status:401}))
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/payment-summary')) return paymentSummary()
+    return valid ? Response.json(booking) : new Response(null, {status:401})
+  })
   render(<Catalog {...access} onUnauthorized={unauthorized}/>)
   await screen.findByRole('timer')
   valid = false
@@ -131,12 +139,15 @@ it('ignores a delayed seat response after changing sessions', async () => {
 it('never extends the countdown or repeatedly refreshes at zero if the same snapshot returns', async () => {
   localStorage.setItem('active-booking:lan', 'order')
   let reads = 0
-  vi.stubGlobal('fetch', async () => {
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/payment-summary')) return paymentSummary()
     reads++
     return Response.json({...booking, serverNow:'2027-01-20T11:07:59Z'})
   })
   render(<Catalog {...access}/>)
   await screen.findByRole('timer')
-  await waitFor(() => expect(reads).toBe(2), {timeout: 3000})
-  expect(screen.getByRole('timer').textContent).toBe('00:00')
+  await waitFor(() => {
+    expect(reads).toBe(2)
+    expect(screen.getByRole('timer').textContent).toBe('00:00')
+  }, {timeout: 3000})
 })

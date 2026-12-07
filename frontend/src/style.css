@@ -36,3 +36,8 @@ legend { margin-bottom: .8rem }
 .receipt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem 1.4rem; margin-block: 1rem 2rem }
 .receipt dt { color: #40564f }
 .receipt dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums }
+.checkout { max-width: 40rem; margin-block: 2rem; padding-block-start: 1.5rem; border-top: 1px solid #bac6bb }
+.checkout h2 { margin-bottom: 1rem }
+.checkout button { margin-inline-end: .6rem; margin-block-end: .6rem }
+.payment-results { margin: 0 0 1.25rem; padding-inline-start: 1.2rem }
+.payment-results li { margin-block-end: .5rem; overflow-wrap: anywhere }

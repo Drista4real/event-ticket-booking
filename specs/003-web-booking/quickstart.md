@@ -64,3 +64,27 @@ Trong `frontend/`, chạy `npx playwright test --config integration/playwright.c
 Hai phiên Edge dùng hai danh tính thử riêng, Vite, Spring Boot và PostgreSQL 17.12 trên Docker. Hai yêu cầu cùng giữ A01 suất 19:00 trả đúng một 201 và một 409 SEAT_HELD. Người thắng tải lại đúng đơn và hạn ban đầu, đồng hồ tiếp tục giảm. Người còn lại thấy A01 bị khóa, vẫn chọn được A01 ở suất 21:00 và giữ A02 ở suất 19:00. Bài kiểm tra HTTP đối chiếu PostgreSQL xác nhận yêu cầu thua tạo 0 đơn cho khách đó.
 
 Một lượt riêng dùng hạn 24 giây: đóng tab sau khi giữ ghế, mở tab mới với cùng danh tính rồi chờ đến hạn. Trang đọc lại đúng đơn, nhận EXPIRED từ backend và hiển thị “Đã hết hạn”. Toàn bộ 50 test backend đạt, gồm giá chốt, quyền xem, đơn cũ và khả năng chọn lại ghế đã hết hạn trước lượt quét nền.
+
+## Mốc 3 · Thanh toán mô phỏng và nhận vé
+
+1. Dùng database thử riêng và cấu hình JWT như mốc 1, rồi thêm sự kiện và ghế bằng fixture của mốc 2. Trong shell chạy backend, đặt các biến dưới đây trước khi khởi động Spring Boot.
+
+   ```powershell
+   $env:SPRING_PROFILES_ACTIVE = 'dev'
+   $env:BOOKING_MOCK_GATEWAY_SECRET = [guid]::NewGuid().ToString()
+   $env:BOOKING_MOCK_GATEWAY_WEB_OUTCOME = 'SUCCESS'
+   ```
+
+2. Trong shell chạy Vite, đặt `$env:VITE_ENABLE_MOCK_CHECKOUT = 'true'`. Đăng nhập, giữ A01 rồi bấm **Thanh toán mô phỏng**. Kiểm tra có trạng thái **Đã thu tiền**, đơn **Đã xác nhận**, một vé A01 và mã vé vẫn giữ nguyên sau khi tải lại.
+3. Để thử thất bại và thử lại trong hạn, chạy backend với `BOOKING_MOCK_GATEWAY_WEB_OUTCOME=FAILED`, giữ ghế rồi trả thử một lần. Đổi cấu hình sang `SUCCESS` và khởi động lại backend trên cùng database khi hạn giữ còn hiệu lực. Bấm **Thử lại thanh toán mô phỏng**, kiểm tra có hai mã lần thử và một vé.
+4. Để thử kết quả chưa rõ, chạy backend với `PENDING`. Tải lại đơn sau khi thanh toán, kiểm tra mã lần thử và nút **Cập nhật kết quả**. Chờ hết hạn rồi để Minh giữ lại A01. Trong môi trường thử, khởi động lại backend với `SUCCESS` và gửi lại thao tác mô phỏng cho đúng lần thử cũ bằng phiên của Lan. Sau khi cập nhật, đơn Lan vẫn hết hạn và có 0 vé, còn khoản đã thu có mã tra cứu đối soát.
+
+Trình duyệt gửi mã đơn và mã lần thử. Kết quả mô phỏng được điều khiển bằng cấu hình backend. API kích hoạt chỉ có trong profile `dev` hoặc `test` khi đã cấu hình bí mật cổng. Flyway V4 đã có đủ bảng cho mốc này vì backend ghi chứng từ qua luồng xác minh và lưu kết quả của 002.
+
+### Bằng chứng mốc 3
+
+Trên Windows, Maven verify chạy 53 test với PostgreSQL 17.12 trong Docker. Vitest chạy 16 test, bản Vite production build thành công và smoke test Playwright trên Edge đạt.
+
+Lượt tích hợp dùng Edge, Vite, Spring Boot và PostgreSQL 17.12 với JWT thử cục bộ. Lan thử lại từ FAILED sang PENDING với hạn giữ gốc. Phát lại lần thử đã kết thúc sau khi khởi động lại backend giữ nguyên mã chứng từ và thời điểm cổng. Profile prod trả 404 cho endpoint mô phỏng. Sau khi đưa đơn đến hạn trong database thử, Lan thấy mã lần thử và 0 vé. Minh giữ lại A01 trước khi hệ thống nhận kết quả thu muộn của Lan. Sau đối soát, Lan vẫn có 0 vé và Minh vẫn giữ A01. Ở suất 21:00, chủ động ngắt phản hồi mô phỏng sau khi backend xử lý vẫn cho thấy đúng một vé A01 và giữ nguyên mã vé sau tải lại.
+
+Nghiệm thu toàn bộ hành trình trên Supabase dev thuộc T018–T020.

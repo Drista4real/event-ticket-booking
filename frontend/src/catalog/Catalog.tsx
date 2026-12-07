@@ -44,7 +44,7 @@ export function Catalog({ userId, ...access }: Access & { userId: string }) {
     localStorage.setItem(storageKey, id)
     setBookingId(id)
   }
-  if (bookingId) return <Booking {...access} bookingId={bookingId} onBack={() => {
+  if (bookingId) return <Booking key={bookingId} {...access} bookingId={bookingId} userId={userId} onBack={() => {
     localStorage.removeItem(storageKey)
     setBookingId(null)
   }} />
