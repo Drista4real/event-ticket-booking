@@ -6,10 +6,10 @@ Các đường dẫn `main/` và `test/` dưới đây tính từ `backend/src/`
 
 ## Mốc 1 · Chuẩn bị và nền dữ liệu (T001–T004)
 
-- [ ] T001 Chuẩn bị dữ liệu hai khách, hai suất có cùng A01, giá đã chốt và đồng hồ điều khiển được trong `test/java/vn/eventbooking/PaymentTestFixture.java`. Tái sử dụng fixture 001. Đăng ký fixture chỉ trong môi trường test.
-- [ ] T002 [P] Viết `test/java/vn/eventbooking/PaymentSchemaTest.java` kiểm cài từ trống và nâng V1 có đơn cũ, giữ nguyên giá lẻ, một lần thử chờ mỗi đơn, duy nhất mã thu, vé và khoản thu được áp dụng. Thử vi phạm từng ràng buộc ở hai giao dịch.
-- [ ] T003 [P] Viết test trước trong `test/java/vn/eventbooking/MockGatewayTest.java`, sau đó dựng cổng mô phỏng trong `main/java/vn/eventbooking/payment/gateway/MockPaymentGateway.java`. Kiểm chữ ký, sai nguồn, thay đổi nội dung, kết quả chưa cuối và gửi lại sau lỗi tạm thời. Chỉ bật điều khiển phát sự kiện trong test/dev.
-- [ ] T004 Thêm `main/resources/db/migration/V2__create_booking_payments.sql` theo [data-model.md](data-model.md) cho `Attempt.id`, `Attempt.booking`, `Attempt.requestKey`, `Attempt.amount`, `Attempt.currency`, `Attempt.status`, `Receipt.reference`, `Receipt.attempt`, `Receipt.outcome`, `Receipt.amount`, `Receipt.currency`, `Receipt.appliedBooking`, `Ticket.booking`, `Ticket.sessionSeat`, `Review.reference`, `Review.reason`. Giữ liên kết với dòng đơn V1. Chạy lại T002 và Flyway validate.
+- [x] T001 Chuẩn bị dữ liệu hai khách, hai suất có cùng A01, giá đã chốt và đồng hồ điều khiển được trong `test/java/vn/eventbooking/PaymentTestFixture.java`. Tái sử dụng fixture 001. Đăng ký fixture chỉ trong môi trường test.
+- [x] T002 [P] Viết `test/java/vn/eventbooking/PaymentSchemaTest.java` kiểm cài từ trống và nâng V1 có đơn cũ, giữ nguyên giá lẻ, một lần thử chờ mỗi đơn, duy nhất mã thu, vé và khoản thu được áp dụng. Thử vi phạm từng ràng buộc ở hai giao dịch.
+- [x] T003 [P] Viết test trước trong `test/java/vn/eventbooking/MockGatewayTest.java`, sau đó dựng cổng mô phỏng trong `main/java/vn/eventbooking/payment/gateway/MockPaymentGateway.java`. Kiểm chữ ký, sai nguồn, thay đổi nội dung, kết quả chưa cuối và gửi lại sau lỗi tạm thời. Chỉ bật điều khiển phát sự kiện trong test/dev.
+- [x] T004 Thêm `main/resources/db/migration/V2__create_booking_payments.sql` theo [data-model.md](data-model.md) cho `Attempt.id`, `Attempt.booking`, `Attempt.requestKey`, `Attempt.amount`, `Attempt.currency`, `Attempt.status`, `Receipt.reference`, `Receipt.attempt`, `Receipt.outcome`, `Receipt.amount`, `Receipt.currency`, `Receipt.appliedBooking`, `Ticket.booking`, `Ticket.sessionSeat`, `Review.reference`, `Review.reason`. Giữ liên kết với dòng đơn V1. Chạy lại T002 và Flyway validate.
 
 **Qua mốc** khi T002–T003 đạt và đơn cũ vẫn đọc được bằng hợp đồng 001.
 
