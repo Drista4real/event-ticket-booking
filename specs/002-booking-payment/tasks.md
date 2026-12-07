@@ -42,8 +42,8 @@ Các đường dẫn `main/` và `test/` dưới đây tính từ `backend/src/`
 
 ## Mốc 5 · Hồi quy và kiểm chứng tích hợp
 
-- [ ] T017 Viết `test/java/vn/eventbooking/PaymentRecoveryTest.java` để gây lỗi trước commit, gửi lại sau rollback, và gửi lại sau mất phản hồi lúc đã commit. Đối chiếu giao dịch, vé, đơn, ghế và đối soát. Chuẩn bị `test/java/vn/eventbooking/SupabaseBookingPaymentIT.java` theo quickstart, chạy Maven verify cùng toàn bộ test 001 và kiểm tương thích hợp đồng cũ.
-- [ ] T018 Chạy phép thử Supabase trên project phát triển với hai danh tính riêng. Ghi bằng chứng V2, kết quả HTTP, số thu/vé, quyền xem và kết quả dọn dữ liệu tại [quickstart.md](quickstart.md), cập nhật PR triển khai cuối. Chỉ đánh dấu SC-01–SC-04 đạt sau khi đối chiếu.
+- [x] T017 Viết `test/java/vn/eventbooking/PaymentRecoveryTest.java` để gây lỗi trước commit, gửi lại sau rollback, và gửi lại sau mất phản hồi lúc đã commit. Đối chiếu giao dịch, vé, đơn, ghế và đối soát. Chuẩn bị `test/java/vn/eventbooking/SupabaseBookingPaymentIT.java` theo quickstart, chạy Maven verify cùng toàn bộ test 001 và kiểm tương thích hợp đồng cũ.
+- [x] T018 Chạy phép thử Supabase trên project phát triển với hai danh tính riêng. Ghi bằng chứng V2, kết quả HTTP, số thu/vé, quyền xem và kết quả dọn dữ liệu tại [quickstart.md](quickstart.md), cập nhật PR triển khai cuối. Chỉ đánh dấu SC-01–SC-04 đạt sau khi đối chiếu.
 
 ## Quan hệ phụ thuộc và bảng đối chiếu
 
