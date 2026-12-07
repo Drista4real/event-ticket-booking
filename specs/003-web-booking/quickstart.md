@@ -88,3 +88,20 @@ Trên Windows, Maven verify chạy 53 test với PostgreSQL 17.12 trong Docker. 
 Lượt tích hợp dùng Edge, Vite, Spring Boot và PostgreSQL 17.12 với JWT thử cục bộ. Lan thử lại từ FAILED sang PENDING với hạn giữ gốc. Phát lại lần thử đã kết thúc sau khi khởi động lại backend giữ nguyên mã chứng từ và thời điểm cổng. Profile prod trả 404 cho endpoint mô phỏng. Sau khi đưa đơn đến hạn trong database thử, Lan thấy mã lần thử và 0 vé. Minh giữ lại A01 trước khi hệ thống nhận kết quả thu muộn của Lan. Sau đối soát, Lan vẫn có 0 vé và Minh vẫn giữ A01. Ở suất 21:00, chủ động ngắt phản hồi mô phỏng sau khi backend xử lý vẫn cho thấy đúng một vé A01 và giữ nguyên mã vé sau tải lại.
 
 Nghiệm thu toàn bộ hành trình trên Supabase dev thuộc T018–T020.
+
+## Mốc 4 · Tìm lại đơn và vé
+
+1. Chạy backend và Vite như mốc 3. Đăng nhập bằng Lan, giữ và thanh toán A01 của suất 19:00. Ghi lại mã vé ở trang chi tiết.
+2. Đóng trình duyệt rồi mở một hồ sơ mới, đăng nhập lại bằng Lan và bấm **Đơn/vé của tôi**. Tìm lại đơn theo sự kiện, ngày giờ và ghế. Mở đơn và kiểm tra mã vé. Đơn đã hết hạn cũng xuất hiện trong danh sách và có thể mở để tra kết quả thanh toán.
+3. Sao chép đường dẫn chi tiết của Lan, đăng xuất rồi đăng nhập bằng Minh trên cùng trình duyệt. Kiểm tra mục Đơn/vé, mở lại đường dẫn của Lan và dùng nút Back của trình duyệt. Minh chỉ thấy lịch sử của mình và nhận thông báo không tìm thấy khi mở đơn của Lan.
+4. Trên database thử, mô phỏng mất phản hồi khi giữ A01 của một suất còn ghế. Nếu backend đã tạo đơn, web tra lịch sử và hiện **Mở đơn hiện có** cho đúng ghế và suất.
+
+Bài Playwright `frontend/e2e/account-switch.spec.ts` kiểm hết phiên, xóa dữ liệu trình duyệt, mở lại vé và trả phản hồi Lan sau khi Minh đã đăng nhập. Trong `frontend/` chạy `npm run test:e2e -- account-switch.spec.ts`. Có thể đặt `PLAYWRIGHT_CHANNEL=msedge` để dùng Edge.
+
+### Bằng chứng mốc 4
+
+Maven verify đạt 56 test với PostgreSQL 17.12 trong Docker. Vitest đạt 18 test, Vite production build thành công và Playwright chạy 3 bài trên Edge.
+
+Lượt tích hợp dùng Edge, Vite, Spring Boot, PostgreSQL 17.12 và hai JWT thử cục bộ. Lan tạo một vé A01 suất 19:00. Khi phản hồi giữ A01 suất 21:00 bị ngắt sau khi backend trả 201, lịch sử tìm đúng đơn đó và web chỉ gửi một yêu cầu giữ. Trong hồ sơ trình duyệt mới, Lan đăng nhập lại, thấy suất 21:00 hết hạn và mở lại đúng mã vé của suất 19:00. Sau khi Minh đăng nhập trên cùng hồ sơ, phản hồi lịch sử của Lan được gửi tới muộn. Minh thấy 0 đơn/vé của Lan khi phản hồi tới, khi mở link cũ và khi dùng Back. API chi tiết và tổng hợp thanh toán đều trả 404 khi Minh dùng mã đơn của Lan.
+
+Nghiệm thu toàn bộ hành trình trên Supabase dev thuộc T018–T020.

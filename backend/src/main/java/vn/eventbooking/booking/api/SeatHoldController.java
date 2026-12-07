@@ -1,6 +1,7 @@
 package vn.eventbooking.booking.api;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import vn.eventbooking.booking.application.BookingDetail;
+import vn.eventbooking.booking.application.BookingListEntry;
 import vn.eventbooking.booking.application.SeatHoldException;
 import vn.eventbooking.booking.application.SeatHoldReceipt;
 import vn.eventbooking.booking.application.SeatHoldService;
@@ -35,6 +37,11 @@ class SeatHoldController {
     @ResponseStatus(HttpStatus.CREATED)
     SeatHoldReceipt hold(Principal principal, @PathVariable String sessionId, @RequestBody HoldRequest request) {
         return holds.hold(UUID.fromString(principal.getName()), requestId(sessionId), requestId(request.seatId()));
+    }
+
+    @GetMapping("/bookings")
+    List<BookingListEntry> myBookings(Principal principal) {
+        return holds.myBookings(UUID.fromString(principal.getName()));
     }
 
     @GetMapping("/bookings/{bookingId}")

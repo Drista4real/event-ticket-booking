@@ -1,6 +1,6 @@
 # Web đặt vé sự kiện
 
-Khách đăng nhập, chọn sự kiện và suất theo giờ Việt Nam, xem số ghế, giá và tình trạng, rồi giữ một ghế. Trang đơn hiển thị giá đã chốt và đếm ngược theo giờ backend, kết quả thanh toán và vé đã cấp.
+Khách đăng nhập, chọn sự kiện và suất theo giờ Việt Nam, xem số ghế, giá và tình trạng, rồi giữ một ghế. Trang đơn hiển thị giá đã chốt và đếm ngược theo giờ backend, kết quả thanh toán và vé đã cấp. Khách dùng mục **Đơn/vé của tôi** để tìm lại các đơn của tài khoản sau khi đăng nhập lại.
 
 ## Chạy ở máy phát triển
 
@@ -31,3 +31,5 @@ Dữ liệu để demo phần chọn suất với backend thật nằm trong [h�
 Xem [cách thử Lan và Minh cùng giữ A01](../specs/003-web-booking/quickstart.md#mốc-2--hai-khách-cùng-chọn-a01) với hai phiên trình duyệt và backend thật.
 
 Xem [cách bật và thử thanh toán mô phỏng](../specs/003-web-booking/quickstart.md#mốc-3--thanh-toán-mô-phỏng-và-nhận-vé) trên backend phát triển.
+
+Xem [cách thử tìm lại vé và đổi tài khoản](../specs/003-web-booking/quickstart.md#mốc-4--tìm-lại-đơn-và-vé) trên cùng trình duyệt.

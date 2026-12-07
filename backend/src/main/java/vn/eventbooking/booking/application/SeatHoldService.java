@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,6 +31,10 @@ public class SeatHoldService {
         this.clock = clock;
         this.holdDuration = holdDuration;
         this.expiry = expiry;
+    }
+
+    public List<BookingListEntry> myBookings(UUID customerId) {
+        return bookings.findByCustomer(customerId, clock.instant().truncatedTo(ChronoUnit.MICROS));
     }
 
     @Transactional

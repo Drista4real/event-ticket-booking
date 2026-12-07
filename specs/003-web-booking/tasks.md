@@ -26,10 +26,10 @@ Các đường dẫn Java dưới đây tính từ `backend/src/`. US1 là chọ
 
 ## Mốc 4 · Tìm lại vé sau khi đăng nhập lại
 
-- [ ] T014 [US3] Backend · Viết `test/java/vn/eventbooking/MyBookingsTest.java` cho danh sách trống, nhiều đơn, đơn đang giữ hoặc vừa hết hạn, vé đã cấp, đơn cũ và hai khách có dữ liệu riêng.
-- [ ] T015 [US3] Backend · Trong `main/java/vn/eventbooking/booking/`, trả lịch sử theo danh tính JWT, thứ tự xác định, giá chốt và trạng thái có hiệu lực. Chạy T014, xác nhận truy cập chéo qua cả danh sách và chi tiết.
-- [ ] T016 [US3] Frontend · Tại `frontend/src/bookings/`, thêm mục Đơn/vé từ trang đầu, mở chi tiết và tìm lại đơn giữ khi mất phản hồi. Kiểm lịch sử khi không còn dữ liệu trong trình duyệt, trạng thái trống và quay lại chọn suất.
-- [ ] T017 [US3] Frontend · Trong `frontend/src/auth/` và `frontend/e2e/account-switch.spec.ts`, kiểm hết phiên, đăng nhập lại, Back, mở link cũ và phản hồi của Lan đến sau khi Minh đăng nhập. AC-09–AC-10 đạt khi Minh thấy 0 đơn/vé của Lan.
+- [x] T014 [US3] Backend · Viết `test/java/vn/eventbooking/MyBookingsTest.java` cho danh sách trống, nhiều đơn, đơn đang giữ hoặc vừa hết hạn, vé đã cấp, đơn cũ và hai khách có dữ liệu riêng.
+- [x] T015 [US3] Backend · Trong `main/java/vn/eventbooking/booking/`, trả lịch sử theo danh tính JWT, thứ tự xác định, giá chốt và trạng thái có hiệu lực. Chạy T014, xác nhận truy cập chéo qua cả danh sách và chi tiết.
+- [x] T016 [US3] Frontend · Tại `frontend/src/bookings/`, thêm mục Đơn/vé từ trang đầu, mở chi tiết và tìm lại đơn giữ khi mất phản hồi. Kiểm lịch sử khi không còn dữ liệu trong trình duyệt, trạng thái trống và quay lại chọn suất.
+- [x] T017 [US3] Frontend · Trong `frontend/src/auth/` và `frontend/e2e/account-switch.spec.ts`, kiểm hết phiên, đăng nhập lại, Back, mở link cũ và phản hồi của Lan đến sau khi Minh đăng nhập. AC-09–AC-10 đạt khi Minh thấy 0 đơn/vé của Lan.
 
 ## Mốc 5 · Nghiệm thu chặng 3
 

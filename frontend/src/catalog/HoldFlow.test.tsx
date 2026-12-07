@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Catalog } from './Catalog'
+import { BookingArea } from '../bookings/BookingArea'
 
 const serverNow = '2027-01-20T11:05:00Z'
 const startsAt = '2027-01-20T12:00:00Z'
@@ -15,7 +15,7 @@ const seats = (status = 'AVAILABLE', saleStatus = 'OPEN') => ({ sessionId: 'earl
   seats: ['A01', 'A02'].map((seatNumber, i) => ({seatId: 's' + (i + 1), seatNumber, currency: 'VND',
     price: '150000.50', status: i ? 'AVAILABLE' : status})) })
 const access = { userId: 'lan', token: 'token', onUnauthorized: vi.fn() }
-afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); vi.useRealTimers() })
+afterEach(() => { cleanup(); localStorage.clear(); window.history.replaceState(null, '', '/'); vi.unstubAllGlobals(); vi.useRealTimers() })
 
 async function choose(fetcher: (url: string, init: RequestInit) => Promise<Response>) {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
@@ -24,7 +24,7 @@ async function choose(fetcher: (url: string, init: RequestInit) => Promise<Respo
     if (url === '/api/v1/events/show/sessions') return Response.json([{sessionId: 'early', startsAt}, {sessionId:'late', startsAt:'2027-01-20T14:00:00Z'}])
     return fetcher(url, init)
   })
-  const view = render(<Catalog {...access}/>)
+  const view = render(<BookingArea {...access}/>)
   fireEvent.click(await screen.findByRole('button', {name: 'Hòa nhạc'}))
   fireEvent.click(await screen.findByRole('radio', {name: /19:00/}))
   return view
@@ -69,12 +69,13 @@ it('reloads a conflicting seat and keeps the original server deadline across a r
   expect((await screen.findByRole('timer')).textContent).toMatch(/03:00/)
   expect(screen.getByText(/12\.345\.678\.901\.234\.567,25/)).toBeDefined()
   view.unmount()
-  const owner = render(<Catalog {...access}/>)
+  const owner = render(<BookingArea {...access}/>)
   expect((await screen.findByRole('timer')).textContent).toMatch(/00:01/)
   await waitFor(() => expect(screen.getByText(/Đã hết hạn/)).toBeDefined(), {timeout: 3000})
   expect(reads).toBe(3)
   owner.unmount()
-  render(<Catalog {...access} userId="minh"/>)
+  window.history.replaceState(null, '', '/#/')
+  render(<BookingArea {...access} userId="minh"/>)
   expect(await screen.findByRole('button', {name:'Hòa nhạc'})).toBeDefined()
   expect(screen.queryByRole('timer')).toBeNull()
 })
@@ -89,6 +90,7 @@ it('requires refreshed inventory before another hold after a lost response', asy
   let sent = false
   await choose(async url => {
     if (url.endsWith('/holds')) { sent = true; throw Error('offline') }
+    if (url === '/api/v1/bookings') return Response.json([])
     return Response.json(seats(sent ? 'HELD' : 'AVAILABLE'))
   })
   fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
@@ -106,7 +108,7 @@ it('rereads a visible booking on focus and reports an expired session', async ()
     if (url.endsWith('/payment-summary')) return paymentSummary()
     return valid ? Response.json(booking) : new Response(null, {status:401})
   })
-  render(<Catalog {...access} onUnauthorized={unauthorized}/>)
+  render(<BookingArea {...access} onUnauthorized={unauthorized}/>)
   await screen.findByRole('timer')
   valid = false
   fireEvent.focus(window)
@@ -144,10 +146,58 @@ it('never extends the countdown or repeatedly refreshes at zero if the same snap
     reads++
     return Response.json({...booking, serverNow:'2027-01-20T11:07:59Z'})
   })
-  render(<Catalog {...access}/>)
+  render(<BookingArea {...access}/>)
   await screen.findByRole('timer')
   await waitFor(() => {
     expect(reads).toBe(2)
     expect(screen.getByRole('timer').textContent).toBe('00:00')
   }, {timeout: 3000})
+})
+
+it('offers the existing order for the same seat and session after a lost hold response', async () => {
+  let posts = 0
+  let historyReads = 0
+  let held = false
+  const recovered = {...booking, bookingId: 'recovered', seatId: 's1', seatNumber: 'A01', ticketCount: 0}
+  await choose(async (url, init) => {
+    if (url.endsWith('/holds') && init.method === 'POST') {
+      posts++
+      held = true
+      throw Error('response lost')
+    }
+    if (url === '/api/v1/bookings') {
+      historyReads++
+      return Response.json([
+        {...recovered, bookingId: 'wrong-session', sessionId: 'late'},
+        {...recovered, bookingId: 'different-seat', seatId: 's2', seatNumber: 'A02'},
+        recovered,
+      ])
+    }
+    if (url.endsWith('/bookings/recovered')) return Response.json(recovered)
+    if (url.endsWith('/payment-summary')) return Response.json({
+      bookingId: recovered.bookingId, bookingStatus: recovered.status, expiresAt: recovered.expiresAt,
+      attempts: [], tickets: [], reviewReferences: [], reviews: [], canRetry: true,
+    })
+    return Response.json(seats(held ? 'HELD' : 'AVAILABLE'))
+  })
+  fireEvent.click(await screen.findByRole('radio', {name: /A01/}))
+  fireEvent.click(screen.getByRole('button', {name: 'Giữ ghế'}))
+  const link = await screen.findByRole('link', {name: 'Mở đơn hiện có'})
+  expect(link.getAttribute('href')).toBe('#/bookings/recovered')
+  fireEvent.click(link)
+  await screen.findByRole('heading', {name: 'Thông tin giữ ghế'})
+  expect(await screen.findByText('Hòa nhạc', {selector: 'h2'})).toBeDefined()
+  expect(historyReads).toBe(1)
+  expect(posts).toBe(1)
+})
+
+it('shows empty history from the home page and offers a route back to choosing an event', async () => {
+  vi.stubGlobal('fetch', async (url: string) => Response.json(url === '/api/v1/bookings' ? [] : [
+    {eventId: 'one', name: 'Hòa nhạc'}
+  ]))
+  render(<BookingArea {...access}/>)
+  fireEvent.click(await screen.findByRole('link', {name: 'Đơn/vé của tôi'}))
+  expect(await screen.findByText('Bạn chưa có đơn đặt vé.')).toBeDefined()
+  fireEvent.click(screen.getByRole('link', {name: 'Quay lại chọn sự kiện'}))
+  expect(await screen.findByRole('button', {name: 'Hòa nhạc'})).toBeDefined()
 })

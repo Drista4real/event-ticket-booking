@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { Catalog } from '../catalog/Catalog'
+import { BookingArea } from '../bookings/BookingArea'
+import { eventsHref } from '../bookings/bookingLinks'
 import { SignIn } from './SignIn'
 
 export function App({client}: { client: SupabaseClient }) {
@@ -26,10 +27,14 @@ export function App({client}: { client: SupabaseClient }) {
     try {
       const { error } = await client.auth.signOut({ scope: 'local' })
       if (error) throw error
+      if (!expired && current.current === null) window.location.hash = eventsHref
     } catch {
       if (!expired && current.current?.access_token === departing) setNotice('Không thể đăng xuất. Vui lòng thử lại.')
     } finally {
-      if (expired && current.current?.access_token === departing) setSession(null)
+      if (expired && current.current?.access_token === departing) {
+        current.current = null
+        setSession(null)
+      }
       leaving.current = false
       setBusy(false)
     }
@@ -44,7 +49,7 @@ export function App({client}: { client: SupabaseClient }) {
   </div></header><main>
     {busy || session === undefined ? <p role="status">Đang xử lý phiên đăng nhập…</p> :
       session ? <>{notice && <p role="alert">{notice}</p>}
-        <Catalog key={session.user.id} userId={session.user.id} token={session.access_token} onUnauthorized={unauthorized} /></> :
+        <BookingArea key={session.user.id} userId={session.user.id} token={session.access_token} onUnauthorized={unauthorized} /></> :
         <SignIn client={client} notice={notice} />}
   </main></>
 }

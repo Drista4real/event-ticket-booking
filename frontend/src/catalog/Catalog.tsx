@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { CatalogList, type Access } from '../api/CatalogList'
-
 import { Seats } from './Seats'
-import { Booking } from '../bookings/Booking'
 
 interface Event { eventId: string, name: string }
 interface Session { sessionId: string, startsAt: string }
@@ -35,20 +33,10 @@ function Sessions({ event, onHeld, busy, setBusy, ...access }: Access & { event:
   </section>
 }
 
-export function Catalog({ userId, ...access }: Access & { userId: string }) {
+export function Catalog({ onHeld, ...access }: Access & { onHeld: (id: string) => void }) {
   const [selected, select] = useState<Event | null>(null)
   const [busy, setBusy] = useState(false)
-  const storageKey = 'active-booking:' + userId
-  const [bookingId, setBookingId] = useState(() => localStorage.getItem(storageKey))
-  function openBooking(id: string) {
-    localStorage.setItem(storageKey, id)
-    setBookingId(id)
-  }
-  if (bookingId) return <Booking key={bookingId} {...access} bookingId={bookingId} userId={userId} onBack={() => {
-    localStorage.removeItem(storageKey)
-    setBookingId(null)
-  }} />
-  return <><h1>Chọn sự kiện</h1>
+  return <><h1 tabIndex={-1}>Chọn sự kiện</h1>
     <div className="catalog">
       <section aria-label="Danh sách sự kiện">
         <CatalogList<Event> {...access} path="/events" noun="sự kiện" empty="Hiện chưa có sự kiện.">
@@ -59,6 +47,6 @@ export function Catalog({ userId, ...access }: Access & { userId: string }) {
           </li>)}</ul>}
         </CatalogList>
       </section>
-      {selected && <Sessions key={selected.eventId} event={selected} busy={busy} setBusy={setBusy} onHeld={openBooking} {...access} />}
+      {selected && <Sessions key={selected.eventId} event={selected} busy={busy} setBusy={setBusy} onHeld={onHeld} {...access} />}
     </div></>
 }

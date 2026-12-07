@@ -3,11 +3,13 @@ package vn.eventbooking.booking.persistence;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import vn.eventbooking.booking.application.BookingDetail;
+import vn.eventbooking.booking.application.BookingListEntry;
 import vn.eventbooking.booking.application.SeatHoldReceipt;
 
 @Repository
@@ -52,6 +54,29 @@ public class BookingWriter {
                 row.getString("seat_number"), row.getString("status"), row.getTimestamp("expires_at").toInstant()),
                 row.getString("event_name"), row.getTimestamp("starts_at").toInstant(),
                 row.getBigDecimal("booked_price"), "VND", now), bookingId);
+    }
+
+    public List<BookingListEntry> findByCustomer(UUID customerId, Instant now) {
+        return jdbc.query("""
+                SELECT b.id, COALESCE(e.name, 'Suất cũ') AS event_name, es.id AS session_id, es.starts_at,
+                       s.seat_id, p.seat_number, i.booked_price, b.expires_at,
+                       CASE WHEN b.status='PENDING_PAYMENT' AND b.expires_at<=? THEN 'EXPIRED'
+                            ELSE b.status END AS status,
+                       CASE WHEN t.id IS NULL THEN 0 ELSE 1 END AS ticket_count
+                FROM booking_app.bookings b
+                JOIN booking_app.booking_items i ON i.booking_id=b.id
+                JOIN booking_app.session_seats s ON s.id=i.session_seat_id
+                JOIN booking_app.seats p ON p.id=s.seat_id
+                JOIN booking_app.event_sessions es ON es.id=s.session_id
+                LEFT JOIN booking_app.events e ON e.id=es.event_id
+                LEFT JOIN booking_app.tickets t ON t.booking_id=b.id
+                WHERE b.customer_id=?
+                ORDER BY b.held_at DESC, b.id DESC
+                """, (row, index) -> new BookingListEntry(row.getObject("id", UUID.class), row.getString("event_name"),
+                row.getObject("session_id", UUID.class), row.getTimestamp("starts_at").toInstant(),
+                row.getObject("seat_id", UUID.class), row.getString("seat_number"), row.getBigDecimal("booked_price"),
+                "VND", row.getTimestamp("expires_at").toInstant(), row.getString("status"),
+                row.getInt("ticket_count")), Timestamp.from(now), customerId);
     }
 
     public UUID insertPending(UUID customerId, UUID sessionSeatId, BigDecimal price,
