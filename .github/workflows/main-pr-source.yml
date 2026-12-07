@@ -1,0 +1,25 @@
+name: Main PR source
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  verify-source:
+    name: Main · Verify PR source
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require develop from this repository
+        env:
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
+          SOURCE_REPOSITORY_ID: ${{ github.event.pull_request.head.repo.id }}
+          TARGET_REPOSITORY_ID: ${{ github.event.pull_request.base.repo.id }}
+        shell: bash
+        run: |
+          if [[ "$SOURCE_BRANCH" != develop || -z "$SOURCE_REPOSITORY_ID" || "$SOURCE_REPOSITORY_ID" != "$TARGET_REPOSITORY_ID" ]]; then
+            echo "::error::Pull requests into main must come from develop in this repository."
+            exit 1
+          fi
