@@ -105,6 +105,7 @@ public class PaymentAttemptService {
                 JOIN booking_app.payment_attempts a ON a.id=p.attempt_id
                 JOIN booking_app.bookings b ON b.id=a.booking_id
                 WHERE a.booking_id=? AND p.reported_booking=CAST(? AS text) AND p.amount=a.amount AND p.currency=a.currency
+                    AND p.outcome='SUCCESS' AND r.reason IN ('HOLD_EXPIRED','HOLD_UNAVAILABLE','EXTRA_PAYMENT')
                 ORDER BY r.reference, reason
                 """, (r, n) -> new Review(r.getString("reference"), r.getString("reason")), booking, booking);
         var references = reviews.stream().map(Review::reference).distinct().toList();

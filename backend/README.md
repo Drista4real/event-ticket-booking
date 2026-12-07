@@ -37,3 +37,27 @@ Khi đã chọn đúng project phát triển và thiết lập các biến trên
 Trước khi khởi động backend, đặt `BOOKING_JWT_ISSUER` thành `https://<project-ref>.supabase.co/auth/v1` và `BOOKING_JWT_JWKS_URI` thành URL issuer nối với `/.well-known/jwks.json`. Dùng signing key bất đối xứng ES256 hoặc RS256. Backend xác minh chữ ký, issuer, audience, thời hạn và UUID khách trong `sub`. Audience mặc định là `authenticated` và có thể cấu hình qua `BOOKING_JWT_AUDIENCE`. [JWT của Supabase Auth](https://supabase.com/docs/guides/auth/jwts)
 
 Chạy `.\mvnw.cmd '-Dtest=SeatHoldApiTest' test` để thử hai API trên PostgreSQL trong Docker. Xem [các bước kiểm chứng với hai khách trên Supabase](../specs/001-session-seat-hold/quickstart.md).
+
+## Tra cứu khoản thanh toán cần đối soát (002)
+
+Flyway V3 tạo view `booking_app.payment_reconciliation`. Quản trị viên chạy các lệnh sau một lần và thay `operator_login` bằng tài khoản PostgreSQL riêng của người phụ trách. Tài khoản này chỉ nên kế thừa quyền của nhóm đối soát. Giữ schema ngoài Data API và chỉ cấp nhóm này cho vận hành.
+
+```sql
+CREATE ROLE booking_payment_reviewer NOLOGIN;
+GRANT USAGE ON SCHEMA booking_app TO booking_payment_reviewer;
+GRANT SELECT ON booking_app.payment_reconciliation TO booking_payment_reviewer;
+GRANT booking_payment_reviewer TO operator_login;
+```
+
+Đăng nhập bằng tài khoản vận hành rồi tra mã giao dịch. Ví dụ trong một phiên SQL:
+
+```sql
+PREPARE lookup_payment(text) AS
+SELECT reference, reason, booking_id, amount, currency, evidence,
+       original_outcome, original_amount, original_currency, applied_booking_id
+FROM booking_app.payment_reconciliation
+WHERE reference = $1;
+EXECUTE lookup_payment('charge-b');
+```
+
+Mỗi dòng là một bằng chứng cần xử lý. `EXTRA_PAYMENT` là khoản thu riêng cho đơn đã xác nhận. `CONFLICTING_RESULT` là thông báo khác nội dung nhưng dùng lại mã giao dịch. Đối chiếu `evidence` với các cột `original_*` để xem sai lệch. `booking_id` trống khi chưa khớp được lần thử và đơn trong bằng chứng. `applied_booking_id` cho biết khoản gốc đã được dùng để xác nhận đơn nào. Gửi lại cùng bằng chứng giữ nguyên số hồ sơ. Việc hoàn tiền thuộc phạm vi đặc tả sau.

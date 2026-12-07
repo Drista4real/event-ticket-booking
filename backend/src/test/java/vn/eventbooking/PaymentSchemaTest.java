@@ -56,7 +56,7 @@ class PaymentSchemaTest {
         var migrations = flyway("latest");
         migrations.migrate();
         migrations.validate();
-        assertThat(migrations.info().current().getVersion().toString()).isEqualTo("2");
+        assertThat(migrations.info().current().getVersion().toString()).isEqualTo("3");
         assertThat(db.queryForObject("SELECT booked_price FROM booking_app.booking_items", BigDecimal.class))
                 .isEqualByComparingTo(PaymentTestFixture.BOOKED_PRICE);
         assertThat(db.queryForObject("SELECT customer_id FROM booking_app.bookings WHERE status='CONFIRMED'", UUID.class))
@@ -109,6 +109,36 @@ class PaymentSchemaTest {
         String insert = "INSERT INTO booking_app.tickets(booking_id, session_seat_id) VALUES (?, ?)";
         assertUniqueAcrossTransactions(insert, new Object[]{BOOKING, seat}, new Object[]{second, seat});
         assertThat(db.queryForObject("SELECT booking_id FROM booking_app.tickets", UUID.class)).isEqualTo(BOOKING);
+    }
+
+    @Test
+    void reviewerCanReadOnlyTheReconciliationView() throws SQLException {
+        flyway("latest").migrate();
+        try (var connection = source.getConnection(); var query = connection.createStatement()) {
+            query.execute("CREATE ROLE payment_review_test NOLOGIN");
+            query.execute("GRANT USAGE ON SCHEMA booking_app TO payment_review_test");
+            query.execute("GRANT SELECT ON booking_app.payment_reconciliation TO payment_review_test");
+            query.execute("SET ROLE payment_review_test");
+            try (var result = query.executeQuery("SELECT count(*) FROM booking_app.payment_reconciliation")) {
+                assertThat(result.next()).isTrue();
+                assertThat(result.getInt(1)).isZero();
+            }
+            for (String forbidden : new String[]{
+                    "SELECT * FROM booking_app.payment_receipts",
+                    "DELETE FROM booking_app.payment_reviews",
+                    "UPDATE booking_app.bookings SET status='CONFIRMED'"}) {
+                assertThatThrownBy(() -> query.execute(forbidden)).isInstanceOfSatisfying(SQLException.class,
+                        error -> assertThat(error.getSQLState()).isEqualTo("42501"));
+            }
+            try (var rights = query.executeQuery("""
+                    SELECT has_table_privilege(current_user, 'booking_app.payment_reconciliation', 'INSERT')
+                        OR has_table_privilege(current_user, 'booking_app.payment_reconciliation', 'UPDATE')
+                        OR has_table_privilege(current_user, 'booking_app.payment_reconciliation', 'DELETE')
+                    """)) {
+                assertThat(rights.next()).isTrue();
+                assertThat(rights.getBoolean(1)).isFalse();
+            }
+        }
     }
 
     // While the first write is uncommitted, the competing writer must wait on the unique key.
