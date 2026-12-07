@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.eventbooking.booking.application.SeatExpiryService;
 import vn.eventbooking.booking.persistence.BookingWriter;
 import vn.eventbooking.inventory.SessionSeatRepository;
+import vn.eventbooking.payment.persistence.PaymentReviewRepository;
 import vn.eventbooking.payment.gateway.GatewayResult;
 import vn.eventbooking.payment.gateway.MockPaymentGateway.Outcome;
 
@@ -24,14 +25,16 @@ public class PaymentResultService {
     private final SeatExpiryService expiry;
     private final BookingWriter bookings;
     private final Clock clock;
+    private final PaymentReviewRepository reviews;
 
     public PaymentResultService(JdbcTemplate jdbc, SessionSeatRepository seats, SeatExpiryService expiry,
-                                BookingWriter bookings, Clock clock) {
+                                BookingWriter bookings, Clock clock, PaymentReviewRepository reviews) {
         this.jdbc = jdbc;
         this.seats = seats;
         this.expiry = expiry;
         this.bookings = bookings;
         this.clock = clock;
+        this.reviews = reviews;
     }
 
     @Transactional
@@ -44,7 +47,7 @@ public class PaymentResultService {
                 r.getBigDecimal(3), r.getString(4)), event.attemptId()).stream().findFirst();
 
         if (target.isEmpty()) {
-            if (insertReceipt(event, null)) review(event, "UNKNOWN_ATTEMPT");
+            if (insertReceipt(event, null)) reviews.record(event, "UNKNOWN_ATTEMPT");
             else checkReplay(event);
             return;
         }
@@ -57,7 +60,7 @@ public class PaymentResultService {
         }
         if (!attempt.booking().equals(event.bookingId()) || attempt.amount().compareTo(event.amount()) != 0
                 || !attempt.currency().equals(event.currency())) {
-            review(event, "RESULT_MISMATCH");
+            reviews.record(event, "RESULT_MISMATCH");
             return;
         }
         if (event.outcome() == Outcome.FAILED) {
@@ -76,7 +79,7 @@ public class PaymentResultService {
                 case "CONFIRMED" -> "EXTRA_PAYMENT";
                 default -> "HOLD_UNAVAILABLE";
             };
-            review(event, reason);
+            reviews.record(event, reason);
             return;
         }
 
@@ -101,15 +104,6 @@ public class PaymentResultService {
                     AND gateway_at=? FROM booking_app.payment_receipts WHERE reference=?
                 """, Boolean.class, e.attemptId().toString(), e.bookingId().toString(), e.outcome().name(),
                 e.amount(), e.currency(), Timestamp.from(e.gatewayAt()), e.reference()));
-        if (!same) review(e, "CONFLICTING_RESULT");
-    }
-
-    private void review(GatewayResult e, String reason) {
-        jdbc.update("""
-                INSERT INTO booking_app.payment_reviews(reference, reason, evidence)
-                VALUES (?, ?, jsonb_build_object('attemptId', ?::text, 'bookingId', ?::text, 'amount', ?::numeric,
-                    'currency', ?::text, 'outcome', ?::text, 'gatewayAt', ?::text)) ON CONFLICT DO NOTHING
-                """, e.reference(), reason, e.attemptId().toString(), e.bookingId().toString(), e.amount(),
-                e.currency(), e.outcome().name(), e.gatewayAt().toString());
+        if (!same) reviews.record(e, "CONFLICTING_RESULT");
     }
 }
