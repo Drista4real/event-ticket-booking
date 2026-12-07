@@ -1,0 +1,18 @@
+# Lộ trình MVP · Từ chọn suất đến nhận vé
+
+Lan mở một đường dẫn, đăng nhập, chọn suất 19:00 của một sự kiện đã có lịch và thấy A01 còn trống. Lan giữ ghế, biết mình còn bao lâu để trả tiền, thanh toán qua cổng mô phỏng rồi mở lại vé của mình. Nếu Minh cùng chọn A01 hoặc tiền của Lan đến muộn, mỗi người đều thấy đúng quyền mua ghế và tình trạng đơn của mình.
+
+## Bốn chặng đến bản demo
+
+| Chặng | Sản phẩm bàn giao | Cách tự kiểm tra |
+|---|---|---|
+| 1. Giữ ghế theo suất · Hoàn thành | Backend giữ một ghế cho một đơn, trả hạn giữ và cho chủ đơn tra cứu. Đã kiểm chứng với hai khách trên Supabase. | Lan và Minh cùng giữ A01 của suất 19:00. Chỉ một người thành công. Khi lượt giữ hết hạn, khách khác có thể đặt lại. [Kết quả chặng 1](../specs/001-session-seat-hold/quickstart.md) |
+| 2. Thanh toán mô phỏng và cấp vé · Đặc tả đã duyệt, kế hoạch đang chờ duyệt | Khách xem được cả kết quả thu tiền và kết quả mua ghế. Đây là bước tiếp theo của dự án. | Trả đủ trong hạn nhận đúng một vé. Thất bại đã xác minh cho phép thử lại trong hạn ban đầu. Thu tiền sau khi hết hạn cho 0 vé và một khoản cần đối soát. [Đặc tả 002](../specs/002-booking-payment/spec.md) · [Kế hoạch và 5 mốc triển khai](https://github.com/Drista4real/event-ticket-booking/pull/8) |
+| 3. Đặt vé trên web · Dự kiến | Bổ sung tra cứu sự kiện, suất và ghế trống. Nối giao diện đăng nhập, chọn ghế, đếm ngược, thanh toán và xem lại vé với backend. | Từ trang đầu, Lan mua A01 bằng trình duyệt, đóng trang rồi đăng nhập lại và tìm được vé đúng suất. Minh mở sơ đồ cũ vẫn được báo nếu A01 đã có chủ. |
+| 4. Chia sẻ bản demo · Dự kiến | Đưa ứng dụng lên môi trường dùng thử với sự kiện, suất và ghế tạo sẵn. | Hai người dùng hai tài khoản và hai trình duyệt mở cùng đường dẫn. Họ tự hoàn tất ca mua thành công, tranh ghế và hết hạn, rồi xem kết quả ngay trên web. |
+
+**MVP hoàn thành khi chặng 4 demo được từ đầu đến cuối.** Một ghế mang cùng số A01 ở hai suất là hai quyền mua độc lập. Cổng thu tiền thật, quy trình hoàn tiền, QR soát vé và màn hình quản trị sự kiện dành cho giai đoạn sau.
+
+## Cách theo dõi tiến độ
+
+001 và 002 là mã tính năng. Mỗi tính năng có đặc tả, kế hoạch và các task riêng. Các chặng trên mô tả kết quả khách nhận được. Khi lên lịch sprint, chọn một kết quả có thể demo, ghi điều kiện đạt và ghép các task cần thiết vào sprint đó. Khi một chặng đạt, cập nhật trạng thái tại đây và gắn đường dẫn đến bằng chứng nghiệm thu.
