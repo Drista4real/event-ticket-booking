@@ -71,7 +71,12 @@ public class PaymentResultService {
         jdbc.update("UPDATE booking_app.payment_attempts SET status='SUCCESS' WHERE id=?", event.attemptId());
         if (!"PENDING_PAYMENT".equals(order.status()) || !now.isBefore(order.expiresAt())
                 || !"HELD".equals(seat.status()) || !attempt.booking().equals(seat.currentBookingId())) {
-            review(event, "CONFIRMED".equals(order.status()) ? "EXTRA_PAYMENT" : "HOLD_UNAVAILABLE");
+            String reason = switch (order.status()) {
+                case "EXPIRED" -> "HOLD_EXPIRED";
+                case "CONFIRMED" -> "EXTRA_PAYMENT";
+                default -> "HOLD_UNAVAILABLE";
+            };
+            review(event, reason);
             return;
         }
 

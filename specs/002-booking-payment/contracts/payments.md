@@ -18,3 +18,14 @@ POST mở lần thanh toán trả `attemptId`, `status`, `amount`, `currency` v�
 GET tổng hợp trả `bookingId`, `bookingStatus`, `expiresAt`, `attempts`, `tickets`, `reviewReferences` và `canRetry`. Mỗi vé ghi mã vé, suất, mã ghế và số ghế. Với đơn đã xác nhận, khách tra cứu được vé cả khi thời điểm hiện tại đã qua hạn giữ ban đầu.
 
 Cổng gửi chữ ký qua header `X-Gateway-Signature`. Nơi nhận dùng thuộc tính `booking.mock-gateway.secret`, kiểm chữ ký trên byte gốc trước khi đọc nội dung. API trả 200 sau khi giao dịch xử lý kết quả hoàn tất. Các ca độc lập cho việc thu muộn và tra cứu đối soát đầy đủ được nghiệm thu ở mốc 3 và 4.
+
+## Đọc kết quả khi hết hạn giữ ghế
+
+Trong `payment-summary`, cả hai trường hợp dưới đây đều có `bookingStatus=EXPIRED`, `tickets=[]` và `canRetry=false`. `attempts[].attemptId` là mã lần thanh toán khách đã nhận khi bắt đầu.
+
+| Kết quả của lần thử | Dữ liệu đối soát | Nội dung cho chủ đơn |
+|---|---|---|
+| `PENDING` và chưa xác minh được khoản thu | `reviews=[]` và `reviewReferences=[]` khi đơn chỉ có lần thử này | Đơn hết hạn · Chưa rõ kết quả thanh toán. Dùng mã lần thử để tra cứu. |
+| `SUCCESS` khi cổng báo thu đủ nhưng hệ thống xét quyền giữ từ đúng hạn trở đi | `reviews` chứa `reference` của giao dịch và `reason=HOLD_EXPIRED`. `reviewReferences` tiếp tục liệt kê mã giao dịch. | Đã thanh toán · Đơn hết hạn · Khoản tiền đang được đối soát. |
+
+Lý do đối soát là thông tin của khoản thu. Hạn giữ và trạng thái vé của Minh được tra cứu qua đơn riêng của Minh.

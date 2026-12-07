@@ -6,11 +6,12 @@ Các lệnh dưới đây dùng **sau khi triển khai task tương ứng**. M�
 |---|---|---|
 | 1 | `.\mvnw.cmd '-Dtest=PaymentSchemaTest,MockGatewayTest' test` | Nâng từ V1 có đơn và từ database trống. Bảo toàn giá cũ, các ràng buộc dữ liệu hoạt động. Chữ ký sai bị từ chối. |
 | 2 | `.\mvnw.cmd '-Dtest=PaymentCheckoutTest,PaymentApiTest' test` | Giữ A01 lúc 18:00 cho Linh. Mở lần thử, đóng trang rồi gửi kết quả có chữ ký. Chốt trước hạn cho 1 vé. Tra với danh tính Minh trả 404. |
-| 3 | `.\mvnw.cmd '-Dtest=LatePaymentTest' test` | Đặt đồng hồ đúng hạn khi chưa chạy dọn ghế. Lặp với ghế đã sang Minh. Ép callback đợi khóa qua hạn bằng hai giao dịch và điểm đồng bộ. So sánh khoản thu, chủ ghế và số vé sau commit. |
+| 3 | `.\mvnw.cmd '-Dtest=LatePaymentTest,PaymentApiTest' test` | Đặt đồng hồ đúng hạn khi chưa chạy dọn ghế. Lặp với ghế đã sang Minh. Ép callback đợi khóa qua hạn bằng hai giao dịch và điểm đồng bộ. So sánh khoản thu, chủ ghế và số vé sau commit. |
 | 4 | `.\mvnw.cmd '-Dtest=PaymentRetryTest,PaymentDeliveryTest' test` | Đổi thứ tự thông báo, phát đồng thời, gửi lại sau hạn, kiểm tra lần thử và kết quả tra cứu đối soát. |
 | 5 | `.\mvnw.cmd '-Dtest.postgres.image=postgres:17.12-alpine' verify` | Chạy toàn bộ test tự động, gồm cả 001, kiểm rollback rồi gửi lại. Kiểm số thu, vé, đơn, ghế và khoản đối soát. |
 
 ## Cổng mô phỏng ở mốc 1
+
 
 Flyway migrate và validate chạy trên PostgreSQL trong Testcontainers. Cổng mô phỏng được đăng ký ở profile `dev` hoặc `test`. Cấp thuộc tính `booking.mock-gateway.secret` từ môi trường chạy với bí mật ngẫu nhiên ít nhất 32 byte. Test đơn vị tự tạo bí mật cho mỗi lần chạy.
 

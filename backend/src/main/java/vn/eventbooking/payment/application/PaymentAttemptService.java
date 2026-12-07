@@ -23,8 +23,9 @@ public class PaymentAttemptService {
     public record Attempt(UUID attemptId, BigDecimal amount, String currency, String status, Instant expiresAt) {}
     public record Opened(Attempt attempt, boolean created) {}
     public record Ticket(UUID ticketId, UUID sessionId, UUID seatId, String seatNumber) {}
+    public record Review(String reference, String reason) {}
     public record Summary(UUID bookingId, String bookingStatus, Instant expiresAt, List<Attempt> attempts,
-                          List<Ticket> tickets, List<String> reviewReferences, boolean canRetry) {}
+                          List<Ticket> tickets, List<String> reviewReferences, List<Review> reviews, boolean canRetry) {}
 
     private final JdbcTemplate jdbc;
     private final SessionSeatRepository inventory;
@@ -95,13 +96,19 @@ public class PaymentAttemptService {
         var attempts = attempts(booking, order.expiresAt()).stream().map(KeyedAttempt::value).toList();
         var tickets = jdbc.query("SELECT id FROM booking_app.tickets WHERE booking_id=?",
                 (r, n) -> new Ticket(r.getObject(1, UUID.class), order.sessionId(), order.seatId(), order.seatNumber()), booking);
-        var reviews = jdbc.queryForList("""
-                SELECT DISTINCT r.reference FROM booking_app.payment_reviews r
+        var reviews = jdbc.query("""
+                SELECT DISTINCT r.reference,
+                    CASE WHEN r.reason='HOLD_UNAVAILABLE' AND b.status='EXPIRED' THEN 'HOLD_EXPIRED'
+                         ELSE r.reason END AS reason
+                FROM booking_app.payment_reviews r
                 JOIN booking_app.payment_receipts p ON p.reference=r.reference
                 JOIN booking_app.payment_attempts a ON a.id=p.attempt_id
+                JOIN booking_app.bookings b ON b.id=a.booking_id
                 WHERE a.booking_id=? AND p.reported_booking=CAST(? AS text) AND p.amount=a.amount AND p.currency=a.currency
-                """, String.class, booking, booking);
-        return new Summary(booking, order.status(), order.expiresAt(), attempts, tickets, reviews,
+                ORDER BY r.reference, reason
+                """, (r, n) -> new Review(r.getString("reference"), r.getString("reason")), booking, booking);
+        var references = reviews.stream().map(Review::reference).distinct().toList();
+        return new Summary(booking, order.status(), order.expiresAt(), attempts, tickets, references, reviews,
                 current.eligible() && attempts.stream().noneMatch(a -> "PENDING".equals(a.status())));
     }
 }
