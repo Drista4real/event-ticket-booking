@@ -10,7 +10,13 @@ Các lệnh dưới đây dùng **sau khi triển khai task tương ứng**. M�
 | 4 | `.\mvnw.cmd '-Dtest=PaymentRetryTest,PaymentDeliveryTest' test` | Đổi thứ tự thông báo, phát đồng thời, gửi lại sau hạn, kiểm tra lần thử và kết quả tra cứu đối soát. |
 | 5 | `.\mvnw.cmd '-Dtest.postgres.image=postgres:17.12-alpine' verify` | Chạy toàn bộ test tự động, gồm cả 001, kiểm rollback rồi gửi lại. Kiểm số thu, vé, đơn, ghế và khoản đối soát. |
 
-## Kịch bản tích hợp trên Supabase phát triển
+## Cổng mô phỏng ở mốc 1
+
+Flyway migrate và validate chạy trên PostgreSQL trong Testcontainers. Cổng mô phỏng được đăng ký ở profile `dev` hoặc `test`. Cấp thuộc tính `booking.mock-gateway.secret` từ môi trường chạy với bí mật ngẫu nhiên ít nhất 32 byte. Test đơn vị tự tạo bí mật cho mỗi lần chạy.
+
+Cổng tạo thông báo JSON chứa mã giao dịch, mã lần thử, mã đơn, số tiền, VND, trạng thái và giờ của cổng. Chữ ký là HMAC-SHA256 dạng hex trên toàn bộ byte UTF-8 của thông báo. Khi nơi nhận trả 5xx, cổng gửi lại một lần với cùng nội dung và chữ ký. Mốc 2 sẽ nối nơi nhận với API của backend.
+
+## Kịch bản tích hợp trên Supabase phát triển ở mốc 5
 
 1. Dùng project phát triển, JDBC xác minh TLS, Flyway và hai JWT khách còn hạn theo [hướng dẫn 001](../001-session-seat-hold/quickstart.md). Cấu hình bí mật riêng cho cổng mô phỏng của lần thử qua môi trường. Chỉ dùng dữ liệu mới mang định danh của lần chạy. Các fixture dọn toàn bảng chỉ chạy trong Testcontainers.
 2. Sau T017, chạy `.\mvnw.cmd '-Dtest=SupabaseBookingPaymentIT' test`. Test xác nhận đúng project, áp dụng V2, chạy Flyway validate và gọi backend qua HTTP. Dùng đồng hồ thử chỉ trong tiến trình kiểm thử. Mở các lần giữ độc lập cho từng ca.

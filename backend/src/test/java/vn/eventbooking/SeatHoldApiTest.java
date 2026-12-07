@@ -23,6 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlMergeMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -108,6 +110,18 @@ class SeatHoldApiTest extends SeatHoldIntegrationTest {
         when(clock.instant()).thenReturn(DEADLINE);
         booking(id, ALICE).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EXPIRED"))
                 .andExpect(jsonPath("$.expiresAt").value(DEADLINE.toString()));
+    }
+
+    @Test
+    @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
+    @Sql("/fixtures/sold-early-seat.sql")
+    void confirmedLegacyBookingRemainsReadableWithNoPaymentHistory() throws Exception {
+        var id = UUID.fromString("10000000-0000-0000-0000-000000000001");
+        booking(id, PaymentTestFixture.LINH).andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookingId").value(id.toString()))
+                .andExpect(jsonPath("$.seatNumber").value("A01"))
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+        booking(id, PaymentTestFixture.MINH).andExpect(status().isNotFound());
     }
 
     @Test
