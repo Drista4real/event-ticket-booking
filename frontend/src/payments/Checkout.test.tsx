@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Catalog } from '../catalog/Catalog'
+import { BookingArea } from '../bookings/BookingArea'
 
 const access = { userId: 'lan', token: 'lan-token', onUnauthorized: vi.fn() }
 const path = '/api/v1/bookings/order'
@@ -59,12 +59,12 @@ function setup(initial = 'PENDING_PAYMENT') {
   return state
 }
 
-afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+afterEach(() => { cleanup(); localStorage.clear(); window.history.replaceState(null, '', '/'); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 it('renders the confirmed A01 ticket from the server even when the simulation response is lost', async () => {
   const state = setup()
   state.loseSimulation = true
-  const page = render(<Catalog {...access}/>)
+  const page = render(<BookingArea {...access}/>)
   const checkout = await screen.findByRole('button', {name: 'Thanh toán mô phỏng'})
   fireEvent.click(checkout)
   fireEvent.click(checkout)
@@ -74,7 +74,7 @@ it('renders the confirmed A01 ticket from the server even when the simulation re
   expect(screen.getByText('1 vé')).toBeDefined()
   expect(state.simulations).toEqual(['attempt-1'])
   page.unmount()
-  render(<Catalog {...access}/>)
+  render(<BookingArea {...access}/>)
   await screen.findByText('ticket-a01')
   expect(state.keys).toHaveLength(1)
 })
@@ -83,11 +83,11 @@ it('resumes the same opening request after a lost response and blocks another pa
   const state = setup()
   state.loseOpen = true
   state.outcome = 'PENDING'
-  const page = render(<Catalog {...access}/>)
+  const page = render(<BookingArea {...access}/>)
   fireEvent.click(await screen.findByRole('button', {name: 'Thanh toán mô phỏng'}))
   await screen.findByText('attempt-1')
   page.unmount()
-  render(<Catalog {...access}/>)
+  render(<BookingArea {...access}/>)
   fireEvent.click(await screen.findByRole('button', {name: 'Tiếp tục thanh toán mô phỏng'}))
   await screen.findByRole('button', {name: 'Cập nhật kết quả'})
   expect(screen.queryByRole('button', {name: /thanh toán mô phỏng/i})).toBeNull()
@@ -100,7 +100,7 @@ it('resumes the same opening request after a lost response and blocks another pa
 it('opens a new attempt with a new key when the first fails before the original deadline', async () => {
   const state = setup()
   state.outcome = 'FAILED'
-  render(<Catalog {...access}/>)
+  render(<BookingArea {...access}/>)
   fireEvent.click(await screen.findByRole('button', {name: 'Thanh toán mô phỏng'}))
   const retry = await screen.findByRole('button', {name: 'Thử lại thanh toán mô phỏng'})
   expect(screen.getByText('Thanh toán thất bại')).toBeDefined()
@@ -115,7 +115,7 @@ it('opens a new attempt with a new key when the first fails before the original 
 it('keeps an expired order and zero tickets visible as the late charge enters reconciliation', async () => {
   const state = setup('EXPIRED')
   state.attempts = [attempt('attempt-late', 'PENDING')]
-  render(<Catalog {...access}/>)
+  render(<BookingArea {...access}/>)
   await screen.findByText('Chưa rõ kết quả thanh toán')
   expect(screen.getByText('attempt-late')).toBeDefined()
   expect(screen.getByText('Đã hết hạn')).toBeDefined()

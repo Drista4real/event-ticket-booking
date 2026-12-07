@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Access } from '../api/CatalogList'
+import { readList, type Access } from '../api/CatalogList'
+import { bookingHref, myBookingsHref } from '../bookings/bookingLinks'
+import { myBookingsPath, type BookingListEntry } from '../bookings/bookingList'
 import { money } from '../bookings/format'
 
 interface Seat { seatId: string, seatNumber: string, price: string, currency: string, status: 'AVAILABLE' | 'HELD' | 'SOLD' }
@@ -15,6 +17,7 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
   const [failed, setFailed] = useState(false)
   const [selected, choose] = useState<Seat | null>(null)
   const [notice, setNotice] = useState('')
+  const [recovery, setRecovery] = useState<{ seatId: string; bookingId?: string } | null>(null)
 
   const submission = useRef<AbortController | null>(null)
 
@@ -53,11 +56,12 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
     retry(n => n + 1)
   }
   async function hold() {
-    if (!open || !selected || submission.current) return
+    if (!open || !selected || submission.current || selected.seatId === recovery?.seatId) return
     const request = new AbortController()
     submission.current = request
     setBusy(true)
     setNotice('')
+    setRecovery(null)
     try {
       const response = await fetch(path + '/holds', {method: 'POST', signal: request.signal,
         headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
@@ -81,7 +85,24 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
       if (!receipt.bookingId) throw Error()
       if (!request.signal.aborted) onHeld(receipt.bookingId)
     } catch {
-      if (!request.signal.aborted) refresh('Chưa xác nhận được kết quả giữ ghế. Danh sách ghế đang được cập nhật.')
+      if (request.signal.aborted) return
+      setNotice('Chưa xác nhận được kết quả giữ ghế. Đang kiểm tra đơn của bạn…')
+      try {
+        const orders = await readList<BookingListEntry>(myBookingsPath, { token, onUnauthorized }, request.signal)
+        if (!orders || request.signal.aborted) return
+        const match = orders.find(order => order.sessionId === sessionId && order.seatId === selected.seatId &&
+          order.status !== 'EXPIRED')
+        if (match) {
+          setRecovery({ seatId: selected.seatId, bookingId: match.bookingId })
+          refresh('Đã tìm thấy đơn của bạn cho ghế này.')
+        } else {
+          refresh('Chưa tìm thấy đơn cho ghế này. Hãy kiểm tra lại danh sách ghế.')
+        }
+      } catch {
+        if (request.signal.aborted) return
+        setRecovery({ seatId: selected.seatId })
+        refresh('Chưa tra được đơn vừa giữ. Hãy kiểm tra đơn/vé trước khi đặt lại ghế này.')
+      }
     } finally {
       if (!request.signal.aborted) {
         submission.current = null
@@ -92,6 +113,9 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
 
   return <section className="seats" aria-label="Danh sách ghế">
     {notice && <p role="alert">{notice}</p>}
+    {recovery && <p>{recovery.bookingId
+      ? <a href={bookingHref(recovery.bookingId)}>Mở đơn hiện có</a>
+      : <a href={myBookingsHref}>Kiểm tra đơn/vé</a>}</p>}
     {failed ? <><p role="alert">Không tải được ghế của suất này.</p>
       <button className="secondary" onClick={() => retry(n => n + 1)}>Thử lại</button></> :
       !inventory ? <p role="status">Đang tải ghế…</p> : <>
@@ -104,7 +128,7 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
             <strong>{seat.seatNumber}</strong><span>{money(seat.price, seat.currency)} · {labels[seat.status]}</span>
           </label>)}
         </fieldset>
-        <button className="primary" disabled={!open || !selected || busy} onClick={() => void hold()}>
+        <button className="primary" disabled={!open || !selected || busy || selected.seatId === recovery?.seatId} onClick={() => void hold()}>
           {busy ? 'Đang giữ ghế…' : 'Giữ ghế'}</button>
       </>}
   </section>

@@ -41,3 +41,13 @@ legend { margin-bottom: .8rem }
 .checkout button { margin-inline-end: .6rem; margin-block-end: .6rem }
 .payment-results { margin: 0 0 1.25rem; padding-inline-start: 1.2rem }
 .payment-results li { margin-block-end: .5rem; overflow-wrap: anywhere }
+.booking-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-bottom: 1.75rem }
+.booking-nav a, .booking-history a, .seats a { color: #185a48; text-underline-offset: .2em }
+.booking-nav a[aria-current=page] { font-weight: 700; text-decoration-thickness: .13em }
+.booking-history { display: grid; gap: .8rem; list-style: none; margin: 1.5rem 0; padding: 0 }
+.booking-history li { border: 1px solid #bac6bb; border-radius: .4rem; padding: 1rem; background: #fff }
+.booking-history h2 { font-size: 1.5rem; margin-bottom: .75rem }
+.booking-history h2 time { display: block; margin-top: .35rem; font: 1rem/1.4 Inter, system-ui, sans-serif }
+.booking-history .receipt { grid-template-columns: repeat(2, minmax(0, max-content)); margin-block: .75rem 0 }
+.booking-history .receipt dd { overflow-wrap: anywhere }
+.route-link { display: inline-block; border-radius: .4rem; text-underline-offset: .2em }

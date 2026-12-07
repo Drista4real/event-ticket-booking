@@ -3,7 +3,7 @@ import { createClient, type AuthChangeEvent, type Session } from '@supabase/supa
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); window.history.replaceState(null, '', '/'); vi.unstubAllGlobals() })
 
 function sessionFor(id: string): Session {
   return { access_token: id, refresh_token: 'refresh', token_type: 'bearer', expires_in: 3600,
