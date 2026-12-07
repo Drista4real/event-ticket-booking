@@ -2,10 +2,14 @@ package vn.eventbooking;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 import tools.jackson.databind.json.JsonMapper;
 import vn.eventbooking.payment.gateway.MockPaymentGateway;
 
@@ -58,10 +62,14 @@ class MockGatewayTest {
         assertThat(received).containsExactly(event);
     }
 
-    @Test
-    void productionDoesNotRegisterSimulationControls() {
+    @ParameterizedTest
+    @ValueSource(strings = {"prod", "prod,demo", "prod,dev", "prod,test"})
+    void productionDoesNotRegisterSimulationControls(String profiles) {
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.getEnvironment().setActiveProfiles("prod");
+            context.getEnvironment().setActiveProfiles(profiles.split(","));
+            context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("gateway-test",
+                    Map.of("booking.mock-gateway.secret", secret)));
+            context.registerBean(java.time.Clock.class, PaymentTestFixture::gatewayClock);
             context.register(MockPaymentGateway.class);
             context.refresh();
             assertThat(context.getBeansOfType(MockPaymentGateway.class)).isEmpty();

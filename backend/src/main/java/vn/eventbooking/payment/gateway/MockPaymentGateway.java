@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
-@Profile({"test", "dev"})
+@Profile("!prod & (test | dev | demo)")
 public class MockPaymentGateway {
     public enum Outcome { PENDING, FAILED, SUCCESS }
 

@@ -1,11 +1,13 @@
 package vn.eventbooking.payment.api;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
 import vn.eventbooking.payment.application.PaymentResultService;
 import vn.eventbooking.payment.gateway.GatewayResultVerifier;
 
 @RestController
+@Profile("!demo & !prod")
 @ConditionalOnProperty("booking.mock-gateway.secret")
 class GatewayResultController {
     private final GatewayResultVerifier verifier;
