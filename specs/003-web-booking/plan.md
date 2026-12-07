@@ -1,6 +1,6 @@
 # 003 · Kế hoạch đặt vé trên web
 
-**Chờ duyệt · 07/12/2026** · [Đặc tả đã duyệt](spec.md) · [Danh sách task](tasks.md)
+**Đã duyệt · 07/12/2026** · [Đặc tả đã duyệt](spec.md) · [Danh sách task](tasks.md)
 
 Kết quả cần demo là Lan đi từ trang đăng nhập đến vé A01, đóng trình duyệt rồi tìm lại đúng vé. Minh có thể mở cùng suất bằng tài khoản khác để thử tranh ghế. Triển khai lần lượt năm mốc, mỗi mốc có thể duyệt qua PR riêng vào `develop`.
 
@@ -14,9 +14,9 @@ Kết quả cần demo là Lan đi từ trang đăng nhập đến vé A01, đó
 
 ## Nền tảng và cấu trúc
 
-Tiếp tục Spring Boot, Java 25, Flyway và PostgreSQL trên Supabase. Trong `backend/src/main/java/vn/eventbooking/`, chức năng đọc danh mục thuộc `catalog/`; thay đổi liên quan đến đơn và thanh toán đặt cùng `booking/` và `payment/`. Quyền giữ, xác nhận đơn và cấp vé đi qua các service của 001–002.
+Tiếp tục Spring Boot, Java 25, Flyway và PostgreSQL trên Supabase. Migration V4 bổ sung sự kiện và phải bảo đảm khách vẫn đọc được đơn của các suất cũ, kể cả khi suất chưa liên kết với sự kiện. Trong `backend/src/main/java/vn/eventbooking/`, chức năng đọc danh mục thuộc `catalog/`; thay đổi liên quan đến đơn và thanh toán đặt cùng `booking/` và `payment/`. Quyền giữ, xác nhận đơn và cấp vé đi qua các service của 001–002.
 
-Repo dành `frontend/` cho React và TypeScript. Đề xuất Vite cho ứng dụng trình duyệt, Supabase Auth cho tài khoản có sẵn, Vitest và Testing Library cho component, Playwright cho hành trình nhiều tài khoản. Tách `frontend/src/auth/`, `catalog/`, `bookings/`, `payments/` và `api/` theo chức năng. Dùng proxy cùng origin cho đường dẫn API lúc phát triển. Môi trường demo chia sẻ thuộc chặng 4.
+Repo dành `frontend/` cho React và TypeScript. Dùng Vite cho ứng dụng trình duyệt, Supabase Auth cho tài khoản có sẵn, Vitest và Testing Library cho component, Playwright cho hành trình nhiều tài khoản. Tách `frontend/src/auth/`, `catalog/`, `bookings/`, `payments/` và `api/` theo chức năng. Dùng proxy cùng origin cho đường dẫn API lúc phát triển. Môi trường demo chia sẻ thuộc chặng 4.
 
 ## Căn cứ và kiểm tra phạm vi
 
