@@ -22,7 +22,7 @@ Các ca dưới đây độc lập. Linh giữ A01 suất 19:00 từ 18:00:00 đ
 |---|---|---|
 | AC-04 | Cổng ghi giờ thu tiền 18:09:58. Đến đúng 18:10:00 hệ thống mới xác minh xong. Chưa ai giữ lại A01. | Giao dịch `SUCCESS` được đưa vào đối soát. Đơn Linh `EXPIRED`, có 0 vé. A01 có thể được giữ lại. Kết quả này áp dụng cả khi tác vụ dọn ghế chưa chạy. |
 | AC-05 | Minh đã giữ A01 bằng đơn mới. Lúc 18:11 hệ thống xác minh cổng đã thu đủ tiền cho đơn cũ của Linh. | Linh thấy “Đã thanh toán · Đơn hết hạn · Khoản tiền đang được đối soát”. Đơn Linh có 0 vé. Minh tiếp tục giữ A01 đến hạn của mình. Nếu Minh đã mua ghế, vé của Minh vẫn có hiệu lực. |
-| AC-06 | Đến hạn vẫn chưa có khoản thu được xác minh. Linh thử bắt đầu thanh toán cho đơn cũ. | Đơn hiển thị hết hạn, yêu cầu thanh toán mới bị từ chối. Linh muốn mua tiếp thì phải giữ ghế bằng đơn mới. |
+| AC-06 | Đến hạn vẫn chưa có khoản thu được xác minh. Linh thử bắt đầu thanh toán cho đơn cũ. | Đơn hiển thị hết hạn, yêu cầu thanh toán mới bị từ chối. Nếu có lần thử đang PENDING, khách thấy “Đơn hết hạn · Chưa rõ kết quả thanh toán”, mã lần thử để tra cứu và 0 vé. Linh muốn mua tiếp thì phải giữ ghế bằng đơn mới. |
 
 ### 3. Thanh toán lỗi hoặc kết quả gửi nhiều lần (P2)
 
