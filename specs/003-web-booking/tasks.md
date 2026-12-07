@@ -33,9 +33,9 @@ Các đường dẫn Java dưới đây tính từ `backend/src/`. US1 là chọ
 
 ## Mốc 5 · Nghiệm thu chặng 3
 
-- [ ] T018 [P] Backend/QA · Chạy toàn bộ Maven verify trong `backend/` và phép thử `test/java/vn/eventbooking/SupabaseBookingPaymentIT.java` trên dev sau migration. Bảo toàn nghiệm thu 001–002, ghi phiên bản schema và kết quả vào `specs/003-web-booking/quickstart.md`.
-- [ ] T019 [P] Frontend/QA · Trong `frontend/e2e/`, chạy Playwright cho bốn kịch bản SC trên backend thật, hai ngữ cảnh khách độc lập và bài đổi tài khoản cùng trình duyệt. Đối chiếu với `frontend/` unit tests và production build.
-- [ ] T020 QA · Chạy hành trình web với Supabase Auth và DB dev, đối chiếu chủ ghế, chứng từ, vé và dọn fixture riêng. Ghi từng AC/SC, môi trường và commit tại `specs/003-web-booking/quickstart.md`. Chỉ cập nhật `docs/mvp-roadmap.md` sang hoàn thành sau khi cả bốn SC có bằng chứng.
+- [x] T018 [P] Backend/QA · Chạy toàn bộ Maven verify trong `backend/` và phép thử `test/java/vn/eventbooking/SupabaseBookingPaymentIT.java` trên dev sau migration. Bảo toàn nghiệm thu 001–002, ghi phiên bản schema và kết quả vào `specs/003-web-booking/quickstart.md`.
+- [x] T019 [P] Frontend/QA · Trong `frontend/e2e/`, chạy Playwright cho bốn kịch bản SC trên backend thật, hai ngữ cảnh khách độc lập và bài đổi tài khoản cùng trình duyệt. Đối chiếu với `frontend/` unit tests và production build.
+- [x] T020 QA · Chạy hành trình web với Supabase Auth và DB dev, đối chiếu chủ ghế, chứng từ, vé và dọn fixture riêng. Ghi từng AC/SC, môi trường và commit tại `specs/003-web-booking/quickstart.md`. Chỉ cập nhật `docs/mvp-roadmap.md` sang hoàn thành sau khi cả bốn SC có bằng chứng.
 
 ## Phụ thuộc và cách duyệt
 

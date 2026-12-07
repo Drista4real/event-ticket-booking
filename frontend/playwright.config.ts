@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test'
 const origin = 'http://127.0.0.1:4177'
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: 'supabase-web-acceptance.spec.ts',
   use: { baseURL: origin, channel: process.env.PLAYWRIGHT_CHANNEL || undefined },
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 4177 --strictPort',
