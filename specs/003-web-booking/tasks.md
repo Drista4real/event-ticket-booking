@@ -19,10 +19,10 @@ Các đường dẫn Java dưới đây tính từ `backend/src/`. US1 là chọ
 
 ## Mốc 3 · Từ lần thử thanh toán đến kết quả và vé
 
-- [ ] T010 [US2] Backend · Viết `test/java/vn/eventbooking/WebMockCheckoutTest.java` cho chủ đơn, sai chủ/sai lần thử, kích hoạt trùng đồng thời, mất phản hồi và phát lại sau khởi động. Kiểm mã chứng từ, số vé và hồ sơ đối soát.
-- [ ] T011 [US2] Backend · Trong `main/java/vn/eventbooking/payment/`, nối thao tác mô phỏng với cổng hiện có. Đảm bảo bằng chứng phát lại ổn định theo lần thử, bao gồm thời điểm cổng; nếu cần lưu kết quả mô phỏng, dùng migration tiếp theo. Chỉ bật cầu nối ở dev/test, kiểm cấu hình ngoài hai profile. Chạy T010 và hồi quy 002.
-- [ ] T012 [US2] Frontend · Tại `frontend/src/payments/`, kiểm thử rồi nối mở lần thử, kích hoạt trả mô phỏng và đọc tổng hợp. Gắn khóa yêu cầu với đúng lượt bấm, khôi phục sau tải lại, ngăn trả thêm khi PENDING, tạo khóa mới sau FAILED khi còn hạn.
-- [ ] T013 [US2] Frontend · Trong `frontend/src/bookings/` và `frontend/src/payments/`, thể hiện riêng trạng thái đơn, kết quả tiền, mã lần thử, vé và khoản đối soát. Kiểm AC-05–AC-08 với tải lại, mất kết nối, đúng hạn và thu muộn sau khi Minh giữ ghế.
+- [x] T010 [US2] Backend · Viết `test/java/vn/eventbooking/WebMockCheckoutTest.java` cho chủ đơn, sai chủ/sai lần thử, kích hoạt trùng đồng thời, mất phản hồi và phát lại sau khởi động. Kiểm mã chứng từ, số vé và hồ sơ đối soát.
+- [x] T011 [US2] Backend · Trong `main/java/vn/eventbooking/payment/`, nối thao tác mô phỏng với cổng hiện có. Đảm bảo bằng chứng phát lại ổn định theo lần thử, bao gồm thời điểm cổng; nếu cần lưu kết quả mô phỏng, dùng migration tiếp theo. Chỉ bật cầu nối ở dev/test, kiểm cấu hình ngoài hai profile. Chạy T010 và hồi quy 002.
+- [x] T012 [US2] Frontend · Tại `frontend/src/payments/`, kiểm thử rồi nối mở lần thử, kích hoạt trả mô phỏng và đọc tổng hợp. Gắn khóa yêu cầu với đúng lượt bấm, khôi phục sau tải lại, ngăn trả thêm khi PENDING, tạo khóa mới sau FAILED khi còn hạn.
+- [x] T013 [US2] Frontend · Trong `frontend/src/bookings/` và `frontend/src/payments/`, thể hiện riêng trạng thái đơn, kết quả tiền, mã lần thử, vé và khoản đối soát. Kiểm AC-05–AC-08 với tải lại, mất kết nối, đúng hạn và thu muộn sau khi Minh giữ ghế.
 
 ## Mốc 4 · Tìm lại vé sau khi đăng nhập lại
 
