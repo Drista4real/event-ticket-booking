@@ -1,0 +1,73 @@
+# 004 · Hướng dẫn triển khai và nghiệm thu dự kiến
+
+Dùng hướng dẫn này sau khi các task tương ứng được duyệt và triển khai. [Kế hoạch và mốc triển khai](plan.md) · [Hợp đồng cấu hình](contracts/demo-deployment.md) · [Ma trận task](tasks.md)
+
+## 1. Kiểm image trước khi deploy
+
+Cần Git, JDK 25, Node 24, Docker và Playwright. Với các phép đối chiếu và seed, chuẩn bị PowerShell và `psql` ở máy người phụ trách.
+
+```powershell
+Push-Location backend
+.\mvnw.cmd verify
+Pop-Location
+Push-Location frontend
+npm ci
+npm run test:unit
+npm run build
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+npm run test:e2e
+Pop-Location
+```
+
+Sau T004, build từ gốc repo với ba build args công khai đã nêu trong [hợp đồng](contracts/demo-deployment.md#các-nhóm-cấu-hình-dự-kiến). Chạy image với `--memory=512m`, PostgreSQL thử, profile `demo`, `PORT` do môi trường cấp và quyền runtime tương ứng. Mở trang login và asset, kiểm `/healthz` trả 200, API nghiệp vụ chưa có JWT trả 401, và hai phiên giữ/checkout hoạt động trong giới hạn RAM. Kiểm cuộc gọi callback ngoài ở demo nhận 404. Ghi mức RAM của cả container khi boot và khi hai khách thao tác.
+
+## 2. Chuẩn bị Supabase Free và mở URL Render
+
+1. Xác nhận còn một slot Supabase Free và workspace Render có thể dùng Free mà không bật thanh toán cho demo. Tạo project demo riêng, ưu tiên Singapore nếu hai nền tảng cùng cho chọn. Chuẩn bị Auth với hai tài khoản khách gửi riêng và ký JWT bất đối xứng. Dùng thông tin Session pooler của project demo và CA chính thức của Supabase.
+2. Chạy đúng image sẽ deploy trong một lượt vận hành trên máy người phụ trách. Cấp quyền migration qua biến môi trường, bật `SPRING_FLYWAY_ENABLED=true` và kiểm tra đã áp dụng hoặc xác minh V1–V4 trong `booking_app`. Dừng lượt vận hành sau khi xác nhận Flyway và schema hợp lệ. Render chỉ nhận tài khoản chạy ứng dụng và bí mật runtime của demo.
+3. Sinh manifest từ đường dẫn file mới và lưu cục bộ. Đặt `BOOKING_DEMO_PROJECT_REF` trong phiên vận hành theo [hợp đồng dữ liệu](contracts/demo-deployment.md#giao-diện-chuẩn-bị-dữ-liệu), rồi truyền `-ProjectRef` đúng ref cùng thông tin TLS và tài khoản vận hành.
+
+```powershell
+.\scripts\demo\Invoke-DemoData.ps1 -Mode Seed -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
+.\scripts\demo\Invoke-DemoData.ps1 -Mode Verify -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
+```
+
+4. Tạo một **Render Free Docker Web Service** từ repo, tắt auto-deploy, chọn SHA đã merge vào `develop` và đã kiểm chứng. Gắn `/healthz` làm health check. Mở URL Render thật từ Internet để kiểm HTTPS, login, asset và API. Kiểm lại cùng Supabase ref cho cấu hình browser, issuer và pooler. Xác nhận hai khách đọc được ba sự kiện demo qua chính URL này. [Render deploy theo SHA](https://render.com/docs/deploys#deploying-a-specific-commit) · [Health check](https://render.com/docs/health-checks)
+5. Trước buổi thử, mở URL một lần để kiểm dịch vụ đã sẵn sàng. Nếu Render ngủ, chờ trang đăng nhập mở lại. Kiểm project Supabase còn active và các suất thử chưa bắt đầu. Gửi cùng URL gốc, ba tên sự kiện của manifest và hướng dẫn bên dưới cho hai khách. Gửi thông tin đăng nhập riêng từng người.
+
+## 3. Lan và Minh tự thử trên cùng URL
+
+Lan dùng một trình duyệt hoặc hồ sơ riêng, Minh dùng phiên khác. Mỗi ca dùng đúng tên sự kiện đã gửi. Suất 19:00 và 21:00 tính theo giờ Việt Nam. Mỗi khách có thể trở về danh mục bằng mục **Sự kiện**.
+
+| Ca | Lan làm gì | Minh làm gì | Kết quả cần thấy |
+|---|---|---|---|
+| Mua vé · AC-01–AC-03 | Đăng nhập, chọn sự kiện **Mua vé**, giữ A01 suất 19:00 và bấm **Thanh toán mô phỏng** khi đồng hồ còn thời gian. Ghi mã vé, đóng phiên, vào lại URL rồi tìm vé ở **Đơn/vé của tôi**. | Đăng nhập bằng tài khoản Minh từ cùng URL. Kiểm tra thấy cùng danh mục và lịch sử của mình. | Lan thấy **Đã thu tiền**, **Đã xác nhận**, đúng 1 vé A01 và mã vé giữ nguyên. SQL có 1 chứng từ áp dụng. Minh thấy 0 đơn/vé của Lan. |
+| Tranh A01 · AC-04–AC-05 | Mở sự kiện **Tranh ghế**, chọn A01 suất 19:00 khi còn trống. Hai bên đếm đến ba rồi bấm giữ. | Mở trước cùng danh sách, cùng chọn A01 và bấm giữ. Người thua nạp lại, kiểm A01 suất 21:00, rồi chọn A02 còn trống tại 19:00. | Một người thắng, một người được báo A01 vừa có chủ. SQL có đúng 1 đơn cho A01 suất 19:00 và 0 đơn mới từ yêu cầu thua. Suất 21:00 vẫn còn A01. |
+| Hết hạn · AC-06–AC-07 | Sau khi cả hai đã mở sự kiện **Hết hạn**, giữ A01 19:00. Tải lại trước hạn, kiểm đúng hạn gốc và để đồng hồ về 0. Mở lại đơn trong lịch sử. | Bấm giữ trước hạn từ danh sách đã mở, kiểm thông báo từ chối. Sau khi Lan thấy hết hạn, làm mới và giữ A01 19:00. | Đơn Lan hiện **Đã hết hạn**, 0 vé và dừng nhận thanh toán mới. SQL cho thấy A01 trỏ sang đơn Minh. Trước hạn, lần bấm của Minh tạo 0 đơn. |
+| Quyền xem và gián đoạn · AC-08, AC-10 | Mở URL trong hồ sơ mới khi chưa đăng nhập. Thử sai mật khẩu. Trong lượt kiểm riêng, ngắt mạng lúc đọc đơn hoặc dùng phiên hết hạn, kết nối và đăng nhập lại để tìm đúng đơn. | Sau khi Lan đăng xuất trên cùng hồ sơ, đăng nhập bằng Minh. Mở link chi tiết đơn Lan, vào **Đơn/vé của tôi**, rồi dùng Back. | Phiên khách chưa đăng nhập thấy trang vào và 0 dữ liệu cá nhân. Minh thấy 0 đơn/vé/thanh toán của Lan, link cũ báo không tìm thấy. Khôi phục sau gián đoạn tạo thêm 0 đơn/vé. |
+
+Kiểm riêng AC-11 theo [hồi quy 003](../003-web-booking/quickstart.md#kết-quả-nghiệm-thu) bằng ca có kết quả đến muộn trên môi trường kiểm thử đã cấu hình. Chờ đến hạn, để Minh giữ A01 rồi gửi kết quả ký của Lan. Đối chiếu đơn Lan EXPIRED, 0 vé, khoản thu cần đối soát và quyền giữ của Minh.
+
+## 4. Playwright và lượt thử thứ hai
+
+Trong shell có biến đã cấp theo [hợp đồng](contracts/demo-deployment.md#các-nhóm-cấu-hình-dự-kiến), đặt `BOOKING_WEB_BASE_URL` thành chính URL HTTPS Render và `BOOKING_DEMO_MANIFEST_PATH` thành file của lượt thử. Từ `frontend/`, sau T011 chạy:
+
+```powershell
+npx playwright test --config integration/render-demo.config.ts
+```
+
+Suite dùng ca thật, mỗi ca ghi đơn vào đúng fixture của lượt đang chọn. Chuẩn bị manifest mới cho lần chạy lặp hoặc cho buổi thử thủ công. Hai lượt đều dùng cùng URL và kiểm đủ ba ca. Lưu số liệu lượt trước và một đối chứng ngoài manifest trước/sau khi seed lượt mới và khi dọn lượt cũ. Lệnh dọn thực hiện sau khi lưu kết quả:
+
+```powershell
+.\scripts\demo\Invoke-DemoData.ps1 -Mode Verify -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
+.\scripts\demo\Invoke-DemoData.ps1 -Mode Cleanup -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
+.\scripts\demo\Invoke-DemoData.ps1 -Mode Cleanup -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>' -Apply
+```
+
+Giữ một bộ dữ liệu sẵn sàng khi gửi link. Sau khi kiểm xong bộ thứ hai, có thể seed bộ bàn giao mới để khách mở URL và thử ngay.
+
+## 5. Bằng chứng và điều kiện bàn giao
+
+Ghi URL HTTPS, SHA trên Render, phiên bản Flyway/PostgreSQL, gói đang dùng, giờ thử và thời gian trở lại trang login sau idle. Lưu tên ca, kết quả web/HTTP, số đơn, vé, chứng từ và chủ ghế theo vai. Với mỗi AC-01–AC-11 và SC-01–SC-06, ghi **Đạt**, **Không đạt** hoặc **Chưa chạy**, đính kèm số liệu kiểm tra và kết quả dọn. File công khai chỉ chứa dữ liệu cần cho bằng chứng, còn thông tin đăng nhập được gửi riêng.
+
+Nếu dịch vụ khó truy cập sau idle, xem sự kiện deploy, giới hạn RAM, quota Render và trạng thái Supabase. Giữ URL khi khôi phục được cùng dịch vụ. Khi cần rollback, dùng phiên bản trước đã tương thích schema, rồi kiểm trang login, API và vé đã có. Sau khi các tiêu chí đều đạt, ghi kết quả tại đây và cập nhật [lộ trình MVP](../../docs/mvp-roadmap.md).
