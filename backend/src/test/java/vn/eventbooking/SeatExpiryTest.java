@@ -19,13 +19,13 @@ class SeatExpiryTest extends SeatHoldIntegrationTest {
         UUID customer = UUID.randomUUID();
         var original = holds.hold(customer, SESSION, SEAT);
         when(clock.instant()).thenReturn(DEADLINE.minusNanos(1_000));
-        assertThat(holds.findBooking(customer, original.bookingId())).contains(original);
+        assertThat(holds.findBooking(customer, original.bookingId()).orElseThrow().receipt()).isEqualTo(original);
         expiry.releaseOverdueBatch();
         assertThat(owner()).isEqualTo(original.bookingId());
 
         when(clock.instant()).thenReturn(DEADLINE);
         assertThat(holds.findBooking(UUID.randomUUID(), original.bookingId())).isEmpty();
-        var expired = holds.findBooking(customer, original.bookingId()).orElseThrow();
+        var expired = holds.findBooking(customer, original.bookingId()).orElseThrow().receipt();
         assertThat(expired.status()).isEqualTo("EXPIRED");
         assertThat(expired.expiresAt()).isEqualTo(DEADLINE);
         assertThat(storedStatus(original.bookingId())).isEqualTo("EXPIRED");
@@ -47,7 +47,7 @@ class SeatExpiryTest extends SeatHoldIntegrationTest {
         assertThat(storedStatus(other.bookingId())).isEqualTo("EXPIRED");
         assertThat(jdbc.queryForObject("SELECT status FROM booking_app.session_seats WHERE session_id = ?",
                 String.class, other.sessionId())).isEqualTo("AVAILABLE");
-        assertThat(holds.findBooking(customer, first.bookingId()).orElseThrow().status()).isEqualTo("EXPIRED");
+        assertThat(holds.findBooking(customer, first.bookingId()).orElseThrow().receipt().status()).isEqualTo("EXPIRED");
         assertThat(owner()).isEqualTo(next.bookingId());
         assertThat(storedStatus(next.bookingId())).isEqualTo("PENDING_PAYMENT");
     }

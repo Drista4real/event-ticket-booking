@@ -1,0 +1,142 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { Catalog } from './Catalog'
+
+const serverNow = '2027-01-20T11:05:00Z'
+const startsAt = '2027-01-20T12:00:00Z'
+const booking = { bookingId: 'order', sessionId: 'early', seatId: 's2', seatNumber: 'A02',
+  eventName: 'Hòa nhạc', startsAt, bookedPrice: '12345678901234567.25', currency: 'VND',
+  status: 'PENDING_PAYMENT', expiresAt: '2027-01-20T11:08:00Z', serverNow }
+const seats = (status = 'AVAILABLE', saleStatus = 'OPEN') => ({ sessionId: 'early', serverNow, saleStatus,
+  seats: ['A01', 'A02'].map((seatNumber, i) => ({seatId: 's' + (i + 1), seatNumber, currency: 'VND',
+    price: '150000.50', status: i ? 'AVAILABLE' : status})) })
+const access = { userId: 'lan', token: 'token', onUnauthorized: vi.fn() }
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); vi.useRealTimers() })
+
+async function choose(fetcher: (url: string, init: RequestInit) => Promise<Response>) {
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (new Headers(init.headers).get('Authorization') !== 'Bearer token') return new Response(null, {status: 401})
+    if (url === '/api/v1/events') return Response.json([{eventId: 'show', name: 'Hòa nhạc'}])
+    if (url === '/api/v1/events/show/sessions') return Response.json([{sessionId: 'early', startsAt}, {sessionId:'late', startsAt:'2027-01-20T14:00:00Z'}])
+    return fetcher(url, init)
+  })
+  const view = render(<Catalog {...access}/>)
+  fireEvent.click(await screen.findByRole('button', {name: 'Hòa nhạc'}))
+  fireEvent.click(await screen.findByRole('radio', {name: /19:00/}))
+  return view
+}
+
+it('reloads a conflicting seat and keeps the original server deadline across a reload', async () => {
+  let posts = 0
+  let reads = 0
+  let finish!: () => void
+  const view = await choose(async (url, init) => {
+    if (url.endsWith('/early/seats')) return Response.json(seats(posts ? 'HELD' : 'AVAILABLE'))
+    if (url.endsWith('/early/holds') && init.method === 'POST') {
+      posts++
+      const {seatId} = JSON.parse(String(init.body))
+      if (seatId === 's1') return Response.json({code: 'SEAT_HELD'}, {status: 409})
+      if (seatId === 's2') return new Promise(resolve => { finish = () => resolve(Response.json(booking, {status: 201})) })
+    }
+    if (url.endsWith('/bookings/order')) {
+      reads++
+      return Response.json({...booking, serverNow: reads === 1 ? serverNow : '2027-01-20T11:07:59Z',
+        status: reads >= 3 ? 'EXPIRED' : 'PENDING_PAYMENT'})
+    }
+    throw Error('Unexpected request')
+  })
+  const first = await screen.findByRole('radio', {name:/A01/})
+  expect(first.closest("label")?.textContent).toMatch(/150\.000,50/)
+  fireEvent.click(first)
+  fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/A01 vừa được người khác giữ/)
+  expect((await screen.findByRole<HTMLInputElement>('radio', {name:/A01/})).disabled).toBe(true)
+  const second = screen.getByRole('radio', {name:/A02/})
+  fireEvent.click(second)
+  const hold = screen.getByRole<HTMLButtonElement>('button', {name:'Giữ ghế'})
+  fireEvent.click(hold)
+  expect(hold.disabled).toBe(true)
+  expect(screen.getByRole<HTMLButtonElement>('button', {name:'Hòa nhạc'}).disabled).toBe(true)
+  expect(screen.getByRole<HTMLInputElement>('radio', {name:/19:00/}).disabled).toBe(true)
+  fireEvent.click(hold)
+  expect(posts).toEqual(2)
+  await act(async () => finish())
+  expect((await screen.findByRole('timer')).textContent).toMatch(/03:00/)
+  expect(screen.getByText(/12\.345\.678\.901\.234\.567,25/)).toBeDefined()
+  view.unmount()
+  const owner = render(<Catalog {...access}/>)
+  expect((await screen.findByRole('timer')).textContent).toMatch(/00:01/)
+  await waitFor(() => expect(screen.getByText(/Đã hết hạn/)).toBeDefined(), {timeout: 3000})
+  expect(reads).toBe(3)
+  owner.unmount()
+  render(<Catalog {...access} userId="minh"/>)
+  expect(await screen.findByRole('button', {name:'Hòa nhạc'})).toBeDefined()
+  expect(screen.queryByRole('timer')).toBeNull()
+})
+
+it('disables even available seats after sales close', async () => {
+  await choose(async () => Response.json(seats('SOLD', 'CLOSED')))
+  expect((await screen.findByRole<HTMLInputElement>('radio', {name:/A02/})).disabled).toBe(true)
+  expect(screen.getByText(/đóng bán/i)).toBeDefined()
+})
+
+it('requires refreshed inventory before another hold after a lost response', async () => {
+  let sent = false
+  await choose(async url => {
+    if (url.endsWith('/holds')) { sent = true; throw Error('offline') }
+    return Response.json(seats(sent ? 'HELD' : 'AVAILABLE'))
+  })
+  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
+  await screen.findByRole('alert')
+  expect((await screen.findByRole<HTMLInputElement>('radio', {name:/A01/})).disabled).toBe(true)
+  expect(screen.queryByRole('timer')).toBeNull()
+})
+
+it('rereads a visible booking on focus and reports an expired session', async () => {
+  const unauthorized = vi.fn()
+  localStorage.setItem('active-booking:lan', 'order')
+  let valid = true
+  vi.stubGlobal('fetch', async () => valid ? Response.json(booking) : new Response(null, {status:401}))
+  render(<Catalog {...access} onUnauthorized={unauthorized}/>)
+  await screen.findByRole('timer')
+  valid = false
+  fireEvent.focus(window)
+  await waitFor(() => expect(unauthorized).toHaveBeenCalledOnce())
+})
+
+it('preserves the precision of a seat price above the safe integer range', async () => {
+  const data = seats()
+  data.seats[0].price = '12345678901234567.50'
+  await choose(async () => Response.json(data))
+  const seat = await screen.findByRole('radio', {name:/A01/})
+  expect(seat.closest('label')?.textContent).toMatch(/12\.345\.678\.901\.234\.567,50/)
+})
+
+it('ignores a delayed seat response after changing sessions', async () => {
+  let finish!: () => void
+  await choose(async url => {
+    if (url.endsWith('/early/seats')) return new Promise(resolve => {
+      finish = () => resolve(Response.json(seats('AVAILABLE')))
+    })
+    return Response.json({...seats(), sessionId:'late', seats:[]})
+  })
+  fireEvent.click(screen.getByRole('radio', {name:/21:00/}))
+  await screen.findByText(/đã kín chỗ/)
+  await act(async () => finish())
+  expect(screen.queryByRole('radio', {name:/A01/})).toBeNull()
+  expect(screen.getByRole<HTMLInputElement>('radio', {name:/21:00/}).checked).toBe(true)
+})
+
+it('never extends the countdown or repeatedly refreshes at zero if the same snapshot returns', async () => {
+  localStorage.setItem('active-booking:lan', 'order')
+  let reads = 0
+  vi.stubGlobal('fetch', async () => {
+    reads++
+    return Response.json({...booking, serverNow:'2027-01-20T11:07:59Z'})
+  })
+  render(<Catalog {...access}/>)
+  await screen.findByRole('timer')
+  await waitFor(() => expect(reads).toBe(2), {timeout: 3000})
+  expect(screen.getByRole('timer').textContent).toBe('00:00')
+})

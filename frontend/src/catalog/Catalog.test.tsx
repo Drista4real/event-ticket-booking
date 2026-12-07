@@ -9,7 +9,7 @@ const list = (data: unknown) => Response.json(data)
 function start(fetcher: typeof fetch) {
   vi.stubGlobal('fetch', fetcher)
   const unauthorized = vi.fn()
-  render(<Catalog token="test-token" onUnauthorized={unauthorized} />)
+  render(<Catalog userId="customer" token="test-token" onUnauthorized={unauthorized} />)
   return unauthorized
 }
 

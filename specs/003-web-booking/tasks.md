@@ -12,10 +12,10 @@ Các đường dẫn Java dưới đây tính từ `backend/src/`. US1 là chọ
 
 ## Mốc 2 · Từ ghế trống đến đơn giữ A01
 
-- [ ] T006 [US1] Backend · Viết `test/java/vn/eventbooking/SeatCatalogTest.java`: A01 ở hai suất, ghế hết hạn còn chờ dọn, giá chốt khác giá đang bán, đơn cũ chưa có sự kiện, khách khác bị từ chối.
-- [ ] T007 [US1] Backend · Trong `main/java/vn/eventbooking/catalog/` và `main/java/vn/eventbooking/booking/`, bổ sung đọc tồn ghế và trường hiển thị cho chi tiết đơn theo hợp đồng. Giữ tương thích phản hồi và lỗi hiện có, chạy T006 cùng test 001.
-- [ ] T008 [US1] Frontend · Tại `frontend/src/catalog/`, kiểm thử và dựng danh sách ghế có số, giá, tình trạng. Khóa thao tác đang gửi; chỉ chuyển sang đơn khi giữ thành công, nạp lại đúng suất sau xung đột và hiện lựa chọn khác.
-- [ ] T009 [US1] Frontend · Tại `frontend/src/bookings/`, hiển thị giá chốt, hạn và đếm ngược từ giờ backend. Khi tab hoạt động trở lại hoặc về 0, đọc lại đơn. Kiểm AC-02–AC-04, AC-08 bằng hai khách, hai suất, tải lại và đúng hạn.
+- [x] T006 [US1] Backend · Viết `test/java/vn/eventbooking/SeatCatalogTest.java`: A01 ở hai suất, ghế hết hạn còn chờ dọn, giá chốt khác giá đang bán, đơn cũ chưa có sự kiện, khách khác bị từ chối.
+- [x] T007 [US1] Backend · Trong `main/java/vn/eventbooking/catalog/` và `main/java/vn/eventbooking/booking/`, bổ sung đọc tồn ghế và trường hiển thị cho chi tiết đơn theo hợp đồng. Giữ tương thích phản hồi và lỗi hiện có, chạy T006 cùng test 001.
+- [x] T008 [US1] Frontend · Tại `frontend/src/catalog/`, kiểm thử và dựng danh sách ghế có số, giá, tình trạng. Khóa thao tác đang gửi; chỉ chuyển sang đơn khi giữ thành công, nạp lại đúng suất sau xung đột và hiện lựa chọn khác.
+- [x] T009 [US1] Frontend · Tại `frontend/src/bookings/`, hiển thị giá chốt, hạn và đếm ngược từ giờ backend. Khi tab hoạt động trở lại hoặc về 0, đọc lại đơn. Kiểm AC-02–AC-04, AC-08 bằng hai khách, hai suất, tải lại và đúng hạn.
 
 ## Mốc 3 · Từ lần thử thanh toán đến kết quả và vé
 

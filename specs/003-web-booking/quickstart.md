@@ -38,3 +38,29 @@ INSERT INTO booking_app.events (id, name) VALUES (gen_random_uuid(), 'Chương t
 Trên PostgreSQL 17.12 cục bộ, một lần chạy qua hai bản Spring Boot đã tạo đơn A01 bằng API của bản V3, nâng cùng database lên V4 rồi đọc lại mã đơn cũ qua HTTP. Chủ đơn nhận 200 với đúng A01 và trạng thái PENDING_PAYMENT. Bài hồi quy tự động còn kiểm tra đơn đã xác nhận trước V4.
 
 Trên Edge, trình duyệt đã đăng nhập với nhà cung cấp Auth thử cục bộ, gọi Vite proxy và backend thật, chọn được hai suất theo giờ Việt Nam, chọn sự kiện chưa mở bán, tải lại phiên rồi đăng xuất. Hai bài kiểm tra dùng database Docker riêng cho lượt chạy. Migration trên Supabase dev thuộc bước nghiệm thu môi trường ở mốc 5.
+
+## Mốc 2 · Hai khách cùng chọn A01
+
+Khởi động backend và web như mốc 1. Trong PostgreSQL phát triển, chạy [fixture mốc 2](../../backend/src/test/resources/fixtures/seat-selection-demo.sql). Mỗi lần chạy tạo một sự kiện riêng với A01 và A02 ở cả hai suất ngày mai, lúc 19:00 và 21:00 theo giờ Việt Nam. Lấy tên sự kiện đầy đủ từ dòng `NOTICE`. Giá mẫu 150.000,50 VND dùng để kiểm tra hiển thị cả phần lẻ của giá gốc.
+
+1. Lan và Minh đăng nhập ở hai hồ sơ trình duyệt riêng. Mở cùng sự kiện và chọn A01 của suất 19:00 trước khi bấm giữ.
+2. Cả hai bấm **Giữ ghế**. Một người nhận đơn và đồng hồ đếm ngược. Người còn lại nhận thông báo ghế đã có người giữ, thấy A01 bị khóa và vẫn chọn được A02. Với suất 21:00, A01 vẫn còn trống.
+3. Tải lại trang của người thắng. Kiểm tra số ghế, giá chốt và hạn gốc. Khi về 0 hoặc trở lại tab, trang đọc trạng thái từ backend. Từ hạn giữ, đơn còn chờ phải hiển thị hết hạn.
+
+### Chạy phép thử hai trình duyệt
+
+Bài [Playwright tích hợp](../../frontend/integration/seat-contention.spec.ts) dùng hai danh tính khác nhau và gửi yêu cầu giữ qua backend đang chạy. Chọn một sự kiện vừa tạo cho mỗi lượt vì bài thử thực sự tạo đơn. Cấp các biến sau cho tiến trình thử:
+
+| Biến môi trường | Giá trị |
+|---|---|
+| `BOOKING_WEB_BASE_URL`, `BOOKING_WEB_EVENT` | URL web thử và tên sự kiện từ fixture |
+| `BOOKING_WEB_LAN_EMAIL`, `BOOKING_WEB_LAN_PASSWORD` | Tài khoản thử thứ nhất |
+| `BOOKING_WEB_MINH_EMAIL`, `BOOKING_WEB_MINH_PASSWORD` | Tài khoản thử thứ hai |
+
+Trong `frontend/`, chạy `npx playwright test --config integration/playwright.config.ts`. Có thể đặt `PLAYWRIGHT_CHANNEL=msedge` để dùng Edge. Chỉ truyền thông tin đăng nhập vào tiến trình kiểm thử. Với database dùng một lần, xóa database thử sau khi đã đối chiếu kết quả.
+
+### Bằng chứng mốc 2
+
+Hai phiên Edge dùng hai danh tính thử riêng, Vite, Spring Boot và PostgreSQL 17.12 trên Docker. Hai yêu cầu cùng giữ A01 suất 19:00 trả đúng một 201 và một 409 SEAT_HELD. Người thắng tải lại đúng đơn và hạn ban đầu, đồng hồ tiếp tục giảm. Người còn lại thấy A01 bị khóa, vẫn chọn được A01 ở suất 21:00 và giữ A02 ở suất 19:00. Bài kiểm tra HTTP đối chiếu PostgreSQL xác nhận yêu cầu thua tạo 0 đơn cho khách đó.
+
+Một lượt riêng dùng hạn 24 giây: đóng tab sau khi giữ ghế, mở tab mới với cùng danh tính rồi chờ đến hạn. Trang đọc lại đúng đơn, nhận EXPIRED từ backend và hiển thị “Đã hết hạn”. Toàn bộ 50 test backend đạt, gồm giá chốt, quyền xem, đơn cũ và khả năng chọn lại ghế đã hết hạn trước lượt quét nền.

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import vn.eventbooking.booking.application.BookingDetail;
 import vn.eventbooking.booking.application.SeatHoldException;
 import vn.eventbooking.booking.application.SeatHoldReceipt;
 import vn.eventbooking.booking.application.SeatHoldService;
@@ -37,7 +38,7 @@ class SeatHoldController {
     }
 
     @GetMapping("/bookings/{bookingId}")
-    ResponseEntity<SeatHoldReceipt> booking(Principal principal, @PathVariable String bookingId) {
+    ResponseEntity<BookingDetail> booking(Principal principal, @PathVariable String bookingId) {
         return ResponseEntity.of(holds.findBooking(UUID.fromString(principal.getName()), requestId(bookingId)));
     }
 
