@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Access } from '../api/CatalogList'
+import { money, showTime } from './format'
+
+interface Detail {
+  eventName: string, startsAt: string, seatNumber: string, bookedPrice: string, currency: string,
+  status: 'PENDING_PAYMENT' | 'EXPIRED' | 'CONFIRMED', expiresAt: string, serverNow: string
+}
+const statusLabels = {PENDING_PAYMENT: 'Chờ thanh toán', EXPIRED: 'Đã hết hạn', CONFIRMED: 'Đã xác nhận'}
+
+export function Booking({bookingId, token, onUnauthorized, onBack}: Access & {bookingId: string, onBack: () => void}) {
+  const [detail, setDetail] = useState<Detail | null>(null)
+  const [seconds, setSeconds] = useState(0)
+  const [error, setError] = useState('')
+  const reload = useRef<() => void>(() => {})
+
+  useEffect(() => {
+    const request = new AbortController()
+    let pending = false
+    let deadline: number | null = null
+    let expiryChecked = false
+    async function load() {
+      if (pending || request.signal.aborted) return
+      pending = true
+      try {
+        const response = await fetch('/api/v1/bookings/' + encodeURIComponent(bookingId), {
+          headers: {Authorization: 'Bearer ' + token}, signal: request.signal, cache: 'no-store'
+        })
+        if (request.signal.aborted) return
+        if (response.status === 401) return onUnauthorized()
+        if (!response.ok) {
+          if (response.status === 404 || response.status === 403) {
+            deadline = null
+            setDetail(null)
+            setError('Không tìm thấy đơn giữ ghế.')
+            return
+          }
+          throw Error()
+        }
+        const data: Detail = await response.json()
+        if (request.signal.aborted) return
+        const remaining = Date.parse(data.expiresAt) - Date.parse(data.serverNow)
+        if (!Number.isFinite(remaining)) throw Error()
+        const now = Math.floor(performance.now())
+        deadline = data.status === 'PENDING_PAYMENT' ? Math.min(deadline ?? Infinity, now + remaining) : null
+        setDetail(data)
+        setError('')
+        setSeconds(deadline === null ? 0 : Math.max(0, Math.ceil((deadline - now) / 1000)))
+      } catch {
+        if (!request.signal.aborted) setError('Không cập nhật được thông tin giữ ghế.')
+      } finally {
+        pending = false
+      }
+    }
+    function tick() {
+      if (deadline === null) return
+      const left = Math.max(0, Math.ceil((deadline - Math.floor(performance.now())) / 1000))
+      setSeconds(left)
+      if (!left && !expiryChecked && !pending) {
+        expiryChecked = true
+        void load()
+      }
+    }
+    const visible = () => { if (document.visibilityState === 'visible') void load() }
+    reload.current = load
+    void load()
+    const timer = window.setInterval(tick, 250)
+    window.addEventListener('focus', visible)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      request.abort()
+      window.clearInterval(timer)
+      window.removeEventListener('focus', visible)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [bookingId, token, onUnauthorized])
+
+  const clock = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
+  return <section><h1>Thông tin giữ ghế</h1>
+    {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => reload.current()}>Thử lại</button></>}
+    {!error && !detail && <p role="status">Đang tải đơn giữ ghế…</p>}
+    {detail && <><h2>{detail.eventName}</h2><p role="status">{statusLabels[detail.status]}</p>
+      <dl className="receipt">
+        <dt>Suất diễn · Giờ Việt Nam</dt><dd><time dateTime={detail.startsAt}>{showTime.format(new Date(detail.startsAt))}</time></dd>
+        <dt>Ghế</dt><dd>{detail.seatNumber}</dd>
+        <dt>Giá đã chốt</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>
+        <dt>Hạn giữ ghế · Giờ Việt Nam</dt><dd><time dateTime={detail.expiresAt}>{showTime.format(new Date(detail.expiresAt))}</time></dd>
+        {detail.status === 'PENDING_PAYMENT' && <><dt>Thời gian còn lại</dt><dd role="timer">{clock}</dd></>}
+      </dl></>}
+    <button className="secondary" onClick={onBack}>Quay lại chọn sự kiện</button>
+  </section>
+}

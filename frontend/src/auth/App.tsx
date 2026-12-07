@@ -44,7 +44,7 @@ export function App({client}: { client: SupabaseClient }) {
   </div></header><main>
     {busy || session === undefined ? <p role="status">Đang xử lý phiên đăng nhập…</p> :
       session ? <>{notice && <p role="alert">{notice}</p>}
-        <Catalog key={session.user.id} token={session.access_token} onUnauthorized={unauthorized} /></> :
+        <Catalog key={session.user.id} userId={session.user.id} token={session.access_token} onUnauthorized={unauthorized} /></> :
         <SignIn client={client} notice={notice} />}
   </main></>
 }

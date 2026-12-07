@@ -33,27 +33,31 @@ public class SeatHoldService {
     }
 
     @Transactional
-    public Optional<SeatHoldReceipt> findBooking(UUID customerId, UUID bookingId) {
+    public Optional<BookingDetail> findBooking(UUID customerId, UUID bookingId) {
         return inventory.lockSeatForBooking(customerId, bookingId).map(seat -> {
-            expiry.expireIfDue(seat, bookingId, clock.instant().truncatedTo(ChronoUnit.MICROS));
-            return bookings.receipt(bookingId);
+            Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+            expiry.expireIfDue(seat, bookingId, now);
+            return bookings.detail(bookingId, now);
         });
     }
 
     @Transactional
     public SeatHoldReceipt hold(UUID customerId, UUID sessionId, UUID seatId) {
-        String saleStatus = inventory.lockSessionSaleStatus(sessionId)
+        var sale = inventory.lockSessionSale(sessionId)
                 .orElseThrow(() -> new SeatHoldException(Reason.SESSION_NOT_FOUND));
-        if (!saleStatus.equals("OPEN")) {
+        if (!sale.getSaleStatus().equals("OPEN") || !sale.getStartsAt().isAfter(clock.instant())) {
             throw new SeatHoldException(Reason.SESSION_CLOSED);
         }
 
         SessionSeat seat = inventory.findBySessionIdAndSeatId(sessionId, seatId)
                 .orElseThrow(() -> new SeatHoldException(Reason.SEAT_NOT_FOUND));
+        Instant heldAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
+        if (!sale.getStartsAt().isAfter(heldAt)) {
+            throw new SeatHoldException(Reason.SESSION_CLOSED);
+        }
         if ("SOLD".equals(seat.status())) {
             throw new SeatHoldException(Reason.SEAT_SOLD);
         }
-        Instant heldAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
         if ("HELD".equals(seat.status()) && !expiry.expireIfDue(seat, seat.currentBookingId(), heldAt)) {
             throw new SeatHoldException(Reason.SEAT_HELD);
         }

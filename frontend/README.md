@@ -1,6 +1,6 @@
 # Web đặt vé sự kiện
 
-Mốc 1 của tính năng 003 cho phép khách đăng nhập, mở sự kiện và chọn suất theo giờ Việt Nam.
+Khách đăng nhập, chọn sự kiện và suất theo giờ Việt Nam, xem số ghế, giá và tình trạng, rồi giữ một ghế. Trang đơn hiển thị giá đã chốt và đếm ngược theo giờ backend.
 
 ## Chạy ở máy phát triển
 
@@ -27,3 +27,5 @@ npm run test:e2e
 Để dùng Edge hoặc Chrome đã cài, đặt `$env:PLAYWRIGHT_CHANNEL='msedge'` hoặc `'chrome'` rồi chạy `npm run test:e2e`. Playwright tự mở Vite trên cổng 4177. Smoke test dùng Supabase SDK thật với phản hồi Auth và danh mục giả lập, gồm đăng nhập sai/đúng, phục hồi sau tải lại, chọn suất, đăng xuất và 401.
 
 Dữ liệu để demo phần chọn suất với backend thật nằm trong [hướng dẫn mốc 1](../specs/003-web-booking/quickstart.md).
+
+Xem [cách thử Lan và Minh cùng giữ A01](../specs/003-web-booking/quickstart.md#mốc-2--hai-khách-cùng-chọn-a01) với hai phiên trình duyệt và backend thật.

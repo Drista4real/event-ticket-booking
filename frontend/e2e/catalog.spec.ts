@@ -22,6 +22,10 @@ test('signs in, restores after reload, chooses a session, signs out and handles 
     return route.fulfill({json: route.request().url().endsWith('/events') ? [{eventId:'show', name:'Đêm nhạc'}] :
       [{sessionId:'early', startsAt:'2027-01-20T12:00:00Z'}]})
   })
+  await page.route('**/api/v1/sessions/early/seats', route => route.fulfill({json: {
+    sessionId: 'early', saleStatus: 'OPEN', serverNow: '2027-01-20T10:00:00Z',
+    seats: [{seatId: 's1', seatNumber: 'A01', price: '150000.00', currency: 'VND', status: 'AVAILABLE'}]
+  }}))
   await page.goto('/')
   const signIn = async (password: string) => {
     await page.getByLabel('Email').fill(email)
@@ -38,6 +42,7 @@ test('signs in, restores after reload, chooses a session, signs out and handles 
   const session = page.getByRole('radio', {name:/19:00/})
   await session.check()
   await expect(session).toBeChecked()
+  await expect(page.getByRole('radio', {name:/A01/})).toBeEnabled()
   await page.getByRole('button', {name:'Đăng xuất'}).click()
   await expect(page.getByLabel('Email')).toBeVisible()
   await page.reload()
