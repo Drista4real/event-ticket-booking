@@ -22,12 +22,12 @@
 
 ## Giao diện chuẩn bị dữ liệu
 
-Công cụ dự kiến ở `scripts/demo/Invoke-DemoData.ps1`, gọi `psql` bên ngoài ứng dụng. Phiên vận hành chọn project cho phép qua `BOOKING_DEMO_PROJECT_REF` và dùng `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE=verify-full` và `PGSSLROOTCERT` cho kết nối.
+Công cụ ở `scripts/demo/Invoke-DemoData.ps1`, gọi `psql` bên ngoài ứng dụng. Phiên vận hành chọn project cho phép qua `BOOKING_DEMO_PROJECT_REF` và dùng `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE=verify-full` và `PGSSLROOTCERT` cho kết nối.
 
 | Chế độ | Đầu vào | Kết quả |
 |---|---|---|
-| `Seed` | `-ProjectRef`, `-ManifestPath`. Dùng file mới để sinh run và ghi ID trước giao dịch. | In nhãn và ba tên sự kiện để tìm trên web. Nếu chạy lại cùng manifest, xác nhận dữ liệu đã có và giữ lại trạng thái đơn/ghế. |
+| `Seed` | `-ProjectRef`, `-ManifestPath`. Dùng file mới cùng `-LanUserId` và `-MinhUserId` để sinh run và ghi ID trước giao dịch. | In nhãn và ba tên sự kiện để tìm trên web. Nếu chạy lại cùng manifest, xác nhận dữ liệu đã có và giữ lại trạng thái đơn/ghế. |
 | `Verify` | Cùng project ref và manifest | In số đơn theo ca, vai chủ ghế, số chứng từ, số vé và các mã cần đối chiếu. Dữ liệu ngoài manifest phục vụ đối chứng được kiểm riêng bằng truy vấn chỉ đọc. |
-| `Cleanup` | Cùng project ref và manifest, mặc định xem trước. Thêm `-Apply` sau khi xác nhận preview của lượt cần dọn. | Chỉ dọn theo ID và quan hệ của fixture đó. Kiểm số hàng còn lại và ghi đối chứng ngoài fixture. |
+| `Cleanup` | Cùng project ref và manifest, mặc định xem trước. Thêm `-Apply` sau khi xác nhận preview của lượt cần dọn. | Preview có kết quả JSON trong giao dịch chỉ đọc. Apply dọn theo ID và quan hệ khóa ngoại của fixture đó trong một giao dịch. Kiểm số hàng còn lại và ghi đối chứng ngoài fixture. |
 
 Từ chối thao tác khi manifest thuộc project khác, project bằng dev đã dùng cho 003, TLS thiếu xác minh, hoặc danh sách ID không khớp quan hệ fixture. Mọi bước chuẩn bị diễn ra trước buổi thử hoặc giữa hai lượt. Lan và Minh dùng giao diện khách cho ba ca chính.

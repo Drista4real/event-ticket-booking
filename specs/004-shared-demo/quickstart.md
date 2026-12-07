@@ -47,14 +47,49 @@ Số đo Docker dùng mức đỉnh của cả container ứng dụng. Lượt n
 
 ## 2. Chuẩn bị Supabase Free và mở URL Render
 
-1. Xác nhận còn một slot Supabase Free và workspace Render có thể dùng Free mà không bật thanh toán cho demo. Tạo project demo riêng, ưu tiên Singapore nếu hai nền tảng cùng cho chọn. Chuẩn bị Auth với hai tài khoản khách gửi riêng và ký JWT bất đối xứng. Dùng thông tin Session pooler của project demo và CA chính thức của Supabase.
-2. Chạy đúng image sẽ deploy trong một lượt vận hành trên máy người phụ trách. Cấp quyền migration qua biến môi trường, bật `SPRING_FLYWAY_ENABLED=true` và kiểm tra đã áp dụng hoặc xác minh V1–V4 trong `booking_app`. Dừng lượt vận hành sau khi xác nhận Flyway và schema hợp lệ. Render chỉ nhận tài khoản chạy ứng dụng và bí mật runtime của demo.
-3. Sinh manifest từ đường dẫn file mới và lưu cục bộ. Đặt `BOOKING_DEMO_PROJECT_REF` trong phiên vận hành theo [hợp đồng dữ liệu](contracts/demo-deployment.md#giao-diện-chuẩn-bị-dữ-liệu), rồi truyền `-ProjectRef` đúng ref cùng thông tin TLS và tài khoản vận hành.
+### Supabase demo đã kiểm tra ở T007
+
+| Mục | Kết quả |
+|---|---|
+| Project | `event-ticket-booking-demo`, Free, vùng Singapore (`ap-southeast-1`), ref `ykhzpymomvfewgagwckv`. |
+| PostgreSQL | 17.12 qua Session pooler tại `aws-0-ap-southeast-1.pooler.supabase.com:5432`, database `postgres`, TLS `verify-full` với CA trong `deploy/`. |
+| Auth | Lan và Minh đăng nhập bằng hai UUID riêng, JWT ký ES256 và được đối chiếu với JWKS. Đã tắt đăng ký công khai và đăng nhập ẩn danh. |
+| Cấu hình web | URL `https://ykhzpymomvfewgagwckv.supabase.co`, issuer thêm `/auth/v1`, JWKS thêm `/auth/v1/.well-known/jwks.json`. Khóa publishable lấy ở mục API Keys của project demo. |
+
+Mật khẩu demo nằm trong **Windows Credential Manager** ở ba mục `event-ticket-booking-demo:postgres`, `event-ticket-booking-demo:lan` và `event-ticket-booking-demo:minh`. User ID của từng khách nằm trong Authentication › Users. Cấp thông tin đăng nhập riêng cho từng người. [Dashboard project demo](https://supabase.com/dashboard/project/ykhzpymomvfewgagwckv)
+
+### Kiểm script dữ liệu cục bộ
+
+Bộ test dùng PowerShell 7.2 trở lên và Docker. PostgreSQL thử chạy trên mạng Docker cô lập và dùng TLS `verify-full`.
+
+T008 đạt cả 6 nhóm kiểm thử trên PostgreSQL 17.12 cục bộ với SQL V1–V4. Bộ test xác nhận guard đích kết nối, từ chối hostname TLS sai, dùng lại manifest sau lỗi, seed lặp giữ trạng thái, preview chỉ đọc, từ chối fixture thiếu hoặc có liên kết ra ngoài, và dọn đúng một lượt. Đơn, vé, chứng từ của lượt đối chứng vẫn khớp số liệu ban đầu.
 
 ```powershell
-.\scripts\demo\Invoke-DemoData.ps1 -Mode Seed -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
-.\scripts\demo\Invoke-DemoData.ps1 -Mode Verify -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
+pwsh -NoProfile -File .\scripts\demo\tests\Invoke-DemoData.Tests.ps1
 ```
+
+### Trình tự triển khai T009–T010
+
+1. Xác nhận project demo Free đang hoạt động và workspace Render cho dùng Free. Chọn đúng project demo khi lấy cấu hình kết nối.
+2. Chạy đúng image sẽ deploy trong một lượt vận hành trên máy người phụ trách. Cấp quyền migration qua biến môi trường, bật `SPRING_FLYWAY_ENABLED=true` và kiểm tra đã áp dụng hoặc xác minh V1–V4 trong `booking_app`. Dừng lượt vận hành sau khi xác nhận Flyway và schema hợp lệ. Render chỉ nhận tài khoản chạy ứng dụng và bí mật runtime của demo.
+3. Chạy `psql` từ PowerShell 7.2 trở lên. Chọn một thư mục cục bộ ngoài repo để lưu manifest. Cấp mật khẩu PostgreSQL demo cho `PGPASSWORD` trong phiên PowerShell, rồi cấu hình Session pooler và dùng UUID Auth của Lan, Minh trong lần seed đầu.
+
+```powershell
+$env:BOOKING_DEMO_PROJECT_REF = 'ykhzpymomvfewgagwckv'
+$env:PGHOST = 'aws-0-ap-southeast-1.pooler.supabase.com'
+$env:PGPORT = '5432'
+$env:PGDATABASE = 'postgres'
+$env:PGUSER = 'postgres.' + $env:BOOKING_DEMO_PROJECT_REF
+$env:PGSSLMODE = 'verify-full'
+$env:PGSSLROOTCERT = (Resolve-Path .\deploy\supabase-root-2021.crt).Path
+
+.\scripts\demo\Invoke-DemoData.ps1 -Mode Seed -ProjectRef $env:BOOKING_DEMO_PROJECT_REF `
+    -ManifestPath '<thu-muc-cuc-bo>/luot-1.demo-manifest.json' -LanUserId '<lan-uuid>' -MinhUserId '<minh-uuid>'
+.\scripts\demo\Invoke-DemoData.ps1 -Mode Verify -ProjectRef $env:BOOKING_DEMO_PROJECT_REF `
+    -ManifestPath '<thu-muc-cuc-bo>/luot-1.demo-manifest.json'
+```
+
+Script lưu manifest trước khi ghi vào database. Khi chạy lại với cùng file, script đối chiếu dữ liệu đã có và giữ trạng thái ghế, đơn và vé. `Verify` và `Cleanup` mặc định đọc dữ liệu theo manifest. Dùng `Cleanup -Apply` sau khi xem kết quả preview. Báo cáo dùng JSON để đối chiếu theo ca, suất và vai khách.
 
 4. Tạo một **Render Free Docker Web Service** từ repo, tắt auto-deploy, chọn SHA đã merge vào `develop` và đã kiểm chứng. Gắn `/healthz` làm health check. Mở URL Render thật từ Internet để kiểm HTTPS, login, asset và API. Kiểm lại cùng Supabase ref cho cấu hình browser, issuer và pooler. Xác nhận hai khách đọc được ba sự kiện demo qua chính URL này. [Render deploy theo SHA](https://render.com/docs/deploys#deploying-a-specific-commit) · [Health check](https://render.com/docs/health-checks)
 5. Trước buổi thử, mở URL một lần để kiểm dịch vụ đã sẵn sàng. Nếu Render ngủ, chờ trang đăng nhập mở lại. Kiểm project Supabase còn active và các suất thử chưa bắt đầu. Gửi cùng URL gốc, ba tên sự kiện của manifest và hướng dẫn bên dưới cho hai khách. Gửi thông tin đăng nhập riêng từng người.
