@@ -12,7 +12,7 @@ Linh có thể trả tiền cho đơn đang giữ A01, tra kết quả sau khi �
 |---|---|---|
 | 1 · Nền dữ liệu và mô phỏng | T001–T004. Nâng V1 lên V2, dựng dữ liệu thử, xác thực kết quả của cổng. | Giữ được giá của đơn cũ. PostgreSQL từ chối hai vé cho cùng ghế theo suất. Kết quả sai chữ ký không đi vào nghiệp vụ. |
 | 2 · Trả tiền đúng hạn (US1, P1) | T005–T009 sau mốc 1. Mở lần thử, xác nhận đơn và trả vé qua API. | AC-01–AC-03 và AC-10. Ở 18:09:59 Linh nhận đúng một vé. Khi chưa có kết quả, tải lại trang không sinh thêm lần thử. Đây là bản trình diễn đầu tiên. |
-| 3 · Thu muộn và hết hạn (US2, P1) | T010–T012 sau mốc 2. Phối hợp với luồng hết hạn 001 và ghi hồ sơ đối soát. | AC-04–AC-06. Ở đúng 18:10:00, đơn cũ hết hạn, 0 vé. Thử cả ghế trống, Minh đang giữ và Minh đã mua. |
+| 3 · Thu muộn và hết hạn (US2, P1) | T010–T012 sau mốc 2. Phối hợp với luồng hết hạn 001 và ghi hồ sơ đối soát. | AC-04–AC-06. Ở đúng 18:10:00, đơn cũ hết hạn, 0 vé. Nếu lần thử còn PENDING, khách thấy kết quả chưa rõ và mã lần thử để tra cứu. Thử cả ghế trống, Minh đang giữ và Minh đã mua. |
 | 4 · Thử lại, gửi trùng và đối soát (US3, P2) | T013–T016 sau mốc 3. Xử lý thất bại, nhiều thông báo và sai lệch. | AC-07–AC-10 cùng hai ca biên của đặc tả. Hai thông báo đồng thời cho tối đa một vé. Mọi khoản thu thừa truy vết được. |
 | 5 · Nghiệm thu tích hợp | T017–T018 sau mốc 4. Hồi quy 001, thử lại sau lỗi giữa chừng và chạy trên Supabase phát triển. | SC-01–SC-04 có bằng chứng lớp HTTP và dữ liệu. Kịch bản dùng hai khách, vé duy nhất, đúng chủ, hạn gốc và các khoản cần đối soát. |
 
@@ -38,6 +38,6 @@ Tiếp tục dùng Java 25, Spring Boot, Spring Security, JPA/JDBC, Flyway và P
 
 ## Đối chiếu quy ước
 
-Constitution hiện là mẫu chưa điền. Quy tắc áp dụng trước và sau thiết kế là [quy ước Git](../../AGENTS.md), phạm vi [001](../001-session-seat-hold/spec.md) và [002](spec.md). Thiết kế dùng một backend, một cơ sở dữ liệu và một giao dịch cho quyết định bán ghế. Hai quyết định triển khai đề xuất cần người duyệt lưu ý là dùng VND cho cổng mô phỏng và tra cứu đối soát bằng quyền đọc vận hành.
+Constitution hiện là mẫu chưa điền. Quy tắc áp dụng trước và sau thiết kế là [quy ước Git](../../AGENTS.md), phạm vi [001](../001-session-seat-hold/spec.md) và [002](spec.md). Thiết kế dùng một backend, một cơ sở dữ liệu và một giao dịch cho quyết định bán ghế. Đã chốt dùng VND cho cổng mô phỏng. Người phụ trách đối soát có quyền chỉ đọc.
 
 [Quyết định thiết kế](research.md) · [Mô hình dữ liệu](data-model.md) · [Hợp đồng giao tiếp](contracts/payments.md) · [Hướng dẫn nghiệm thu](quickstart.md)
