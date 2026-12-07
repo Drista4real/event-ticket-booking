@@ -4,11 +4,11 @@ Các đường dẫn Java dưới đây tính từ `backend/src/`. US1 là chọ
 
 ## Mốc 1 · Từ đăng nhập đến danh sách suất
 
-- [ ] T001 Thiết lập React, TypeScript và Vite trong `frontend/package.json`, khóa dependency, proxy API, lệnh build, unit và E2E. Kiểm tra build sạch từ checkout mới.
-- [ ] T002 [P] [US1] Backend · Viết `test/java/vn/eventbooking/EventCatalogTest.java` cho nâng V3 lên V4 có dữ liệu, fixture 001 cũ, sự kiện có hai suất, sự kiện trống và yêu cầu thiếu JWT.
-- [ ] T003 [US1] Backend · Thêm `main/resources/db/migration/V4__create_events.sql`, fixture theo lượt ở `test/resources/fixtures/` và API sự kiện/suất tại `main/java/vn/eventbooking/catalog/`. Chạy T002 và bộ hồi quy migration hiện có; thay kỳ vọng phiên bản hiện hành bằng kiểm tra phù hợp V4 trong các test đang cố định V3, giữ kiểm tra cấu trúc V2/V3.
-- [ ] T004 [US1] Frontend · Tại `frontend/src/auth/` và `frontend/src/api/`, kiểm thử rồi làm đăng nhập tài khoản sẵn có, phục hồi phiên, đăng xuất, truyền token và xử lý 401. Chỉ cấu hình URL và khóa public cho Supabase ở trình duyệt.
-- [ ] T005 [US1] Frontend · Trong `frontend/src/catalog/`, hiển thị tên sự kiện, ngày giờ suất, trạng thái tải/lỗi/trống. Kiểm thử đổi sự kiện nhanh và trả kết quả khác thứ tự. Demo AC-01 phần chọn suất và AC-04 phần chưa mở bán.
+- [x] T001 Thiết lập React, TypeScript và Vite trong `frontend/package.json`, khóa dependency, proxy API, lệnh build, unit và E2E. Kiểm tra build sạch từ checkout mới.
+- [x] T002 [P] [US1] Backend · Viết `test/java/vn/eventbooking/EventCatalogTest.java` cho nâng V3 lên V4 có dữ liệu, fixture 001 cũ, sự kiện có hai suất, sự kiện trống và yêu cầu thiếu JWT.
+- [x] T003 [US1] Backend · Thêm `main/resources/db/migration/V4__create_events.sql`, fixture theo lượt ở `test/resources/fixtures/` và API sự kiện/suất tại `main/java/vn/eventbooking/catalog/`. Chạy T002 và bộ hồi quy migration hiện có; thay kỳ vọng phiên bản hiện hành bằng kiểm tra phù hợp V4 trong các test đang cố định V3, giữ kiểm tra cấu trúc V2/V3.
+- [x] T004 [US1] Frontend · Tại `frontend/src/auth/` và `frontend/src/api/`, kiểm thử rồi làm đăng nhập tài khoản sẵn có, phục hồi phiên, đăng xuất, truyền token và xử lý 401. Chỉ cấu hình URL và khóa public cho Supabase ở trình duyệt.
+- [x] T005 [US1] Frontend · Trong `frontend/src/catalog/`, hiển thị tên sự kiện, ngày giờ suất, trạng thái tải/lỗi/trống. Kiểm thử đổi sự kiện nhanh và trả kết quả khác thứ tự. Demo AC-01 phần chọn suất và AC-04 phần chưa mở bán.
 
 ## Mốc 2 · Từ ghế trống đến đơn giữ A01
 

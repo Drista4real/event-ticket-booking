@@ -56,7 +56,9 @@ class PaymentSchemaTest {
         var migrations = flyway("latest");
         migrations.migrate();
         migrations.validate();
-        assertThat(migrations.info().current().getVersion().toString()).isEqualTo("3");
+        assertThat(migrations.info().applied()).filteredOn(migration -> migration.getVersion() != null)
+                .extracting(migration -> migration.getVersion().getVersion())
+                .contains("2", "3", "4");
         assertThat(db.queryForObject("SELECT booked_price FROM booking_app.booking_items", BigDecimal.class))
                 .isEqualByComparingTo(PaymentTestFixture.BOOKED_PRICE);
         assertThat(db.queryForObject("SELECT customer_id FROM booking_app.bookings WHERE status='CONFIRMED'", UUID.class))

@@ -8,7 +8,7 @@
 |---|---|
 | `specs/` | Mỗi tính năng có một thư mục đánh số chứa đặc tả, kế hoạch, mô hình dữ liệu và hợp đồng API. |
 | [backend/](backend/README.md) | Ứng dụng Spring Boot, migration Flyway, cách cấu hình Supabase và chạy kiểm thử PostgreSQL. |
-| `frontend/` | Dành cho ứng dụng React và TypeScript. |
+| [frontend/](frontend/README.md) | Web React/TypeScript dùng Vite, đăng nhập và chọn sự kiện, suất diễn. |
 | `.specify/` | Cấu hình dự án, workflow, script PowerShell và mẫu của Spec Kit. |
 | `.agents/skills/` | Các skill Spec Kit cài cho Codex trong dự án này. |
 

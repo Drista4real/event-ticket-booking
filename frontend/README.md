@@ -1,0 +1,29 @@
+# Web đặt vé sự kiện
+
+Mốc 1 của tính năng 003 cho phép khách đăng nhập, mở sự kiện và chọn suất theo giờ Việt Nam.
+
+## Chạy ở máy phát triển
+
+Dùng Node.js 22 từ 22.12 hoặc Node.js 24 trở lên. Trong thư mục `frontend/` chạy:
+
+```powershell
+npm ci
+Copy-Item .env.example .env.local
+```
+
+Điền URL project vào `VITE_SUPABASE_URL` và khóa publishable (hoặc anon) của cùng project vào `VITE_SUPABASE_PUBLISHABLE_KEY`. Hai giá trị này sẽ được đóng gói cho trình duyệt. Khởi động backend với bộ xác minh JWT tương ứng, sau đó chạy `npm run dev` và mở địa chỉ Vite in ra.
+
+Vite chuyển tiếp `/api` đến `http://127.0.0.1:8080`. Nếu backend dùng cổng khác, đặt `$env:BACKEND_URL='http://127.0.0.1:8081'` trong shell trước khi chạy Vite. Khi triển khai bản build, cấu hình web server chuyển tiếp `/api` đến backend cùng origin.
+
+## Kiểm tra
+
+```powershell
+npm run test:unit
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Để dùng Edge hoặc Chrome đã cài, đặt `$env:PLAYWRIGHT_CHANNEL='msedge'` hoặc `'chrome'` rồi chạy `npm run test:e2e`. Playwright tự mở Vite trên cổng 4177. Smoke test dùng Supabase SDK thật với phản hồi Auth và danh mục giả lập, gồm đăng nhập sai/đúng, phục hồi sau tải lại, chọn suất, đăng xuất và 401.
+
+Dữ liệu để demo phần chọn suất với backend thật nằm trong [hướng dẫn mốc 1](../specs/003-web-booking/quickstart.md).

@@ -54,7 +54,9 @@ class SupabaseBookingPaymentIT {
     void prepare() throws Exception {
         assertThat(subject(lan)).isNotEqualTo(subject(minh));
         flyway.validate();
-        assertThat(flyway.info().current().getVersion().toString()).isEqualTo("3");
+        assertThat(flyway.info().applied()).filteredOn(migration -> migration.getVersion() != null)
+                .extracting(migration -> migration.getVersion().getVersion())
+                .contains("2", "3", "4");
         when(clock.instant()).thenReturn(Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
         tx.executeWithoutResult(status -> {
             db.update("INSERT INTO booking_app.event_sessions VALUES (?, now()+interval '1 day','OPEN')", session);
