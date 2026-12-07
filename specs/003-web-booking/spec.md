@@ -1,6 +1,6 @@
 # 003 · Đặt vé trên web
 
-**Bản nháp chờ duyệt · 07/12/2026**
+**Đặc tả đã duyệt · 07/12/2026**
 **Mục tiêu:** Lan có thể tự mua một ghế từ trang đầu và tìm lại vé sau khi đóng trình duyệt. Đây là chặng 3 của [lộ trình MVP](../../docs/mvp-roadmap.md). Quyền giữ ghế và kết quả thanh toán tuân theo [001](../001-session-seat-hold/spec.md) và [002](../002-booking-payment/spec.md).
 
 ## Tình huống người dùng và nghiệm thu
@@ -13,7 +13,7 @@ Lan đăng nhập bằng tài khoản khách, chọn một sự kiện đã lên
 |---|---|---|
 | AC-01 | Mở sự kiện và chọn suất 19:00. | Lan thấy tên sự kiện, ngày, giờ, các số ghế, giá VND và ghế nào còn có thể chọn. Khi đổi suất, danh sách ghế phản ánh suất mới. |
 | AC-02 | Giữ A01 còn trống ở suất 19:00. | Lan thấy một đơn chờ thanh toán với đúng sự kiện, suất, ghế, giá đã chốt và thời gian giữ còn lại. A01 của suất 21:00 vẫn có thể đặt nếu đang trống. |
-| AC-03 | Minh đã mở sơ đồ 19:00 trước khi Lan giữ A01, sau đó bấm giữ ghế này. | Minh thấy A01 vừa hết chỗ, thấy tình trạng ghế cập nhật và có thể chọn ghế khác. Minh có 0 đơn mới từ yêu cầu này. |
+| AC-03 | Minh đã mở danh sách ghế suất 19:00 trước khi Lan giữ A01, sau đó bấm giữ ghế này. | Minh thấy A01 vừa hết chỗ, thấy tình trạng ghế cập nhật và có thể chọn ghế khác. Minh có 0 đơn mới từ yêu cầu này. |
 | AC-04 | Mở sự kiện chưa có suất mở bán hoặc suất đã kín chỗ. | Trang cho biết tình trạng tương ứng và cho phép quay lại chọn sự kiện hoặc suất khác. |
 
 ### 2. Trả tiền và hiểu kết quả ngay trên web (P1)
@@ -58,8 +58,8 @@ Nếu mất kết nối sau khi bấm trả tiền, khi kết nối lại khách
 - **SC-03** · AC-06–AC-08 thể hiện đúng quyền thử lại, hạn gốc, mã tra cứu và số vé ở từng thời điểm, kể cả sau khi đóng trang.
 - **SC-04** · Trong AC-10, Minh xem được 0 đơn và 0 vé của Lan, kể cả khi biết đường dẫn.
 
-## Giả định để duyệt và phạm vi
+## Quyết định đã duyệt và phạm vi
 
-Đề xuất dùng tài khoản khách thử có sẵn và yêu cầu đăng nhập từ trang đầu. Dữ liệu sự kiện, suất và ghế được chuẩn bị sẵn. Chỉ cần chọn ghế theo số và tình trạng; bố cục rạp theo tọa độ chưa cần cho bản đầu. Mỗi yêu cầu giữ một ghế; thanh toán dùng cổng mô phỏng VND.
+Khách dùng tài khoản có sẵn và đăng nhập từ trang đầu. Dữ liệu sự kiện, suất và ghế được chuẩn bị sẵn. Danh sách ghế hiển thị số ghế, giá và tình trạng theo suất. Sơ đồ bố cục rạp để sau. Mỗi yêu cầu giữ một ghế; thanh toán dùng cổng mô phỏng VND.
 
 Chặng 4 phụ trách đưa bản demo lên đường dẫn chia sẻ. Đăng ký tài khoản mới, quản trị sự kiện, cổng thanh toán thật, hoàn tiền và QR soát vé nằm ngoài phạm vi đặc tả này.
