@@ -19,9 +19,28 @@ Cổng tạo thông báo JSON chứa mã giao dịch, mã lần thử, mã đơn
 
 ## Kịch bản tích hợp trên Supabase phát triển ở mốc 5
 
-1. Dùng project phát triển, JDBC xác minh TLS, Flyway và hai JWT khách còn hạn theo [hướng dẫn 001](../001-session-seat-hold/quickstart.md). Cấu hình bí mật riêng cho cổng mô phỏng của lần thử qua môi trường. Chỉ dùng dữ liệu mới mang định danh của lần chạy. Các fixture dọn toàn bảng chỉ chạy trong Testcontainers.
-2. Sau T017, chạy `.\mvnw.cmd '-Dtest=SupabaseBookingPaymentIT' test`. Test xác nhận đúng project, áp dụng V2, chạy Flyway validate và gọi backend qua HTTP. Dùng đồng hồ thử chỉ trong tiến trình kiểm thử. Mở các lần giữ độc lập cho từng ca.
+1. Dùng project phát triển, JDBC xác minh TLS, Flyway và hai JWT khách còn hạn theo [hướng dẫn 001](../001-session-seat-hold/quickstart.md). Lớp kiểm thử tự sinh bí mật cổng mô phỏng cho tiến trình và tắt lịch quét hết hạn trong tiến trình đó. Chỉ dùng dữ liệu mới mang định danh của lần chạy. Các fixture dọn toàn bảng chỉ chạy trong Testcontainers.
+2. Sau T017, chạy `.\mvnw.cmd '-Dtest=SupabaseBookingPaymentIT' test`. Test kiểm tra cấu hình project, áp dụng các migration còn thiếu đến V3 (V2 tạo các bảng thanh toán, V3 tạo view đối soát), chạy Flyway validate và gọi backend qua HTTP. Dùng đồng hồ thử chỉ trong tiến trình kiểm thử. Mở các lần giữ độc lập cho từng ca.
 3. **Mua đúng hạn.** Linh giữ ghế, mở lần thử, cổng báo thu đủ trước hạn rồi gửi lại. Linh đọc được đơn CONFIRMED và một vé. Minh đọc đơn hoặc bắt đầu trả cho đơn này đều nhận 404. Đối chiếu một chứng từ được áp dụng và một vé cho đúng ghế của suất.
 4. **Thu muộn.** Trong ca độc lập, để đơn Linh hết hạn rồi cho Minh giữ lại ghế. Trước khi cổng trả kết quả, Linh đọc lại đơn và thấy “Đơn hết hạn · Chưa rõ kết quả thanh toán”, mã lần thử trùng với mã nhận lúc bắt đầu và 0 vé. Kiểm không thể trả lại cho đơn cũ và chưa ghi khoản thu cần đối soát. Sau đó cổng báo thành công cho Linh. Linh thấy SUCCESS, EXPIRED, đang đối soát và 0 vé. Kiểm A01 vẫn giữ cho Minh và tài khoản vận hành tra được khoản thu theo mã giao dịch.
 5. **Thử lại.** Mô phỏng một thất bại rồi mở lần thử mới trong hạn cũ. Phát một kết quả còn chờ và kiểm yêu cầu mới bị chặn. Sau thành công, gửi trùng và gửi thêm một mã giao dịch thu tiền khác. Kiểm chỉ một vé, khoản thu thêm có hồ sơ đối soát.
 6. Trước khi dọn dữ liệu, ghi phiên bản migration, kết quả HTTP, số giao dịch, số vé, chủ ghế và số hồ sơ đối soát vào PR triển khai. Dọn riêng bản ghi của lần thử theo thứ tự phụ thuộc. Trạng thái nghiệm thu hiện tại là **chưa chạy**.
+
+### Bằng chứng T017
+
+Ngày 07/12/2026, Maven `clean verify` chạy 44 test trên PostgreSQL 17.12 bằng Testcontainers, gồm hồi quy 001 và hai ca phục hồi của 002. Cả 44 đạt.
+
+| Điểm gián đoạn | Trước khi gửi lại | Sau khi gửi lại cùng thông báo |
+|---|---|---|
+| PostgreSQL từ chối commit khi cấp vé | 0 chứng từ, 0 vé, 0 hồ sơ đối soát. Lần thử còn PENDING, đơn còn chờ và ghế còn giữ cho khách. | 1 chứng từ, 1 vé, đơn CONFIRMED, ghế SOLD cho đúng đơn, 0 hồ sơ đối soát. |
+| Cổng mất phản hồi sau khi backend commit | Đơn đã xác nhận, ghế đã bán, có 1 chứng từ và 1 vé. | Số chứng từ và vé đều vẫn bằng 1, chủ ghế giữ nguyên. |
+
+### Chạy lại T018
+
+Cấp các biến JDBC, Flyway, project ref và token A/B cho cùng tiến trình PowerShell theo hướng dẫn 001. A và B là hai khách thử khác nhau. Trong thư mục `backend`, chạy:
+
+```powershell
+.\mvnw.cmd '-Dtest=SupabaseBookingPaymentIT' test
+```
+
+Ba phép thử gọi backend qua HTTP thật và kiểm tra dữ liệu đã commit bằng SQL. Ở ca đối soát, kết nối Flyway tạo vai trò chỉ đọc trong một giao dịch, tra mã khoản thu rồi rollback vai trò và các quyền thử. Tài khoản Flyway cần quyền tạo vai trò và cấp quyền trên view trong project dev. Mỗi ca dùng suất, ghế và mã giao dịch riêng. Cuối mỗi ca, test xóa dữ liệu của ca đó và kiểm tra số bản ghi còn lại.
