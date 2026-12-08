@@ -1,4 +1,5 @@
 
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Page, type Response } from '@playwright/test'
 import type { Summary } from '../src/payments/checkoutApi'
@@ -15,8 +16,12 @@ type Manifest = { runId: string; projectRef: string; guests: Record<'lan' | 'min
 type Hold = { bookingId: string; expiresAt: string }
 type Order = { bookingId: string; eventName: string; sessionId: string; ticketCount: number }
 
+type Purchase = { bookingId: string; eventName: string; url: string; ticketId: string; attemptId: string }
+
+const bookingsPath = '/api/v1/bookings'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const label = (page: Page, text: string) => page.getByText(text, { exact: true })
+const historyLink = (page: Page) => page.getByRole('link', { name: 'Đơn/vé của tôi', exact: true })
 const seat = (page: Page, number: string) => page.getByRole('radio', { name: new RegExp(number) })
 const slot = (page: Page, time: string) => page.getByRole('radio', { name: new RegExp(time) })
 const price = /150\.000,50\s+VND/
@@ -60,23 +65,25 @@ function api(page: Page, path: string | RegExp, method = 'GET') {
   })
 }
 
-async function signIn(browser: Browser, contexts: BrowserContext[], manifest: Manifest, guest: Guest) {
+async function openDemo(browser: Browser, contexts: BrowserContext[], manifest: Manifest) {
   const origin = new URL(setting('BOOKING_WEB_BASE_URL')).origin
+  const authOrigin = 'https://' + manifest.projectRef + '.supabase.co'
   const context = await browser.newContext({ baseURL: origin, timezoneId: 'Asia/Ho_Chi_Minh' })
   contexts.push(context)
-  const page = await context.newPage()
-  await page.goto('/', { timeout: 120_000 })
-  expect(new URL(page.url()).origin === origin).toBe(true)
-  await expect(button(page, 'Đăng nhập')).toBeEnabled()
-  const authOrigin = 'https://' + manifest.projectRef + '.supabase.co'
   // Never submit the demo passwords to a different Supabase project.
   await context.route(url => url.pathname === '/auth/v1/token', route => {
     return new URL(route.request().url()).origin === authOrigin ? route.continue() : route.abort()
   })
+  const page = await context.newPage()
+  await page.goto('/', { timeout: 120_000 })
+  await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible()
+  return page
+}
 
+async function submitSignIn(page: Page, guest: Guest, password = setting('BOOKING_WEB_' + guest + '_PASSWORD')) {
+  expect(new URL(page.url()).origin).toBe(new URL(setting('BOOKING_WEB_BASE_URL')).origin)
   const email = setting('BOOKING_WEB_' + guest + '_EMAIL')
-  const password = setting('BOOKING_WEB_' + guest + '_PASSWORD')
-  const catalog = api(page, '/api/v1/events')
+  await expect(button(page, 'Đăng nhập')).toBeEnabled()
   // Passing credentials into the page keeps their values out of Playwright locator logs.
   await page.evaluate(({ email, password }) => {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
@@ -89,16 +96,26 @@ async function signIn(browser: Browser, contexts: BrowserContext[], manifest: Ma
     passwordField.dispatchEvent(new Event('input', { bubbles: true }))
   }, { email, password })
   await button(page, 'Đăng nhập').click()
-  const response = await catalog
+}
+
+async function signInPage(page: Page, manifest: Manifest, guest: Guest, firstPath = '/api/v1/events') {
+  const firstRequest = api(page, firstPath)
+  await submitSignIn(page, guest)
+  const response = await firstRequest
   expect(response.status()).toBe(200)
   const bearer = (await response.request().headerValue('authorization')) ?? ''
   const segment = bearer.split('.')[1]
-  if (!segment) throw Error('Catalog request did not use an Auth JWT')
+  if (!segment) throw Error('Demo request did not use an Auth JWT')
   const claims: { sub: string; iss: string } = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'))
   const role = guest === 'LAN' ? 'lan' : 'minh'
   expect(claims.sub === manifest.guests[role]).toBe(true)
-  expect(claims.iss === authOrigin + '/auth/v1').toBe(true)
+  expect(claims.iss === 'https://' + manifest.projectRef + '.supabase.co/auth/v1').toBe(true)
   await expect(button(page, 'Đăng xuất')).toBeVisible()
+}
+
+async function signIn(browser: Browser, contexts: BrowserContext[], manifest: Manifest, guest: Guest) {
+  const page = await openDemo(browser, contexts, manifest)
+  await signInPage(page, manifest, guest)
   return page
 }
 
@@ -135,14 +152,151 @@ async function holdA01(page: Page, event: Fixture, sessionId: string) {
 }
 
 async function history(page: Page): Promise<Order[]> {
-  const requested = api(page, '/api/v1/bookings')
-  await page.getByRole('link', { name: 'Đơn/vé của tôi', exact: true }).click()
+  const requested = api(page, bookingsPath)
+  await historyLink(page).click()
   const response = await requested
   expect(response.status()).toBe(200)
   return response.json()
 }
 
-test('AC-01–AC-03 · Lan mua A01, tìm lại đúng vé và Minh không thấy đơn của Lan', async ({ browser }, testInfo) => {
+async function expectNoPurchase(page: Page, purchase: Purchase) {
+  await expect(page.getByText(purchase.eventName)).toHaveCount(0)
+  await expect(label(page, purchase.ticketId)).toHaveCount(0)
+  await expect(label(page, purchase.attemptId)).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Thanh toán và vé' })).toHaveCount(0)
+}
+
+async function checkAccountAccess(anonymous: Page, formerLan: Page, manifest: Manifest, purchase: Purchase) {
+  await test.step('Khách chưa đăng nhập chỉ thấy trang đăng nhập trên URL gốc và link cũ', async () => {
+    const privateRequests: string[] = []
+    anonymous.on('request', request => {
+      const url = new URL(request.url())
+      if (url.origin === new URL(purchase.url).origin && url.pathname.startsWith('/api/v1/bookings')) {
+        privateRequests.push(url.pathname)
+      }
+    })
+    for (const url of ['/', purchase.url]) {
+      await anonymous.goto(url)
+      await expect(anonymous.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible()
+      await expect(historyLink(anonymous)).toHaveCount(0)
+      await expectNoPurchase(anonymous, purchase)
+    }
+    expect(privateRequests).toEqual([])
+  })
+
+  await test.step('Minh mở link cũ và dùng Back trong phiên trình duyệt từng đăng nhập Lan', async () => {
+    await button(formerLan, 'Đăng xuất').click()
+    await expect(formerLan).toHaveURL(new URL('/#/', purchase.url).href)
+    await signInPage(formerLan, manifest, 'MINH')
+    const orderPath = bookingsPath + '/' + purchase.bookingId
+
+    // Open the shared link in another tab so Back can still reach Lan's original history entry.
+    const newTab = await formerLan.context().newPage()
+    try {
+      const direct = api(newTab, orderPath)
+      await newTab.goto(purchase.url)
+      expect((await direct).status()).toBe(404)
+      await expect(label(newTab, 'Không tìm thấy đơn giữ ghế.')).toBeVisible()
+      await expectNoPurchase(newTab, purchase)
+    } finally {
+      await newTab.close()
+    }
+
+    const back = api(formerLan, orderPath)
+    await formerLan.goBack()
+    await expect(formerLan).toHaveURL(purchase.url)
+    expect((await back).status()).toBe(404)
+    await expect(label(formerLan, 'Không tìm thấy đơn giữ ghế.')).toBeVisible()
+    await expectNoPurchase(formerLan, purchase)
+    const orders = await history(formerLan)
+    expect(orders.filter(entry => entry.eventName === purchase.eventName || entry.bookingId === purchase.bookingId))
+      .toEqual([])
+    await expectNoPurchase(formerLan, purchase)
+  })
+}
+
+async function expectRestoredPurchase(page: Page, purchase: Purchase, response: Response) {
+  expect(response.status()).toBe(200)
+  const summary: Summary = await response.json()
+  expect(summary).toMatchObject({
+    bookingId: purchase.bookingId, bookingStatus: 'CONFIRMED',
+    attempts: [{ attemptId: purchase.attemptId, status: 'SUCCESS' }],
+    tickets: [{ ticketId: purchase.ticketId, seatNumber: 'A01' }], reviews: [],
+  })
+  await expect(label(page, 'Đã xác nhận')).toBeVisible()
+  await expect(label(page, '1 vé')).toBeVisible()
+  await expect(label(page, purchase.ticketId)).toBeVisible()
+  return summary
+}
+
+async function checkSessionRecovery(page: Page, manifest: Manifest, purchase: Purchase) {
+  const orderPath = bookingsPath + '/' + purchase.bookingId
+  const summaryPath = orderPath + '/payment-summary'
+  const orderLink = page.getByRole('link').filter({ hasText: purchase.eventName })
+  await test.step('Supabase từ chối mật khẩu sai và Lan tìm lại đúng đơn khi đăng nhập lại', async () => {
+    const tokenUrl = 'https://' + manifest.projectRef + '.supabase.co/auth/v1/token?grant_type=password'
+    const rejected = page.waitForResponse(response => response.url() === tokenUrl && response.request().method() === 'POST')
+    await submitSignIn(page, 'LAN', randomUUID())
+    const response = await rejected
+    expect(response.status()).toBe(400)
+    expect((await response.json()).code).toBe('invalid_credentials')
+    await expect(page.getByRole('alert')).toHaveText('Email hoặc mật khẩu chưa đúng.')
+    await expect(historyLink(page)).toHaveCount(0)
+    await expectNoPurchase(page, purchase)
+
+    await signInPage(page, manifest, 'LAN')
+    await history(page)
+    const restored = api(page, summaryPath)
+    await orderLink.click()
+    await expectRestoredPurchase(page, purchase, await restored)
+  })
+
+  await test.step('Render trả 401 và Lan đăng nhập lại ngay tại link đơn', async () => {
+    await history(page)
+    await page.route(new URL(orderPath, purchase.url).href, async route => {
+      // Let Render reject the credential on this request without changing Supabase Auth settings.
+      const response = await route.fetch({
+        headers: { ...route.request().headers(), authorization: 'Bearer invalid-render-acceptance-session' },
+        maxRedirects: 0,
+      })
+      await route.fulfill({ response })
+    }, { times: 1 })
+    const denied = api(page, orderPath)
+    await orderLink.click()
+    expect((await denied).status()).toBe(401)
+    await expect(label(page, 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')).toBeVisible()
+    await expectNoPurchase(page, purchase)
+
+    const restored = api(page, summaryPath)
+    await signInPage(page, manifest, 'LAN', orderPath)
+    await expect(page).toHaveURL(purchase.url)
+    await expectRestoredPurchase(page, purchase, await restored)
+  })
+
+  return test.step('Mất mạng khi đọc đơn, nối lại và tải lại vẫn thấy đúng đơn và vé', async () => {
+    await history(page)
+    const context = page.context()
+    await context.setOffline(true)
+    try {
+      const failed = page.waitForEvent('requestfailed', request => request.url() === new URL(orderPath, purchase.url).href)
+      await orderLink.click()
+      expect((await failed).failure()).not.toBeNull()
+      await expect(page.getByRole('alert')).toHaveText('Không cập nhật được thông tin giữ ghế.')
+      await expectNoPurchase(page, purchase)
+    } finally {
+      await context.setOffline(false)
+    }
+
+    const restored = api(page, summaryPath)
+    await button(page, 'Thử lại').click()
+    await expectRestoredPurchase(page, purchase, await restored)
+    const reloaded = api(page, summaryPath)
+    await page.reload()
+    return expectRestoredPurchase(page, purchase, await reloaded)
+  })
+}
+
+test('AC-01–AC-03, AC-08, AC-10 · Mua A01, kiểm quyền xem và khôi phục đơn', async ({ browser }, testInfo) => {
   const manifest = loadManifest()
   const event = fixture(manifest, 'PURCHASE')
   const sessionId = session(event, '19:00')
@@ -199,10 +353,26 @@ test('AC-01–AC-03 · Lan mua A01, tìm lại đúng vé và Minh không thấy
     })
     await expect(label(fresh, ticketId)).toBeVisible()
 
-    const minhOrders = await history(minh)
-    expect(minhOrders.filter(entry => entry.eventName === event.name || entry.bookingId === order.bookingId)).toEqual([])
-    await expect(minh.getByRole('link').filter({ hasText: event.name })).toHaveCount(0)
-    await expect(label(minh, ticketId)).toHaveCount(0)
+    const purchase = {
+      bookingId: order.bookingId, eventName: event.name, url: fresh.url(),
+      ticketId, attemptId: summary.attempts[0].attemptId,
+    }
+    const anonymous = await openDemo(browser, contexts, manifest)
+    await checkAccountAccess(anonymous, fresh, manifest, purchase)
+    await testInfo.attach('render-account-access', {
+      contentType: 'application/json',
+      body: JSON.stringify({ runId: manifest.runId, bookingId: purchase.bookingId }),
+    })
+
+    const recovery = await openDemo(browser, contexts, manifest)
+    const restored = await checkSessionRecovery(recovery, manifest, purchase)
+    await testInfo.attach('render-recovery', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        runId: manifest.runId, bookingId: restored.bookingId,
+        ticketId: restored.tickets[0].ticketId, attemptId: restored.attempts[0].attemptId,
+      }),
+    })
     await testInfo.attach('render-purchase', {
       contentType: 'application/json',
       body: JSON.stringify({ runId: manifest.runId, bookingId: order.bookingId, ticketId }),
