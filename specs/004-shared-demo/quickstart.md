@@ -83,6 +83,16 @@ Manifest lượt đầu lưu trong thư mục vận hành cục bộ. Mật kh�
 - Trang đăng nhập, asset và `/healthz` trả HTTP 200 qua HTTPS. API danh mục trả 401 khi chưa có JWT. Cả Lan và Minh đăng nhập trong hai phiên Edge độc lập. JWT của mỗi khách khớp UUID đã ghi trong manifest và mỗi khách thấy đủ 3 sự kiện demo.
 - Render dùng tài khoản PostgreSQL runtime qua Session pooler và TLS `verify-full`. Dữ liệu của lượt T009 sẵn sàng để thử từ cùng URL. [Mở bản demo](https://event-ticket-booking-demo.onrender.com)
 
+### Kiểm quyền giữ ghế trên Render
+
+Luồng giữ ghế khóa dòng của suất bằng `SELECT ... FOR SHARE`. PostgreSQL yêu cầu tài khoản runtime có quyền `UPDATE` trên ít nhất một cột của bảng được khóa. Cùng với các quyền đọc, ghi nghiệp vụ ở T009, cấp quyền đúng một cột trên project demo bằng tài khoản vận hành.
+
+```sql
+GRANT UPDATE (sale_status) ON TABLE booking_app.event_sessions TO booking_demo_runtime_004;
+```
+
+Sau khi cấu hình quyền, thử giữ ghế và thanh toán mô phỏng bằng tài khoản demo trên một manifest riêng. Lượt kiểm sau khi khắc phục nhận HTTP 201 khi giữ ghế, HTTP 204 khi mô phỏng thanh toán, đơn CONFIRMED và đúng 1 vé, 1 chứng từ. Kiểm lại vé sau khi tải lại trang và dọn lượt thử theo manifest. [Quyền PostgreSQL cho khóa dòng](https://www.postgresql.org/docs/17/ddl-priv.html#DDL-PRIV-UPDATE)
+
 ### Trình tự triển khai T009–T010
 
 1. Xác nhận project demo Free đang hoạt động và workspace Render cho dùng Free. Chọn đúng project demo khi lấy cấu hình kết nối.
