@@ -13,7 +13,7 @@ const submit = (page: Page) => page.getByRole('button', { name: 'Giữ ghế', e
 async function selectA01(page: Page, customer: 'LAN' | 'MINH') {
   await page.goto(required('BOOKING_WEB_BASE_URL'))
   await page.getByLabel('Email').fill(required(`BOOKING_WEB_${customer}_EMAIL`))
-  await page.getByLabel('Mật khẩu').fill(required(`BOOKING_WEB_${customer}_PASSWORD`))
+  await page.getByLabel('Mật khẩu', {exact: true}).fill(required(`BOOKING_WEB_${customer}_PASSWORD`))
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
   await page.getByRole('button', { name: required('BOOKING_WEB_EVENT'), exact: true }).click()
   await slot(page, '19:00').check()

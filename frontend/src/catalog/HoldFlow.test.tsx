@@ -5,6 +5,7 @@ import { BookingArea } from '../bookings/BookingArea'
 const serverNow = '2027-01-20T11:05:00Z'
 const startsAt = '2027-01-20T12:00:00Z'
 const booking = { bookingId: 'order', sessionId: 'early', seatId: 's2', seatNumber: 'A02',
+  eventId: 'show', eventVisibility: 'PUBLIC',
   eventName: 'Hòa nhạc', startsAt, bookedPrice: '12345678901234567.25', currency: 'VND',
   status: 'PENDING_PAYMENT', expiresAt: '2027-01-20T11:08:00Z', serverNow }
 const paymentSummary = (bookingStatus = 'PENDING_PAYMENT') => Response.json({
@@ -71,6 +72,11 @@ it('reloads a conflicting seat and keeps the original server deadline across a r
   const owner = render(<BookingArea access={access} onSignIn={vi.fn()} />)
   expect((await screen.findByRole('timer')).textContent).toMatch(/00:01/)
   await waitFor(() => expect(screen.getByText(/Đã hết hạn/)).toBeDefined(), {timeout: 3000})
+  expect(screen.queryByRole('button', {name: 'Thanh toán mô phỏng'})).toBeNull()
+  const back = screen.getByRole('link', {name: 'Quay lại chọn ghế'})
+  expect(back.getAttribute('href')).toBe('#/events/show/sessions/early')
+  fireEvent.click(back)
+  expect((await screen.findByRole<HTMLInputElement>('radio', {name:/19:00/})).checked).toBe(true)
   expect(reads).toBe(3)
   owner.unmount()
   window.history.replaceState(null, '', '/#/')
@@ -97,6 +103,59 @@ it('requires refreshed inventory before another hold after a lost response', asy
   await screen.findByRole('alert')
   expect((await screen.findByRole<HTMLInputElement>('radio', {name:/A01/})).disabled).toBe(true)
   expect(screen.queryByRole('timer')).toBeNull()
+})
+
+it('blocks an unresolved hold after visiting history or switching sessions', async () => {
+  const post = vi.fn()
+  await choose(async url => {
+    if (url.endsWith('/holds')) { post(); throw Error('response lost') }
+    if (url === '/api/v1/bookings') return Response.json([])
+    if (url.endsWith('/late/seats')) return Response.json({...seats(), sessionId:'late'})
+    return Response.json(seats())
+  })
+  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
+  expect(await screen.findByRole('link', {name:'Kiểm tra đơn'})).toBeDefined()
+  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  const hold = screen.getByRole<HTMLButtonElement>('button', {name:'Giữ ghế'})
+  expect(hold.disabled).toBe(true)
+
+  fireEvent.click(screen.getByRole('link', {name:'Kiểm tra đơn'}))
+  await screen.findByText('Bạn chưa có đơn đặt vé.')
+  fireEvent.click(screen.getByRole('link', {name:'Quay lại chọn sự kiện'}))
+  fireEvent.click(await screen.findByRole('link', {name:/Hòa nhạc/}))
+  fireEvent.click(await screen.findByRole('radio', {name:/21:00/}))
+  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  expect(screen.getByRole<HTMLButtonElement>('button', {name:'Giữ ghế'}).disabled).toBe(false)
+
+  fireEvent.click(screen.getByRole('radio', {name:/19:00/}))
+  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  expect(screen.getByRole('link', {name:'Kiểm tra đơn'})).toBeDefined()
+  const sameHold = screen.getByRole<HTMLButtonElement>('button', {name:'Giữ ghế'})
+  expect(sameHold.disabled).toBe(true)
+  fireEvent.click(sameHold)
+  expect(post).toHaveBeenCalledOnce()
+})
+
+it('shows the refreshed price and requires another click when the server rejects the old price', async () => {
+  const requests: unknown[] = []
+  await choose(async (url, init) => {
+    if (url.endsWith('/holds')) {
+      requests.push(JSON.parse(String(init.body)))
+      return Response.json({code: 'PRICE_CHANGED'}, {status: 409})
+    }
+    const data = seats()
+    if (requests.length) data.seats[0].price = '210000.75'
+    return Response.json(data)
+  })
+  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
+  const fresh = await screen.findByRole<HTMLInputElement>('radio', {name:/A01.*210\.000,75/})
+  expect(fresh.checked).toBe(true)
+  expect(screen.getByRole('alert').textContent).toMatch(/Giá ghế A01 đã thay đổi/)
+  expect(requests).toEqual([{seatId: 's1', expectedPrice: '150000.50'}])
+  fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
+  await waitFor(() => expect(requests[1]).toEqual({seatId: 's1', expectedPrice: '210000.75'}))
 })
 
 it('rereads a visible booking on focus and reports an expired session', async () => {

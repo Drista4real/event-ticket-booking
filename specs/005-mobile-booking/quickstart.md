@@ -49,3 +49,15 @@ Ngày 09/12/2026, kiểm trên Windows với Java 25, PostgreSQL 18 Testcontaine
 Sau khi V5 có trên project demo đã xác nhận, dùng `Invoke-DemoData.ps1 -Mode SeedPublic -ProjectRef $env:BOOKING_DEMO_PROJECT_REF` với cấu hình Session pooler trong [quickstart 004](../004-shared-demo/quickstart.md). Ngày giờ của mẫu công khai được đặt ở lần seed đầu. Chế độ `Seed` theo manifest trả `path` riêng cho mỗi ca, ví dụ `/#/demo/events/<eventId>`.
 
 Mốc 1 kiểm ở máy cục bộ. Hai bộ Playwright cho Supabase dev và Render demo đã được cập nhật cách mở sự kiện và kiểm ở chế độ liệt kê. Chạy thực tế trên hai dịch vụ thuộc mốc nghiệm thu.
+
+## Kết quả mốc 2 · T009–T015
+
+Ngày 09/12/2026, kiểm trên Windows với Java 25, PostgreSQL 18 Testcontainers và Chrome.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Maven verify | 74 bài đạt. API từ chối yêu cầu chưa đăng nhập và giá sai định dạng. Giá đổi trong lúc yêu cầu chờ khóa trả `409 PRICE_CHANGED` và tạo 0 đơn. Hai khách tranh A01 nhận một `201` và một `409 SEAT_HELD`, PostgreSQL ghi đúng 1 đơn. Client cũ vẫn giữ được ghế khi thiếu trường giá. |
+| Vitest và Vite build | 26 bài đạt, build thành công với cấu hình đăng nhập thử. Bao phủ form, hủy và hết phiên, đọc lại giá và ghế, tra đúng đơn khi mất phản hồi và chặn gửi lại sau khi đổi suất hoặc xem lịch sử. Đơn hết hạn bỏ nút thanh toán và có lối quay lại đúng suất. |
+| Playwright cục bộ | 6 bài đạt. Hai phiên khách đi qua hai lối đăng nhập, thấy giá mới, cùng xác nhận A01 và chỉ một phiên thấy đồng hồ giữ. Khách còn lại được chọn A02 trong cùng suất. Form đăng nhập ở 360 px không tràn ngang. |
+
+Playwright dùng dữ liệu và phản hồi mô phỏng. Kiểm thử API chạy trên PostgreSQL cục bộ. Nghiệm thu Supabase và Render thuộc mốc triển khai.

@@ -31,7 +31,7 @@ async function signIn(page: Page, guest: Guest) {
   await expect(entry.or(page.getByLabel('Email'))).toBeVisible()
   if (await entry.isVisible()) await entry.click()
   await page.getByLabel('Email').fill(required('BOOKING_WEB_' + guest + '_EMAIL'))
-  await page.getByLabel('Mật khẩu').fill(required('BOOKING_WEB_' + guest + '_PASSWORD'))
+  await page.getByLabel('Mật khẩu', {exact: true}).fill(required('BOOKING_WEB_' + guest + '_PASSWORD'))
   await button(page, 'Đăng nhập').click()
   await expect(button(page, 'Đăng xuất')).toBeVisible()
   await expect(page).not.toHaveURL(/#\/sign-in$/)

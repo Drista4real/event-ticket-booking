@@ -2,10 +2,16 @@ package vn.eventbooking;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
+import javax.sql.DataSource;
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -46,6 +52,7 @@ class SeatHoldApiTest extends SeatHoldIntegrationTest {
     private static HttpServer keys;
 
     @Autowired MockMvc mvc;
+    @Autowired DataSource source;
 
     @DynamicPropertySource
     static void signingKeys(DynamicPropertyRegistry properties) throws Exception {
@@ -89,6 +96,106 @@ class SeatHoldApiTest extends SeatHoldIntegrationTest {
 
     private ResultActions booking(UUID id, UUID customer) throws Exception {
         return mvc.perform(get("/api/v1/bookings/{id}", id).header("Authorization", token(customer)));
+    }
+
+    private static String pricedHold(String jsonPrice) {
+        return """
+                {"seatId":"%s","expectedPrice":%s}
+                """.formatted(SEAT, jsonPrice);
+    }
+
+    @Test
+    void rejectsMalformedPriceAndRequiresAuthenticationForAPricedHold() throws Exception {
+        mvc.perform(post("/api/v1/sessions/{session}/holds", SESSION).contentType("application/json")
+                .content(pricedHold("\"150000.50\""))).andExpect(status().isUnauthorized());
+        String alice = token(ALICE);
+        for (String value : new String[]{"null", "150000.50", "{}", "[]", "\"\"", "\"150000.500\"",
+                "\"-0.01\"", "\"1e5\"", "\"100000000000000000\"", "\" 150000.50 \""}) {
+            hold(SESSION, pricedHold(value), alice).andExpect(status().isBadRequest());
+        }
+        assertThat(owner()).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM booking_app.bookings", Integer.class)).isZero();
+    }
+
+    @Test
+    void acceptsEquivalentDecimalAndConflictsWhenAnotherCustomerHoldsTheSeat() throws Exception {
+        UUID event = UUID.randomUUID();
+        jdbc.update("INSERT INTO booking_app.events(id,name,visibility) VALUES (?, 'Workshop', 'PUBLIC')", event);
+        jdbc.update("UPDATE booking_app.event_sessions SET event_id=? WHERE id=?", event, SESSION);
+
+        String receipt = hold(SESSION, pricedHold("\"150000.5\""), token(ALICE)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID id = UUID.fromString(JsonPath.read(receipt, "$.bookingId"));
+        hold(SESSION, pricedHold("\"150000.50\""), token(BOB)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SEAT_HELD"));
+        when(clock.instant()).thenReturn(DEADLINE);
+        booking(id, ALICE).andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookedPrice").value("150000.50"))
+                .andExpect(jsonPath("$.status").value("EXPIRED"))
+                .andExpect(jsonPath("$.eventId").value(event.toString()))
+                .andExpect(jsonPath("$.eventVisibility").value("PUBLIC"))
+                .andExpect(jsonPath("$.sessionId").value(SESSION.toString()));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM booking_app.bookings", Integer.class)).isOne();
+    }
+
+    @Test
+    void checksThePriceAfterAcquiringTheSeatLock() throws Exception {
+        String alice = token(ALICE);
+        try (var worker = Executors.newSingleThreadExecutor()) {
+            Future<ResultActions> response;
+            try (Connection connection = source.getConnection(); var update = connection.prepareStatement("""
+                    UPDATE booking_app.session_seats SET price=160000.00
+                    WHERE session_id=? AND seat_id=? RETURNING pg_backend_pid()
+                    """)) {
+                connection.setAutoCommit(false);
+                update.setObject(1, SESSION);
+                update.setObject(2, SEAT);
+                try (var rows = update.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    int blocker = rows.getInt(1);
+                    response = worker.submit(() -> hold(SESSION, pricedHold("\"150000.50\""), alice));
+                    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                    while (!jdbc.queryForObject("""
+                            SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE ? = ANY(pg_blocking_pids(pid)))
+                            """, Boolean.class, blocker)) {
+                        if (response.isDone() || System.nanoTime() >= deadline) {
+                            throw new AssertionError("The hold did not wait for the seat lock");
+                        }
+                        Thread.sleep(10);
+                    }
+                }
+                connection.commit();
+            }
+            response.get(10, TimeUnit.SECONDS).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("PRICE_CHANGED"))
+                    .andExpect(jsonPath("$.bookingId").doesNotExist());
+        }
+        assertThat(owner()).isNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM booking_app.bookings", Integer.class)).isZero();
+        hold(SESSION, pricedHold("\"160000.00\""), alice).andExpect(status().isCreated());
+    }
+
+    @Test
+    void twoPricedRequestsCreateOnlyOneOrder() throws Exception {
+        var gate = new CyclicBarrier(2);
+        String alice = token(ALICE);
+        String bob = token(BOB);
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var first = workers.submit(() -> {
+                gate.await(10, TimeUnit.SECONDS);
+                return hold(SESSION, pricedHold("\"150000.50\""), alice);
+            });
+            var second = workers.submit(() -> {
+                gate.await(10, TimeUnit.SECONDS);
+                return hold(SESSION, pricedHold("\"150000.50\""), bob);
+            });
+            var a = first.get(15, TimeUnit.SECONDS);
+            var b = second.get(15, TimeUnit.SECONDS);
+            boolean aliceWon = a.andReturn().getResponse().getStatus() == 201;
+            (aliceWon ? a : b).andExpect(status().isCreated());
+            (aliceWon ? b : a).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SEAT_HELD"));
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM booking_app.bookings", Integer.class)).isOne();
     }
 
     @Test

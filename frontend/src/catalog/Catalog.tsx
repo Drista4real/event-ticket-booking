@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { CatalogList, CatalogResource, type Access } from '../api/CatalogList'
 import { money } from '../bookings/format'
-import { eventHref, eventsHref } from '../bookings/bookingLinks'
+import { eventHref, eventsHref, type HoldConfirmation, type SetHoldUnresolved, type SignInToHold,
+  type UnresolvedHold } from '../bookings/bookingLinks'
 import { Seats } from './Seats'
 
 interface EventCard {
@@ -52,19 +53,31 @@ interface EventFlow {
   demo: boolean
   access?: Access
   onHeld: (id: string) => void
-  onSignIn: () => void
+  onSignIn: SignInToHold
+  resume?: HoldConfirmation
+  onResumeHandled?: () => void
+  sessionId?: string
+  unresolvedHolds: UnresolvedHold[]
+  setHoldUnresolved: SetHoldUnresolved
 }
 
-function Show({ event, demo, access, onHeld, onSignIn }: EventFlow & { event: EventDetail }) {
-  const [selected, select] = useState<Session | null>(null)
+function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, sessionId,
+  unresolvedHolds, setHoldUnresolved }: EventFlow & { event: EventDetail }) {
+  const requestedSession = resume?.sessionId ?? sessionId
+  const [selected, select] = useState(() => event.sessions.find(session => session.sessionId === requestedSession))
+  const [closedSelection, setClosedSelection] = useState(Boolean(requestedSession && !selected))
   const [busy, setBusy] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [event.eventId])
+  useEffect(() => {
+    if (closedSelection && resume) onResumeHandled?.()
+  }, [closedSelection, resume, onResumeHandled])
   const prefix = demo ? '/demo/catalog' : '/catalog'
 
   return <section className="event-detail">
     <h1 ref={heading} tabIndex={-1}>{event.name}</h1>
     <EventCover key={event.imageUrl} url={event.imageUrl} />
+    {closedSelection && <p role="alert">Suất đã chọn không còn mở bán.</p>}
     {event.sessions.length === 0 ? <p role="status">Sự kiện này chưa có suất mở bán.</p> :
       <fieldset>
         <legend>Chọn giờ tham dự <span className="field-hint">Giờ Việt Nam</span></legend>
@@ -72,15 +85,21 @@ function Show({ event, demo, access, onHeld, onSignIn }: EventFlow & { event: Ev
           const startsAt = new Date(session.startsAt)
           return <label key={session.sessionId} className="slot">
             <input type="radio" name="session" checked={selected?.sessionId === session.sessionId}
-              disabled={busy} onChange={() => select(session)} />
+              disabled={busy} onChange={() => {
+                onResumeHandled?.()
+                setClosedSelection(false)
+                select(session)
+              }} />
             <time dateTime={session.startsAt}><strong>{time.format(startsAt)}</strong> {date.format(startsAt)}</time>
           </label>
         })}</div>
       </fieldset>}
-    {selected && <Seats key={selected.sessionId} access={access} demo={demo}
+    {selected && <Seats key={selected.sessionId} access={access} demo={demo} eventName={event.name}
       inventoryPath={prefix + '/sessions/' + encodeURIComponent(selected.sessionId) + '/seats'}
       sessionId={selected.sessionId} startsAt={selected.startsAt} busy={busy} setBusy={setBusy}
-      onHeld={onHeld} onSignIn={onSignIn} />}
+      onHeld={onHeld} onSignIn={onSignIn} resume={resume?.sessionId === selected.sessionId ? resume : undefined}
+      onResumeHandled={onResumeHandled} setHoldUnresolved={setHoldUnresolved}
+      unresolvedHolds={unresolvedHolds.filter(hold => hold.sessionId === selected.sessionId)} />}
   </section>
 }
 

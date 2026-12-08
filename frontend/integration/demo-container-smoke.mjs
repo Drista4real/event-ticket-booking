@@ -236,7 +236,7 @@ async function runSmoke() {
       const page = await context.newPage()
       await page.goto(origin)
       await page.getByLabel('Email').fill(email)
-      await page.getByLabel('Mật khẩu').fill(guestPassword)
+      await page.getByLabel('Mật khẩu', {exact: true}).fill(guestPassword)
       await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
       await page.getByRole('button', { name: event, exact: true }).click()
       await page.getByRole('radio', { name: /19:00/ }).check()

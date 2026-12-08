@@ -81,7 +81,7 @@ async function signIn(page: Page, customer: typeof lan) {
     await page.getByRole('link', {name: 'Đăng nhập', exact: true}).click()
   }
   await page.getByLabel('Email').fill(customer.email)
-  await page.getByLabel('Mật khẩu').fill('test-password')
+  await page.getByLabel('Mật khẩu', {exact: true}).fill('test-password')
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible()
 }
