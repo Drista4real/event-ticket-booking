@@ -1,6 +1,7 @@
 package vn.eventbooking;
 
 import java.util.UUID;
+import java.sql.Timestamp;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,30 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 class DemoProfileTest extends PaymentHttpTest {
     @Autowired ApplicationContext context;
+
+    @Test
+    void demoCatalogRequiresAuthenticationAndChecksFixtureScope() throws Exception {
+        UUID fixture = UUID.randomUUID();
+        UUID session = UUID.randomUUID();
+        UUID published = UUID.randomUUID();
+        jdbc.update("INSERT INTO booking_app.events (id,name,visibility) VALUES (?, ?, 'DEMO_ONLY'), (?, ?, 'PUBLIC')",
+                fixture, "Demo fixture", published, "Concert");
+        jdbc.update("INSERT INTO booking_app.event_sessions(id,event_id,starts_at,sale_status) VALUES (?,?,?,'OPEN')",
+                session, fixture, Timestamp.from(START.plusSeconds(3600)));
+        String detail = "/api/v1/demo/catalog/events/{eventId}";
+        String seats = "/api/v1/demo/catalog/sessions/{sessionId}/seats";
+        mvc.perform(get(detail, fixture)).andExpect(status().isUnauthorized());
+        mvc.perform(get(seats, session)).andExpect(status().isUnauthorized());
+        mvc.perform(get(detail, fixture).header("Authorization", "Bearer " + LINH))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sessions[0].sessionId").value(session.toString()));
+        mvc.perform(get(seats, session).header("Authorization", "Bearer " + LINH))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.seats").isEmpty());
+        mvc.perform(get(detail, published).header("Authorization", "Bearer " + LINH))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(seats, SESSION).header("Authorization", "Bearer " + LINH))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/catalog/events/{eventId}", fixture)).andExpect(status().isNotFound());
+    }
 
     @Test
     void browserCanLoadTheEntryAndAssetsWithoutOpeningTheApi() throws Exception {

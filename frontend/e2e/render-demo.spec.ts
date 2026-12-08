@@ -7,6 +7,7 @@ import type { Summary } from '../src/payments/checkoutApi'
 type Guest = 'LAN' | 'MINH'
 type Scenario = 'PURCHASE' | 'CONTENTION' | 'EXPIRY'
 type Fixture = {
+  eventId: string
   scenario: Scenario
   name: string
   sessions: { id: string; time: string }[]
@@ -76,7 +77,7 @@ async function openDemo(browser: Browser, contexts: BrowserContext[], manifest: 
   })
   const page = await context.newPage()
   await page.goto('/', { timeout: 120_000 })
-  await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sự kiện sắp tới', exact: true })).toBeVisible()
   return page
 }
 
@@ -98,9 +99,18 @@ async function submitSignIn(page: Page, guest: Guest, password = setting('BOOKIN
   await button(page, 'Đăng nhập').click()
 }
 
-async function signInPage(page: Page, manifest: Manifest, guest: Guest, firstPath = '/api/v1/events') {
+async function openSignIn(page: Page) {
+  const link = page.getByRole('link', {name: 'Đăng nhập', exact: true})
+  await expect(link.or(page.getByLabel('Email'))).toBeVisible()
+  if (await link.isVisible()) await link.click()
+}
+
+async function signInPage(page: Page, manifest: Manifest, guest: Guest, firstPath = bookingsPath) {
+  await openSignIn(page)
   const firstRequest = api(page, firstPath)
   await submitSignIn(page, guest)
+  await expect(page).not.toHaveURL(/#\/sign-in$/)
+  if (firstPath === bookingsPath) await historyLink(page).click()
   const response = await firstRequest
   expect(response.status()).toBe(200)
   const bearer = (await response.request().headerValue('authorization')) ?? ''
@@ -111,6 +121,10 @@ async function signInPage(page: Page, manifest: Manifest, guest: Guest, firstPat
   expect(claims.sub === manifest.guests[role]).toBe(true)
   expect(claims.iss === 'https://' + manifest.projectRef + '.supabase.co/auth/v1').toBe(true)
   await expect(button(page, 'Đăng xuất')).toBeVisible()
+  if (firstPath === bookingsPath) {
+    await page.getByRole('link', {name: 'Đặt vé', exact: true}).click()
+    await expect(page.getByRole('heading', {name: 'Sự kiện sắp tới', exact: true})).toBeVisible()
+  }
 }
 
 async function signIn(browser: Browser, contexts: BrowserContext[], manifest: Manifest, guest: Guest) {
@@ -120,7 +134,8 @@ async function signIn(browser: Browser, contexts: BrowserContext[], manifest: Ma
 }
 
 async function selectEvent(page: Page, event: Fixture) {
-  await button(page, event.name).click()
+  await page.goto('/#/demo/events/' + encodeURIComponent(event.eventId))
+  await expect(page.getByRole('heading', {name: event.name, exact: true})).toBeVisible()
   await expect(slot(page, '19:00')).toBeVisible()
   await expect(slot(page, '21:00')).toBeVisible()
 }
@@ -167,7 +182,7 @@ async function expectNoPurchase(page: Page, purchase: Purchase) {
 }
 
 async function checkAccountAccess(anonymous: Page, formerLan: Page, manifest: Manifest, purchase: Purchase) {
-  await test.step('Khách chưa đăng nhập chỉ thấy trang đăng nhập trên URL gốc và link cũ', async () => {
+  await test.step('Trang chủ mở công khai và link đơn cũ yêu cầu đăng nhập', async () => {
     const privateRequests: string[] = []
     anonymous.on('request', request => {
       const url = new URL(request.url())
@@ -175,12 +190,14 @@ async function checkAccountAccess(anonymous: Page, formerLan: Page, manifest: Ma
         privateRequests.push(url.pathname)
       }
     })
-    for (const url of ['/', purchase.url]) {
-      await anonymous.goto(url)
-      await expect(anonymous.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible()
-      await expect(historyLink(anonymous)).toHaveCount(0)
-      await expectNoPurchase(anonymous, purchase)
-    }
+    await anonymous.goto('/')
+    await expect(anonymous.getByRole('heading', {name: 'Sự kiện sắp tới'})).toBeVisible()
+    await expect(anonymous.getByText(purchase.eventName, {exact: true})).toHaveCount(0)
+    await expectNoPurchase(anonymous, purchase)
+    await anonymous.goto(purchase.url)
+    await expect(anonymous.getByRole('heading', {name: 'Đăng nhập', exact: true})).toBeVisible()
+    await expect(historyLink(anonymous)).toHaveCount(0)
+    await expectNoPurchase(anonymous, purchase)
     expect(privateRequests).toEqual([])
   })
 
@@ -202,6 +219,11 @@ async function checkAccountAccess(anonymous: Page, formerLan: Page, manifest: Ma
       await newTab.close()
     }
 
+    // Confirm Back from Minh's history after visiting the old link on his current session.
+    const oldLink = api(formerLan, orderPath)
+    await formerLan.goto(purchase.url)
+    expect((await oldLink).status()).toBe(404)
+    await history(formerLan)
     const back = api(formerLan, orderPath)
     await formerLan.goBack()
     await expect(formerLan).toHaveURL(purchase.url)
@@ -234,6 +256,7 @@ async function checkSessionRecovery(page: Page, manifest: Manifest, purchase: Pu
   const summaryPath = orderPath + '/payment-summary'
   const orderLink = page.getByRole('link').filter({ hasText: purchase.eventName })
   await test.step('Supabase từ chối mật khẩu sai và Lan tìm lại đúng đơn khi đăng nhập lại', async () => {
+    await openSignIn(page)
     const tokenUrl = 'https://' + manifest.projectRef + '.supabase.co/auth/v1/token?grant_type=password'
     const rejected = page.waitForResponse(response => response.url() === tokenUrl && response.request().method() === 'POST')
     await submitSignIn(page, 'LAN', randomUUID())
@@ -438,7 +461,6 @@ test('AC-06–AC-07 · Lan hết hạn giữ A01 và Minh giữ lại đúng su�
     await expect(label(lan, '0 vé')).toBeVisible()
     await expect(button(lan, 'Thanh toán mô phỏng')).toHaveCount(0)
 
-    await minh.getByRole('link', { name: 'Sự kiện', exact: true }).click()
     await selectEvent(minh, event)
     await availableA01(minh, '19:00')
     await seat(minh, 'A01').check()

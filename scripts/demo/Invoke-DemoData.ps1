@@ -1,9 +1,9 @@
 #Requires -Version 7.2
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)] [ValidateSet('Seed', 'Verify', 'Cleanup')] [string] $Mode,
+    [Parameter(Mandatory)] [ValidateSet('Seed', 'Verify', 'Cleanup', 'SeedPublic')] [string] $Mode,
     [Parameter(Mandatory)] [string] $ProjectRef,
-    [Parameter(Mandatory)] [string] $ManifestPath,
+    [string] $ManifestPath,
     [switch] $Apply,
     [guid] $LanUserId = [guid]::Empty,
     [guid] $MinhUserId = [guid]::Empty
@@ -39,6 +39,7 @@ function New-DemoManifest {
     $showDate = $tomorrow.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
     $labels = [ordered]@{ PURCHASE = 'Mua vé'; CONTENTION = 'Tranh ghế'; EXPIRY = 'Hết hạn' }
     $events = foreach ($scenario in $labels.Keys) {
+        $eventId = [guid]::NewGuid().ToString()
         $sessions = foreach ($time in @('19:00', '21:00')) {
             @{ id = [guid]::NewGuid().ToString(); time = $time }
         }
@@ -53,7 +54,8 @@ function New-DemoManifest {
         }
         @{
             scenario = $scenario
-            eventId = [guid]::NewGuid().ToString()
+            eventId = $eventId
+            path = "/#/demo/events/$eventId"
             venueId = [guid]::NewGuid().ToString()
             name = "Demo đặt vé · $runId · $($labels[$scenario])"
             sessions = @($sessions)
@@ -90,9 +92,34 @@ function Save-NewManifest([string] $Path) {
     }
 }
 
+function Invoke-DemoSql([string] $File, [string[]] $Variables = @()) {
+    $arguments = @(
+        '--no-psqlrc', '--no-password', '--quiet', '--no-align', '--tuples-only'
+        '--host', $env:PGHOST, '--port', $env:PGPORT, '--dbname', $env:PGDATABASE, '--username', $env:PGUSER
+        '--set', 'ON_ERROR_STOP=1'
+    ) + $Variables + @('--file', (Join-Path $PSScriptRoot $File))
+    $previousEncoding = $env:PGCLIENTENCODING
+    try {
+        $env:PGCLIENTENCODING = 'UTF8'
+        $result = & psql @arguments 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ($result -join [Environment]::NewLine) }
+        $result
+    } finally {
+        $env:PGCLIENTENCODING = $previousEncoding
+    }
+}
+
 Assert-DemoConnection
 if ($Apply -and $Mode -ne 'Cleanup') { throw 'Apply is only valid with Cleanup.' }
 $null = Get-Command psql -ErrorAction Stop
+if ($Mode -eq 'SeedPublic') {
+    if ($ManifestPath -or $LanUserId -ne [guid]::Empty -or $MinhUserId -ne [guid]::Empty) {
+        throw 'SeedPublic uses a shared catalog and does not take a scenario manifest or guest IDs.'
+    }
+    Invoke-DemoSql 'seed-public-catalog.sql'
+    return
+}
+if ([string]::IsNullOrWhiteSpace($ManifestPath)) { throw 'ManifestPath is required for Seed, Verify and Cleanup.' }
 $path = [IO.Path]::GetFullPath($ManifestPath, (Get-Location).ProviderPath)
 if (![IO.File]::Exists($path)) {
     if ($Mode -ne 'Seed') { throw 'Manifest file is required for Verify and Cleanup.' }
@@ -111,19 +138,4 @@ if (($PSBoundParameters.ContainsKey('LanUserId') -and $manifest.guests.lan -cne 
 # Pass only ASCII to psql. SQL quotes the decoded manifest as data, never as a command.
 $json = ConvertTo-Json -InputObject $manifest -Depth 12 -Compress
 $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
-$query = Join-Path $PSScriptRoot ($Mode.ToLowerInvariant() + '.sql')
-$arguments = @(
-    '--no-psqlrc', '--no-password', '--quiet', '--no-align', '--tuples-only'
-    '--host', $env:PGHOST, '--port', $env:PGPORT, '--dbname', $env:PGDATABASE, '--username', $env:PGUSER
-    '--set', 'ON_ERROR_STOP=1', '--set', "demo_manifest=$encoded", '--set', "demo_apply=$([bool]$Apply)"
-    '--file', $query
-)
-$previousEncoding = $env:PGCLIENTENCODING
-try {
-    $env:PGCLIENTENCODING = 'UTF8'
-    $result = & psql @arguments 2>&1
-    if ($LASTEXITCODE -ne 0) { throw ($result -join [Environment]::NewLine) }
-    $result
-} finally {
-    $env:PGCLIENTENCODING = $previousEncoding
-}
+Invoke-DemoSql ($Mode.ToLowerInvariant() + '.sql') @('--set', "demo_manifest=$encoded", '--set', "demo_apply=$([bool]$Apply)")

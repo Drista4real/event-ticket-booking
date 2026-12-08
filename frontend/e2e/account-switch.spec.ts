@@ -40,10 +40,10 @@ async function setup(page: Page) {
 
   await page.route('**/api/v1/**', async (route: Route) => {
     const path = new URL(route.request().url()).pathname
+    if (path === '/api/v1/catalog/events') return route.fulfill({ json: [] })
     const auth = route.request().headers().authorization ?? ''
     const identity = auth === 'Bearer ' + lanToken ? 'lan' : auth === 'Bearer ' + minhToken ? 'minh' : ''
     if (!identity) return route.fulfill({ status: 401 })
-    if (path === '/api/v1/events') return route.fulfill({ json: [] })
     if (path === listPath) {
       if (identity === 'minh') return route.fulfill({ json: [minhs] })
       if (state.rejectLanList) return route.fulfill({ status: 401 })
@@ -77,6 +77,9 @@ async function setup(page: Page) {
 }
 
 async function signIn(page: Page, customer: typeof lan) {
+  if (await page.getByRole('link', {name: 'Đăng nhập', exact: true}).isVisible()) {
+    await page.getByRole('link', {name: 'Đăng nhập', exact: true}).click()
+  }
   await page.getByLabel('Email').fill(customer.email)
   await page.getByLabel('Mật khẩu').fill('test-password')
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()

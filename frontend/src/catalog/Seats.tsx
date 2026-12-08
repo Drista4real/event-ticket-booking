@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { readList, type Access } from '../api/CatalogList'
+import { readList, readResource, type Access } from '../api/CatalogList'
 import { bookingHref, myBookingsHref } from '../bookings/bookingLinks'
 import { myBookingsPath, type BookingListEntry } from '../bookings/bookingList'
 import { money } from '../bookings/format'
@@ -8,10 +8,13 @@ interface Seat { seatId: string, seatNumber: string, price: string, currency: st
 interface Inventory { sessionId: string, saleStatus: string, serverNow: string, seats: Seat[] }
 const labels = { AVAILABLE: 'Còn trống', HELD: 'Đang được giữ', SOLD: 'Đã bán' }
 
-export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy, setBusy}: Access & {
+export function Seats({sessionId, startsAt, inventoryPath, access, demo, onHeld, onSignIn, busy, setBusy}: {
+  inventoryPath: string, access?: Access, demo: boolean, onSignIn: () => void,
   sessionId: string, startsAt: string, onHeld: (id: string) => void, busy: boolean, setBusy: (value: boolean) => void
 }) {
   const path = '/api/v1/sessions/' + encodeURIComponent(sessionId)
+  const inventoryToken = demo ? access?.token : undefined
+  const inventoryUnauthorized = demo ? access?.onUnauthorized : undefined
   const [inventory, setInventory] = useState<Inventory | null>(null)
   const [attempt, retry] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -29,12 +32,9 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
     setBusy(false)
     async function load() {
       try {
-        const response = await fetch(path + '/seats', {headers: {Authorization: 'Bearer ' + token},
-          signal: request.signal, cache: 'no-store'})
-        if (request.signal.aborted) return
-        if (response.status === 401) return onUnauthorized()
-        if (!response.ok) throw Error()
-        const data: Inventory = await response.json()
+        const data = await readResource<Inventory>(inventoryPath,
+          {token: inventoryToken, onUnauthorized: inventoryUnauthorized}, request.signal)
+        if (!data) return
         if (data.sessionId !== sessionId || !Array.isArray(data.seats)) throw Error()
         if (!request.signal.aborted) setInventory(data)
       } catch {
@@ -47,7 +47,7 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
       submission.current?.abort()
       submission.current = null
     }
-  }, [attempt, path, sessionId, token, onUnauthorized, setBusy])
+  }, [attempt, inventoryPath, inventoryToken, inventoryUnauthorized, sessionId, setBusy])
 
   const open = inventory?.saleStatus === 'OPEN' && Date.parse(startsAt) > Date.parse(inventory.serverNow)
   function refresh(message: string) {
@@ -57,6 +57,8 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
   }
   async function hold() {
     if (!open || !selected || submission.current || selected.seatId === recovery?.seatId) return
+    if (!access) { onSignIn(); return }
+    const { token, onUnauthorized } = access
     const request = new AbortController()
     submission.current = request
     setBusy(true)
@@ -128,8 +130,12 @@ export function Seats({sessionId, startsAt, token, onUnauthorized, onHeld, busy,
             <strong>{seat.seatNumber}</strong><span>{money(seat.price, seat.currency)} · {labels[seat.status]}</span>
           </label>)}
         </fieldset>
-        <button className="primary" disabled={!open || !selected || busy || selected.seatId === recovery?.seatId} onClick={() => void hold()}>
-          {busy ? 'Đang giữ ghế…' : 'Giữ ghế'}</button>
+        <div className="seat-actions">
+          {selected && <p><strong>Ghế {selected.seatNumber}</strong><span>{money(selected.price, selected.currency)}</span></p>}
+          <button className="primary" disabled={!open || !selected || busy || selected.seatId === recovery?.seatId} onClick={() => void hold()}>
+            {busy ? 'Đang giữ ghế…' : 'Giữ ghế'}</button>
+          {!access && <small>Đăng nhập để giữ ghế.</small>}
+        </div>
       </>}
   </section>
 }

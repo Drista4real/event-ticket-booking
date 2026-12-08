@@ -6,7 +6,7 @@ BEGIN
     IF EXISTS (
         SELECT 1 FROM booking_app.events actual
         JOIN demo_events expected ON actual.id = expected.id OR actual.name = expected.name
-        WHERE actual.id <> expected.id OR actual.name <> expected.name
+        WHERE actual.id <> expected.id OR actual.name <> expected.name OR actual.visibility <> 'DEMO_ONLY'
     ) OR EXISTS (
         SELECT 1 FROM booking_app.event_sessions actual
         WHERE (actual.id IN (SELECT id FROM demo_sessions) OR actual.event_id IN (SELECT id FROM demo_events))

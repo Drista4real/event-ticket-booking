@@ -12,7 +12,7 @@ const ticket = { ticketId: 'ticket-a01', sessionId: 'early', seatId: 'seat-a01',
 
 function setup(initial = 'PENDING_PAYMENT') {
   vi.stubEnv('VITE_ENABLE_MOCK_CHECKOUT', 'true')
-  localStorage.setItem('active-booking:lan', 'order')
+  window.history.replaceState(null, '', '/#/bookings/order')
   const state = {
     status: initial, attempts: [] as ReturnType<typeof attempt>[], tickets: [] as typeof ticket[],
     reviews: [] as {reference: string, reason: string}[], keys: [] as string[], simulations: [] as string[],
@@ -64,7 +64,7 @@ afterEach(() => { cleanup(); localStorage.clear(); window.history.replaceState(n
 it('renders the confirmed A01 ticket from the server even when the simulation response is lost', async () => {
   const state = setup()
   state.loseSimulation = true
-  const page = render(<BookingArea {...access}/>)
+  const page = render(<BookingArea access={access} onSignIn={vi.fn()} />)
   const checkout = await screen.findByRole('button', {name: 'Thanh toán mô phỏng'})
   fireEvent.click(checkout)
   fireEvent.click(checkout)
@@ -74,7 +74,7 @@ it('renders the confirmed A01 ticket from the server even when the simulation re
   expect(screen.getByText('1 vé')).toBeDefined()
   expect(state.simulations).toEqual(['attempt-1'])
   page.unmount()
-  render(<BookingArea {...access}/>)
+  render(<BookingArea access={access} onSignIn={vi.fn()} />)
   await screen.findByText('ticket-a01')
   expect(state.keys).toHaveLength(1)
 })
@@ -83,11 +83,11 @@ it('resumes the same opening request after a lost response and blocks another pa
   const state = setup()
   state.loseOpen = true
   state.outcome = 'PENDING'
-  const page = render(<BookingArea {...access}/>)
+  const page = render(<BookingArea access={access} onSignIn={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', {name: 'Thanh toán mô phỏng'}))
   await screen.findByText('attempt-1')
   page.unmount()
-  render(<BookingArea {...access}/>)
+  render(<BookingArea access={access} onSignIn={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', {name: 'Tiếp tục thanh toán mô phỏng'}))
   await screen.findByRole('button', {name: 'Cập nhật kết quả'})
   expect(screen.queryByRole('button', {name: /thanh toán mô phỏng/i})).toBeNull()
@@ -100,7 +100,7 @@ it('resumes the same opening request after a lost response and blocks another pa
 it('opens a new attempt with a new key when the first fails before the original deadline', async () => {
   const state = setup()
   state.outcome = 'FAILED'
-  render(<BookingArea {...access}/>)
+  render(<BookingArea access={access} onSignIn={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', {name: 'Thanh toán mô phỏng'}))
   const retry = await screen.findByRole('button', {name: 'Thử lại thanh toán mô phỏng'})
   expect(screen.getByText('Thanh toán thất bại')).toBeDefined()
@@ -115,7 +115,7 @@ it('opens a new attempt with a new key when the first fails before the original 
 it('keeps an expired order and zero tickets visible as the late charge enters reconciliation', async () => {
   const state = setup('EXPIRED')
   state.attempts = [attempt('attempt-late', 'PENDING')]
-  render(<BookingArea {...access}/>)
+  render(<BookingArea access={access} onSignIn={vi.fn()} />)
   await screen.findByText('Chưa rõ kết quả thanh toán')
   expect(screen.getByText('attempt-late')).toBeDefined()
   expect(screen.getByText('Đã hết hạn')).toBeDefined()

@@ -34,3 +34,18 @@ npm run test:e2e
 - Chạy bộ Supabase dev dựa trên [quickstart 003](../003-web-booking/quickstart.md). Áp V5 lên dữ liệu V4 thử, đối chiếu đơn/vé trước và sau. Dùng database dev đã nhận diện, không dùng credential trong repo. Dùng đồng hồ kiểm soát ở test cục bộ cho nhánh hết hạn hoặc thu muộn.
 - Khi đến mốc triển khai được duyệt, áp V5 và seed dữ liệu bằng đúng project demo, chọn SHA đã merge và đưa lên Render. Chạy Playwright bằng cấu hình demo hiện có với đường dẫn riêng theo manifest. Hồi quy vòng đời 004 theo [quickstart 004](../004-shared-demo/quickstart.md). Client cũ dùng API cũ vẫn tương thích với V5 nếu cần khôi phục image trước đó.
 - Ghi SHA, môi trường, viewport, AC/SC đạt và số đơn/vé sau từng ca. Ghi riêng kết quả chạy tự động và quan sát của hai người dùng. Dọn dữ liệu phát sinh theo manifest đã chọn. Kiểm rằng dữ liệu công khai, đơn cũ và lượt khác vẫn còn nguyên sau dọn.
+
+## Kết quả mốc 1 · T001–T008
+
+Ngày 09/12/2026, kiểm trên Windows với Java 25, PostgreSQL 18 Testcontainers và Chromium.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Maven verify | 70 bài đạt, gồm giữ đơn từ V4, phạm vi công khai/demo, ghế đóng và phép chiếu ghế hết hạn. |
+| Vitest và Vite build | 19 bài đạt, build thành công. Danh mục công khai tải được cả khi phiên đăng nhập đang khởi tạo. |
+| Playwright cục bộ | 5 bài đạt. Hai context khách xem cùng trang chủ và chọn hai giờ khác nhau, đúng trạng thái A01. Có ca 360 px, ảnh lỗi, đổi tài khoản và link demo có đăng nhập. |
+| Seed, verify và cleanup | Bộ `scripts/demo/tests/Invoke-DemoData.Tests.ps1` đạt trên PostgreSQL cục bộ. Seed công khai tạo ba sự kiện, giữ nguyên lịch khi chạy lại, và dữ liệu công khai cùng lượt demo thứ hai vẫn còn sau khi dọn lượt đầu. |
+
+Sau khi V5 có trên project demo đã xác nhận, dùng `Invoke-DemoData.ps1 -Mode SeedPublic -ProjectRef $env:BOOKING_DEMO_PROJECT_REF` với cấu hình Session pooler trong [quickstart 004](../004-shared-demo/quickstart.md). Ngày giờ của mẫu công khai được đặt ở lần seed đầu. Chế độ `Seed` theo manifest trả `path` riêng cho mỗi ca, ví dụ `/#/demo/events/<eventId>`.
+
+Mốc 1 kiểm ở máy cục bộ. Hai bộ Playwright cho Supabase dev và Render demo đã được cập nhật cách mở sự kiện và kiểm ở chế độ liệt kê. Chạy thực tế trên hai dịch vụ thuộc mốc nghiệm thu.

@@ -5,31 +5,39 @@ export interface Access {
   onUnauthorized: () => void
 }
 
-export async function readList<T>(path: string, { token, onUnauthorized }: Access, signal: AbortSignal) {
-  const response = await fetch('/api/v1' + path, {
-    headers: { Authorization: 'Bearer ' + token }, signal, cache: 'no-store'
-  })
+type ReadAccess = Partial<Access>
+type Read<T> = (path: string, access: ReadAccess, signal: AbortSignal) => Promise<T | undefined>
+
+export async function readResource<T>(path: string, { token, onUnauthorized }: ReadAccess, signal: AbortSignal) {
+  const headers = token ? { Authorization: 'Bearer ' + token } : undefined
+  const response = await fetch('/api/v1' + path, { headers, signal, cache: 'no-store' })
   if (signal.aborted) return
-  if (response.status === 401) {
+  if (response.status === 401 && token && onUnauthorized) {
     onUnauthorized()
     return
   }
-  if (!response.ok) throw new Error('List unavailable')
-  const items: T[] = await response.json()
-  if (!Array.isArray(items)) throw new Error('Invalid list')
-  if (!signal.aborted) return items
+  if (!response.ok) throw new Error('Resource unavailable')
+  const data: T = await response.json()
+  if (!signal.aborted) return data
 }
 
-interface ListProps<T> extends Access {
+export async function readList<T>(path: string, access: ReadAccess, signal: AbortSignal) {
+  const items = await readResource<T[]>(path, access, signal)
+  if (items === undefined) return
+  if (!Array.isArray(items)) throw new Error('Invalid list')
+  return items
+}
+
+interface ResourceProps<T> extends ReadAccess {
   path: string
   noun: string
-  empty: string
-  children: (items: T[]) => ReactNode
+  read?: Read<T>
+  children: (data: T) => ReactNode
 }
 
-type Load<T> = { status: 'loading' | 'failed' } | { status: 'ready', items: T[] }
+type Load<T> = { status: 'loading' | 'failed' } | { status: 'ready', data: T }
 
-export function CatalogList<T>({ path, token, onUnauthorized, noun, empty, children }: ListProps<T>) {
+export function CatalogResource<T>({ path, token, onUnauthorized, noun, read = readResource<T>, children }: ResourceProps<T>) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<Load<T>>({ status: 'loading' })
 
@@ -38,18 +46,24 @@ export function CatalogList<T>({ path, token, onUnauthorized, noun, empty, child
     setResult({ status: 'loading' })
     async function load() {
       try {
-        const items = await readList<T>(path, { token, onUnauthorized }, request.signal)
-        if (items && !request.signal.aborted) setResult({ status: 'ready', items })
+        const data = await read(path, { token, onUnauthorized }, request.signal)
+        if (data !== undefined && !request.signal.aborted) setResult({ status: 'ready', data })
       } catch {
         if (!request.signal.aborted) setResult({ status: 'failed' })
       }
     }
     void load()
     return () => request.abort()
-  }, [path, token, onUnauthorized, attempt])
+  }, [path, token, onUnauthorized, attempt, read])
 
-  if (result.status === 'ready') return result.items.length ? children(result.items) : <p role="status">{empty}</p>
+  if (result.status === 'ready') return children(result.data)
   if (result.status === 'loading') return <p role="status">Đang tải {noun}…</p>
   return <div><p role="alert">Không tải được {noun}.</p>
     <button className="secondary" onClick={() => setAttempt(attempt + 1)}>Thử lại</button></div>
+}
+
+export function CatalogList<T>({ empty, children, ...props }: Omit<ResourceProps<T[]>, 'read'> & { empty: string }) {
+  return <CatalogResource<T[]> {...props} read={readList<T>}>
+    {items => items.length ? children(items) : <p role="status">{empty}</p>}
+  </CatalogResource>
 }

@@ -21,13 +21,20 @@ const slot = (page: Page, time: string) => page.getByRole('radio', { name: new R
 const text = (page: Page, value: string) => page.getByText(value, { exact: true })
 const history = (page: Page) => page.getByRole('link', { name: 'Đơn/vé của tôi', exact: true })
 const orderLink = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(fixture(name)) })
+const eventLink = (page: Page, name: string) => page.getByRole('link').filter({
+  has: page.getByRole('heading', {name: fixture(name), exact: true})
+})
 const ends = (response: Response, path: string) => new URL(response.url()).pathname.endsWith(path)
 
 async function signIn(page: Page, guest: Guest) {
+  const entry = page.getByRole('link', {name: 'Đăng nhập', exact: true})
+  await expect(entry.or(page.getByLabel('Email'))).toBeVisible()
+  if (await entry.isVisible()) await entry.click()
   await page.getByLabel('Email').fill(required('BOOKING_WEB_' + guest + '_EMAIL'))
   await page.getByLabel('Mật khẩu').fill(required('BOOKING_WEB_' + guest + '_PASSWORD'))
   await button(page, 'Đăng nhập').click()
   await expect(button(page, 'Đăng xuất')).toBeVisible()
+  await expect(page).not.toHaveURL(/#\/sign-in$/)
 }
 
 async function visit(browser: Browser, guest: Guest) {
@@ -39,7 +46,8 @@ async function visit(browser: Browser, guest: Guest) {
 }
 
 async function select(page: Page, event: string, time = '19:00', number = 'A01') {
-  await button(page, fixture(event)).click()
+  await page.getByRole('link', {name: 'Đặt vé', exact: true}).click()
+  await eventLink(page, event).click()
   await slot(page, time).check()
   await seat(page, number).check()
 }
@@ -112,9 +120,10 @@ test('SC01 · Lan trả trong hạn và tìm lại đúng vé khi đăng nhập 
   let ticket: string
   try {
     const { page } = first
-    await button(page, fixture('empty')).click()
+    await page.goto('/#/events/' + required('BOOKING_WEB_EMPTY_EVENT_ID'))
     await expect(text(page, 'Sự kiện này chưa có suất mở bán.')).toBeVisible()
-    await button(page, fixture('SC01')).click()
+    await page.getByRole('link', {name: 'Đặt vé', exact: true}).click()
+    await eventLink(page, 'SC01').click()
     await expect(slot(page, '19:00')).toBeVisible()
     await slot(page, '21:00').check()
     await expect(seat(page, 'A01')).toBeEnabled()
@@ -137,8 +146,8 @@ test('SC01 · Lan trả trong hạn và tìm lại đúng vé khi đăng nhập 
     await expect(orderLink(page, 'SC01')).toHaveAccessibleName(/A01.*19:00/)
     await orderLink(page, 'SC01').click()
     await expect(text(page, ticket)).toBeVisible()
-    await page.getByRole('link', { name: 'Sự kiện', exact: true }).click()
-    await button(page, fixture('SC01')).click()
+    await page.getByRole('link', {name: 'Đặt vé', exact: true}).click()
+    await eventLink(page, 'SC01').click()
     await slot(page, '19:00').check()
     await expect(text(page, 'Suất diễn đã kín chỗ.')).toBeVisible()
     await expect(seat(page, 'A01')).toBeDisabled()
@@ -200,6 +209,8 @@ test('SC03 · FAILED được thử lại, thu muộn để Lan hết hạn và 
     await page.close()
     page = await lan.context.newPage()
     await page.goto('/')
+    await history(page).click()
+    await orderLink(page, 'SC03').click()
     await expect(text(page, pending.attemptId)).toBeVisible()
     await expect(page.getByRole('timer')).toBeVisible()
     writeFileSync(clock + '.new', order.expiresAt)

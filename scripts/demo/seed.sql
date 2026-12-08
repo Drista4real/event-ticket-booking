@@ -17,8 +17,8 @@ LOCK TABLE booking_app.events, booking_app.event_sessions, booking_app.seats, bo
     END;
     $$;
 
-    INSERT INTO booking_app.events (id, name)
-    SELECT id, name FROM demo_events;
+    INSERT INTO booking_app.events (id, name, visibility)
+    SELECT id, name, 'DEMO_ONLY' FROM demo_events;
     INSERT INTO booking_app.event_sessions (id, event_id, starts_at, sale_status)
     SELECT id, event_id, starts_at, 'OPEN' FROM demo_sessions;
     INSERT INTO booking_app.seats (id, venue_id, seat_number)
@@ -31,6 +31,7 @@ LOCK TABLE booking_app.events, booking_app.event_sessions, booking_app.seats, bo
 COMMIT;
 SELECT jsonb_build_object(
     'status', :'demo_status', 'projectRef', run.project_ref, 'runId', run.run_id, 'showDate', run.show_date,
-    'events', (SELECT jsonb_agg(jsonb_build_object('scenario', scenario, 'eventId', id, 'name', name) ORDER BY scenario)
+    'events', (SELECT jsonb_agg(jsonb_build_object('scenario', scenario, 'eventId', id, 'name', name,
+                            'path', '/#/demo/events/' || id) ORDER BY scenario)
                FROM demo_events)
 ) FROM demo_run run;

@@ -46,6 +46,8 @@ abstract class EventCatalogFixture {
         new ResourceDatabasePopulator(new ClassPathResource("fixtures/a01.sql"),
                 new ClassPathResource("fixtures/hold-inventory.sql"),
                 new ClassPathResource("fixtures/sold-early-seat.sql")).execute(source);
+        Flyway.configure().dataSource(source).schemas("booking_app").target("4").load().migrate();
+        new ResourceDatabasePopulator(new ClassPathResource("fixtures/event-catalog-v4.sql")).execute(source);
         properties.add("spring.datasource.url", postgres::getJdbcUrl);
         properties.add("spring.datasource.username", postgres::getUsername);
         properties.add("spring.datasource.password", postgres::getPassword);
