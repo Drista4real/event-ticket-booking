@@ -156,7 +156,7 @@ try {
     -ManifestPath $env:BOOKING_DEMO_MANIFEST_PATH -PlaywrightReportPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE
 ```
 
-Đối soát ngay sau Playwright để đơn thắng ca tranh ghế vẫn trong hạn. Script gọi `Verify` và so khớp mã đơn, mã vé và vai khách từ trình duyệt với đúng manifest trên SQL. Khi thử lại, dùng tên file manifest và báo cáo mới. Lưu số liệu lượt trước và một đối chứng ngoài manifest trước/sau khi seed lượt mới và khi dọn lượt cũ. Xem trước phạm vi dọn rồi chạy với `-Apply` sau khi lưu bằng chứng.
+Ca hết hạn chờ mốc giữ thật trên Render, khoảng 3 phút. Đối soát ngay sau Playwright khi đơn Minh giữ lại ghế và đơn thắng ca tranh ghế vẫn còn hạn. Script gọi `Verify` và so khớp mã đơn, mã vé, hạn giữ gốc và vai khách từ trình duyệt với đúng manifest trên SQL. Khi thử lại, dùng tên file manifest và báo cáo mới. Lưu số liệu lượt trước và một đối chứng ngoài manifest trước/sau khi seed lượt mới và khi dọn lượt cũ. Xem trước phạm vi dọn rồi chạy với `-Apply` sau khi lưu bằng chứng.
 
 ```powershell
 .\scripts\demo\Invoke-DemoData.ps1 -Mode Verify -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
@@ -178,6 +178,17 @@ Playwright chạy trên URL HTTPS ở T010, với Microsoft Edge và tài khoả
 | AC-04–AC-05 | Lan thắng lần chạy này (201). Minh nhận 409 `SEAT_HELD` và thấy thông báo ghế vừa được giữ. Minh chọn được A01 ở 21:00 và A02 ở 19:00. SQL xác nhận ca tranh có đúng một đơn của Lan, 0 đơn của Minh và cả hai ghế thay thế vẫn trống. |
 
 Đối soát cả manifest ghi nhận 2 đơn, 1 vé, 1 lần thanh toán, 1 chứng từ và 0 mục đối soát. Sau khi dọn, cả 10 bộ đếm của lượt này về 0. Các bộ đếm của manifest bàn giao ban đầu giữ nguyên.
+
+### Kết quả T016–T017 · 08/12/2026
+
+| Task | Môi trường | Kết quả |
+|---|---|---|
+| T016 · AC-06–AC-07 | Playwright trên Render và PostgreSQL demo | Lan giữ A01 suất 19:00, tải lại vẫn thấy đúng đơn và hạn gốc, đồng hồ tiếp tục đếm. Minh bấm trước hạn nhận 409 `SEAT_HELD` và có 0 đơn từ lần bấm đó. Sau hạn thật, Lan tìm lại đúng đơn `EXPIRED` trong lịch sử, có 0 vé và không thể mở lần thanh toán mới. Minh giữ lại A01 cùng suất với HTTP 201. SQL xác nhận A01 trỏ tới đơn mới của Minh và hạn gốc của đơn Lan khớp với bằng chứng trên web. |
+| T017 · AC-11 | Supabase dev, Supabase Auth thật và Spring Boot profile `test` cục bộ | Chạy `SupabaseWebBookingIT` theo quickstart 003. Maven ghi nhận 1/1 bài JUnit và Playwright đạt 4/4 ca, gồm SC-03. Đặt đồng hồ của tiến trình thử tới đúng hạn gốc. Khi kết quả còn `PENDING`, Lan thấy mã lần thử và 0 vé. Sau kết quả thu muộn, đơn Lan vẫn `EXPIRED` với 0 vé, có 1 khoản `HOLD_EXPIRED` cần đối soát, 0 chứng từ áp dụng vào đơn và A01 vẫn do Minh giữ. Flyway V4 đã được xác minh trên PostgreSQL 17.12. |
+
+Bộ Render đạt 3/3 ca trong khoảng 3 phút 30 giây. Toàn bộ manifest nghiệm thu có 4 đơn, 1 vé và 1 chứng từ. Preview và thao tác dọn chỉ dùng manifest của lượt thử, sau dọn cả 10 bộ đếm về 0. Các bộ đếm của lượt bàn giao ban đầu giữ nguyên. [Demo Render](https://event-ticket-booking-demo.onrender.com)
+
+Hồi quy 003 dùng fixture riêng trên dev, dọn 6 đơn thử và xác nhận còn 0 hàng của fixture. [Lệnh chạy và cấu hình Supabase dev](../003-web-booking/quickstart.md)
 
 ## 5. Bằng chứng và điều kiện bàn giao
 
