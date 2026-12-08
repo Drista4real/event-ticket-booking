@@ -281,11 +281,23 @@ Từng dòng ghi kết quả theo bằng chứng đã lưu. Playwright dùng hai
 
 ### Chuẩn bị bàn giao T023
 
-Manifest bàn giao `682890ee-fb77-4ba1-8b0b-7e8fd9ca8237` có các suất **19:00 và 21:00 ngày 10/12/2026** theo giờ Việt Nam. Verify xác nhận 3 sự kiện, 6 suất, cả 7 ghế theo suất còn trống, 0 đơn, 0 vé và 0 chứng từ. Số liệu manifest cũ khớp trước và sau seed. Hai tài khoản đã đăng nhập trên Render trong hai phiên riêng và mỗi tài khoản thấy đủ ba sự kiện mới. Kết quả tự thử ba ca sẽ được ghi sau buổi thử.
+Manifest bàn giao `682890ee-fb77-4ba1-8b0b-7e8fd9ca8237` có các suất **19:00 và 21:00 ngày 10/12/2026** theo giờ Việt Nam. Trước buổi thử, Verify xác nhận 3 sự kiện, 6 suất, cả 7 ghế theo suất còn trống, 0 đơn, 0 vé và 0 chứng từ. Số liệu manifest cũ khớp trước và sau seed. Hai tài khoản đã đăng nhập trên Render trong hai phiên riêng và mỗi tài khoản thấy đủ ba sự kiện mới.
 
 1. Trước buổi thử, lấy một manifest có hai suất còn mở cho ngày đã hẹn. Kiểm ba ca có A01 trống ở 19:00 và 21:00, cùng A02 ở ca Tranh ghế suất 19:00. Dùng manifest mới nếu lượt trước đã có giao dịch hoặc qua giờ chiếu. Giữ file manifest và báo cáo Verify trong thư mục vận hành.
 2. Gửi cùng URL, ba tên sự kiện trong manifest, giờ Việt Nam và [hướng dẫn tự thử](#3-lan-và-minh-tự-thử-trên-cùng-url) cho hai người. Cấp tài khoản Lan, Minh qua kênh riêng từng người. Người phụ trách kiểm trang đăng nhập và `/healthz` trước buổi thử.
 3. Ghi ngày thử, mã lượt và kết quả người thử thấy sau từng ca. Đối chiếu SQL ngay sau lượt thử. Ca mua cần đúng 1 vé và 1 chứng từ. Ca tranh cần 1 người giữ và 0 đơn mới từ yêu cầu thua. Ca hết hạn cần 0 vé cho Lan và 1 đơn giữ lại ghế cho Minh.
+
+#### Đối chiếu lượt tự thử · 09/12/2026
+
+Ảnh danh mục từ người thử xác nhận cả ba sự kiện mang mã lượt `682890ee-fb77-4ba1-8b0b-7e8fd9ca8237`. Verify chỉ đọc lúc 03:33 (UTC+7) ghi nhận 3 đơn, 2 vé, 2 lần thanh toán thành công và 2 chứng từ trong đúng manifest này.
+
+| Ca A01 · Suất 19:00 | Bằng chứng trên Supabase | Trạng thái |
+|---|---|---|
+| Mua vé | Một đơn Lan `CONFIRMED`, ghế `SOLD`, đúng 1 vé và 1 chứng từ VND áp dụng vào đơn. | Kết quả mua khớp. Việc tìm lại cùng mã vé đã có bằng chứng Playwright ở T013 và T020. |
+| Tranh ghế | Một đơn Lan `CONFIRMED`, ghế `SOLD`, 1 vé và 1 chứng từ. Có 0 đơn của Minh. A02 suất 19:00 và A01 suất 21:00 vẫn trống. | SQL xác nhận một người mua. Phản hồi mà người thứ hai thấy trong lượt tự thử chưa được ghi nhận. T014 và T020 đã kiểm thông báo xung đột qua Playwright. |
+| Hết hạn | Một đơn Lan `EXPIRED`, 0 vé, A01 đã về `AVAILABLE`. Có 0 đơn giữ lại của Minh. | Đã xác nhận hết hạn và nhả ghế. Còn bước Minh giữ lại A01 ở đúng suất. |
+
+T023 chờ xác nhận phản hồi của người thua ở ca tranh và kết quả Minh giữ lại ghế ở ca hết hạn.
 
 Ghi URL HTTPS, SHA trên Render, phiên bản Flyway/PostgreSQL, gói đang dùng, giờ thử và thời gian trở lại trang login sau idle. Lưu tên ca, kết quả web/HTTP, số đơn, vé, chứng từ và chủ ghế theo vai. Với mỗi AC-01–AC-11 và SC-01–SC-06, ghi **Đạt**, **Không đạt** hoặc **Chưa chạy**, đính kèm số liệu kiểm tra và kết quả dọn. File công khai chỉ chứa dữ liệu cần cho bằng chứng, còn thông tin đăng nhập được gửi riêng.
 
