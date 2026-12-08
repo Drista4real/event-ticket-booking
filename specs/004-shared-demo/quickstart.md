@@ -199,8 +199,39 @@ Hồi quy 003 dùng fixture riêng trên dev, dọn 6 đơn thử và xác nhậ
 
 Bộ Playwright trên Render đạt 3/3. Đối soát SQL theo manifest xác nhận riêng ca mua vẫn có 1 đơn của Lan, 1 vé, 1 lần thanh toán và 1 chứng từ, tức 0 đơn và 0 vé phát sinh từ các lần mở lại. Sau khi xem trước và dọn manifest nghiệm thu, cả 10 bộ đếm về 0. Số liệu của lượt bàn giao giữ nguyên. [Demo Render](https://event-ticket-booking-demo.onrender.com)
 
+### Kết quả T020 · 09/12/2026
+
+Lượt hai dùng manifest `1e0a51f6-dda1-4796-9188-b190c950db57` trên cùng URL HTTPS. Sau seed, A01 còn trống ở cả hai suất của cả ba ca. Ghế A02 ở ca tranh ghế cũng còn trống. [Demo Render](https://event-ticket-booking-demo.onrender.com)
+
+| Ca trên manifest mới | Kết quả |
+|---|---|
+| Mua vé | Lan nhận 1 vé A01 suất 19:00 và tìm lại cùng mã vé. SQL có đúng 1 lần thanh toán và 1 chứng từ VND áp dụng vào đơn. |
+| Tranh ghế | Một yêu cầu trả 201, một yêu cầu trả 409 `SEAT_HELD`. A01 suất 21:00 và A02 suất 19:00 vẫn chọn được. |
+| Hết hạn | Đơn Lan hết hạn với 0 vé. Minh giữ lại được A01 suất 19:00 và SQL xác nhận ghế thuộc đơn mới của Minh. |
+
+Playwright đạt 3/3. Preview ghi nhận 4 đơn, 1 vé và 1 chứng từ, rồi phép Verify lặp cho kết quả y hệt. Sau khi dọn đúng manifest lượt hai, cả 10 bộ đếm về 0 và Verify trả `absent`.
+
+Trước seed, sau seed và sau dọn, kết quả Verify của lượt đầu vẫn giống nhau, gồm 2 đơn và 0 vé. Giá trị băm của toàn bộ 24 dòng nghiệp vụ ngoài manifest mới và bản ghi đối chứng Flyway V4 cũng trùng ở cả ba mốc. AC-09 và SC-06 đạt.
+
+### Quan sát T021 · 09/12/2026
+
+| Khoảng chờ (UTC+7) | Trạng thái ở mốc thăm dò |
+|---|---|
+| 00:20:17–00:36:17, 16 phút | `GET /robots.txt` trả HTTP 401, giống khi dịch vụ đang chạy. |
+| 00:36:17–00:56:18, 20 phút | Cùng đường dẫn vẫn trả HTTP 401 với `CF-Cache-Status: DYNAMIC`. |
+
+Chưa quan sát được dấu hiệu Render đã ngủ, nên chưa có số đo cold start để chấm mục tiêu 120 giây. Project Supabase demo báo `ACTIVE_HEALTHY`. Cần đối chiếu biểu đồ HTTP Requests của Render với hai khoảng trên để tìm lượt truy cập phát sinh trước khi đo lại. [Cơ chế idle của Render Free](https://render.com/docs/free#spinning-down-on-idle) · [Render Service Metrics](https://render.com/docs/service-metrics#http-requests)
+
+SHA ứng viên khôi phục `8c5dfff3da19e9959c1ed1cc53ecce969c585197` liền trước bản deploy đã ghi nhận ở T010 và có cùng đầu vào runtime, migrations. Smoke Docker cục bộ xác minh Flyway V1–V4 trên PostgreSQL 17.12, cấp đúng 1 vé ở ca tranh ghế và dùng đỉnh 262,3/512 MiB. Phiên điều khiển trình duyệt gặp lỗi khi mở Dashboard, nên chưa xác nhận được build artifact có thể rollback trên Render.
+
 ## 5. Bằng chứng và điều kiện bàn giao
 
 Ghi URL HTTPS, SHA trên Render, phiên bản Flyway/PostgreSQL, gói đang dùng, giờ thử và thời gian trở lại trang login sau idle. Lưu tên ca, kết quả web/HTTP, số đơn, vé, chứng từ và chủ ghế theo vai. Với mỗi AC-01–AC-11 và SC-01–SC-06, ghi **Đạt**, **Không đạt** hoặc **Chưa chạy**, đính kèm số liệu kiểm tra và kết quả dọn. File công khai chỉ chứa dữ liệu cần cho bằng chứng, còn thông tin đăng nhập được gửi riêng.
 
 Nếu dịch vụ khó truy cập sau idle, xem sự kiện deploy, giới hạn RAM, quota Render và trạng thái Supabase. Giữ URL khi khôi phục được cùng dịch vụ. Khi cần rollback, dùng phiên bản trước đã tương thích schema, rồi kiểm trang login, API và vé đã có. Sau khi các tiêu chí đều đạt, ghi kết quả tại đây và cập nhật [lộ trình MVP](../../docs/mvp-roadmap.md).
+
+### Đo lại thời gian mở trang đăng nhập và kiểm tra khôi phục
+
+1. Đóng các phiên thử sau lần truy cập còn ấm và ghi mốc bắt đầu. Để dịch vụ không nhận lưu lượng thử trong ít nhất 15 phút. Sau thời gian chờ, đối chiếu GET `/robots.txt` với phản hồi lúc dịch vụ đang chạy. Render Free trả chỉ dẫn khóa toàn bộ cho robot khi dịch vụ ngủ và yêu cầu này không đánh thức ứng dụng. [Cơ chế idle của Render Free](https://render.com/docs/free#spinning-down-on-idle)
+2. Từ một hồ sơ trình duyệt mới, bắt đầu đồng hồ ngay trước khi mở URL HTTPS. Dừng khi tiêu đề, hai ô nhập và nút **Đăng nhập** đã sẵn sàng. Sau đó mới gọi `/healthz` và kiểm đăng nhập, đọc danh mục bằng tài khoản demo. Nếu mục tiêu 120 giây không đạt, ghi thời gian, tình trạng Supabase và thông tin deploy trước khi chọn cách khôi phục.
+3. Trong Render Dashboard, đối chiếu SHA hiện tại và tìm deploy trước đã chạy thành công với cùng schema và cấu hình runtime. Nếu có build tương thích, chọn **Rollback** cho deploy đó. Nếu cần xây lại, dùng **Manual Deploy → Deploy a specific commit** với SHA đã kiểm. Giữ nguyên cấu hình Supabase demo và kiểm `/healthz`, trạng thái Flyway và vé có sẵn trên cùng URL sau khôi phục. [Render Rollbacks](https://render.com/docs/rollbacks) · [Deploy theo commit](https://render.com/docs/deploys#deploying-a-specific-commit)
