@@ -68,6 +68,21 @@ T008 đạt cả 6 nhóm kiểm thử trên PostgreSQL 17.12 cục bộ với SQ
 pwsh -NoProfile -File .\scripts\demo\tests\Invoke-DemoData.Tests.ps1
 ```
 
+### Kết quả T009 · Flyway và dữ liệu demo
+
+- Image build từ SHA `46e02a946caf81269baa7e7ceb234e8e1fa6f63c`. Lượt Flyway riêng xác minh V1–V4 trên Supabase demo qua Session pooler và TLS `verify-full`.
+- Tài khoản `booking_demo_runtime_004` kết nối bằng thông tin riêng và có quyền đọc, thêm, cập nhật theo nghiệp vụ. Kiểm tra quyền xác nhận tài khoản này bị từ chối tạo schema, đọc bảng lịch sử Flyway và xóa đơn.
+- Lượt `0325631d-a5c3-4135-9a5f-1d1978b701e4` có 3 ca Mua vé, Tranh ghế và Hết hạn, tổng 6 suất và 7 ghế theo suất. Suất bắt đầu lúc 19:00 và 21:00 ngày 09/12/2026 theo giờ Việt Nam. Verify ghi nhận 0 đơn và 0 vé.
+- Image chạy cục bộ với tài khoản runtime và Flyway tắt. Trang vào, asset và `/healthz` trả 200. API danh mục trả 401 ở phiên chưa đăng nhập. Lan và Minh đăng nhập bằng Supabase Auth, mỗi người đọc được cả 3 sự kiện qua API.
+
+Manifest lượt đầu lưu trong thư mục vận hành cục bộ. Mật khẩu `booking_demo_runtime_004` và bí mật thanh toán mô phỏng được lưu riêng trong Windows Credential Manager.
+
+### Kết quả T010 · URL thử trên Render
+
+- Dịch vụ `event-ticket-booking-demo` đang chạy bản Docker Free ở Singapore, nhánh `develop`, auto-deploy tắt và health check `/healthz`. Render đưa SHA `46e02a946caf81269baa7e7ceb234e8e1fa6f63c` lên `live` lúc 23:01 ngày 08/12/2026 (UTC+7). [Lượt deploy](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/deploys/dep-dcc2i9jm8hqs73bl6uog)
+- Trang đăng nhập, asset và `/healthz` trả HTTP 200 qua HTTPS. API danh mục trả 401 khi chưa có JWT. Cả Lan và Minh đăng nhập trong hai phiên Edge độc lập. JWT của mỗi khách khớp UUID đã ghi trong manifest và mỗi khách thấy đủ 3 sự kiện demo.
+- Render dùng tài khoản PostgreSQL runtime qua Session pooler và TLS `verify-full`. Dữ liệu của lượt T009 sẵn sàng để thử từ cùng URL. [Mở bản demo](https://event-ticket-booking-demo.onrender.com)
+
 ### Trình tự triển khai T009–T010
 
 1. Xác nhận project demo Free đang hoạt động và workspace Render cho dùng Free. Chọn đúng project demo khi lấy cấu hình kết nối.
