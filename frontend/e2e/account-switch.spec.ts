@@ -15,6 +15,8 @@ const minhs = { ...early, bookingId: minhOrder, seatId: 'a02', seatNumber: 'A02'
   eventName: 'Suất của Minh', status: 'PENDING_PAYMENT', ticketCount: 0 }
 const expired = { ...early, bookingId: '10000000-0000-4000-8000-000000000003',
   eventName: 'Suất cũ', status: 'EXPIRED', ticketCount: 0 }
+const expiredPath = listPath + '/' + expired.bookingId
+const expiredAttempt = 'pending-' + '0123456789'.repeat(8)
 
 const encode = (data: unknown) => Buffer.from(JSON.stringify(data)).toString('base64url')
 function token(user: typeof lan, expires: number) {
@@ -55,11 +57,18 @@ async function setup(page: Page) {
       }
       return route.fulfill({ json: [early, expired] })
     }
-    if (path === detailPath) {
+    if (path === detailPath || path === expiredPath) {
       state.detailTokens.push(identity)
+      const order = path === detailPath ? early : expired
       return identity === 'lan'
-        ? route.fulfill({ json: {...early, serverNow: '2030-12-01T11:05:00Z'} })
+        ? route.fulfill({ json: {...order, serverNow: '2030-12-01T11:11:00Z'} })
         : route.fulfill({ status: 404 })
+    }
+    if (path === expiredPath + '/payment-summary' && identity === 'lan') {
+      return route.fulfill({json: {
+        bookingId: expired.bookingId, bookingStatus: 'EXPIRED', expiresAt: expiry, canRetry: false,
+        attempts: [{attemptId: expiredAttempt, status: 'PENDING'}], tickets: [], reviews: [],
+      }})
     }
     if (path === detailPath + '/payment-summary') {
       state.summaryTokens.push(identity)
@@ -86,18 +95,22 @@ async function signIn(page: Page, customer: typeof lan) {
   await expect(page.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible()
 }
 
-const historyLink = (page: Page) => page.getByRole('link', {name: 'Đơn/vé của tôi', exact: true})
-const lanBooking = (page: Page) => page.getByRole('link', {name: /Đêm nhạc của Lan.*A01/})
+const historyLink = (page: Page) => page.getByRole('link', {name: 'Đơn của tôi', exact: true})
+const lanBooking = (page: Page) => page.getByRole('link', {name: /^Xem vé.*Đêm nhạc của Lan.*A01/})
 
 test('Lan can find the same ticket and expired order after session expiry and clearing browser state', async ({ page }) => {
   const state = await setup(page)
+  await page.setViewportSize({width: 360, height: 820})
   await page.goto('/')
   await signIn(page, lan)
   await historyLink(page).click()
   await lanBooking(page).click()
-  await expect(page.getByText(ticketId, {exact: true})).toBeVisible()
+  const tickets = page.getByRole('region', {name: 'Vé của bạn'})
+  await expect(tickets.getByText(ticketId, {exact: true})).toBeVisible()
+  await expect(tickets.getByText('A01', {exact: true})).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   state.rejectLanList = true
-  await historyLink(page).click()
+  await page.getByRole('link', {name: 'Xem đơn của tôi', exact: true}).click()
   await expect(page.getByText(/Phiên đăng nhập đã hết hạn/)).toBeVisible()
   await expect(page.getByLabel('Email')).toBeVisible()
 
@@ -106,12 +119,23 @@ test('Lan can find the same ticket and expired order after session expiry and cl
   state.rejectLanList = false
   await signIn(page, lan)
   await historyLink(page).click()
-  await expect(page.getByRole('heading', { name: 'Đơn/vé của tôi' })).toBeVisible()
-  await expect(page.getByText('Đã hết hạn', {exact: true})).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Đơn của tôi' })).toBeVisible()
   await expect(page.getByText('1 vé', {exact: true})).toBeVisible()
   await expect(page.getByText(/19:00/).first()).toBeVisible()
+  const oldOrder = page.getByRole('article', {name: 'Suất cũ'})
+  await expect(oldOrder.getByText('Đơn hết hạn', {exact: true})).toBeVisible()
+  const openExpired = oldOrder.getByRole('link', {name: /^Xem đơn.*Suất cũ/})
+  expect(await openExpired.evaluate(link => link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+  await openExpired.click()
+  await expect(page.getByText('Chưa có kết quả thanh toán', {exact: true})).toBeVisible()
+  await expect(page.getByText(expiredAttempt, {exact: true})).toBeVisible()
+  await expect(page.getByText('Đơn hết hạn', {exact: true})).toBeVisible()
+  await expect(page.getByText('0 vé', {exact: true})).toBeVisible()
+  await expect(page.getByRole('button', {name: /thanh toán thử|thử thanh toán lại/i})).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  await historyLink(page).click()
   await lanBooking(page).click()
-  await expect(page.getByText(ticketId, {exact: true})).toBeVisible()
+  await expect(tickets.getByText(ticketId, {exact: true})).toBeVisible()
   await page.reload()
   await expect(page.getByText(ticketId, {exact: true})).toBeVisible()
 })

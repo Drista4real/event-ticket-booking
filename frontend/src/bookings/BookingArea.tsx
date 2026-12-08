@@ -36,8 +36,8 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
   }
 
   return <div ref={view}>
-    {access && bookingId ? <Booking key={bookingId} {...access} bookingId={bookingId} />
-      : access && hash === myBookingsHref ? <MyBookings {...access} />
+    {access && bookingId ? <Booking key={access.userId + ':' + bookingId} {...access} bookingId={bookingId} />
+      : access && hash === myBookingsHref ? <MyBookings key={access.userId} {...access} />
         : event ? <EventDetails key={hash} {...event} access={access} onSignIn={onSignIn} onHeld={openNewBooking}
           resume={resume} onResumeHandled={onResumeHandled}
           unresolvedHolds={unresolvedHolds} setHoldUnresolved={setHoldUnresolved} />

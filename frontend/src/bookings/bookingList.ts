@@ -4,7 +4,7 @@ export const myBookingsPath = '/bookings'
 
 export const bookingStatusLabels: Record<BookingStatus, string> = {
   PENDING_PAYMENT: 'Chờ thanh toán',
-  EXPIRED: 'Đã hết hạn',
+  EXPIRED: 'Đơn hết hạn',
   CONFIRMED: 'Đã xác nhận',
 }
 

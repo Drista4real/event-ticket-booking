@@ -19,7 +19,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const seat = (page: Page, number: string) => page.getByRole('radio', { name: new RegExp(number) })
 const slot = (page: Page, time: string) => page.getByRole('radio', { name: new RegExp(time) })
 const text = (page: Page, value: string) => page.getByText(value, { exact: true })
-const history = (page: Page) => page.getByRole('link', { name: 'Đơn/vé của tôi', exact: true })
+const history = (page: Page) => page.getByRole('link', { name: 'Đơn của tôi', exact: true })
 const orderLink = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(fixture(name)) })
 const eventLink = (page: Page, name: string) => page.getByRole('link').filter({
   has: page.getByRole('heading', {name: fixture(name), exact: true})
@@ -67,7 +67,7 @@ async function hold(page: Page, number = 'A01'): Promise<Hold> {
   return data
 }
 
-async function startPayment(page: Page, order: Hold, label = 'Thanh toán mô phỏng'): Promise<Attempt> {
+async function startPayment(page: Page, order: Hold, label = 'Thanh toán thử'): Promise<Attempt> {
   const opened = page.waitForResponse(r => ends(r, '/bookings/' + order.bookingId + '/payments') &&
     r.request().method() === 'POST')
   const simulated = page.waitForResponse(r => ends(r, '/simulate') && r.request().method() === 'POST')
@@ -78,7 +78,7 @@ async function startPayment(page: Page, order: Hold, label = 'Thanh toán mô ph
   const attempt: Attempt = await response.json()
   expect(attempt).toMatchObject({ status: 'PENDING', expiresAt: order.expiresAt })
   await expect(text(page, attempt.attemptId)).toBeVisible()
-  await expect(text(page, 'Chưa rõ kết quả thanh toán')).toBeVisible()
+  await expect(text(page, 'Chưa có kết quả thanh toán')).toBeVisible()
   await expect(text(page, '0 vé')).toBeVisible()
   return attempt
 }
@@ -107,7 +107,7 @@ async function buy(page: Page, order: Hold, scenario: 'SC01' | 'SC04') {
   expect(response.status()).toBe(200)
   const summary = await response.json()
   expect(summary).toMatchObject({ bookingStatus: 'CONFIRMED', tickets: [{ seatNumber: 'A01' }] })
-  await expect(text(page, 'Đã thu tiền')).toBeVisible()
+  await expect(text(page, 'Đã thanh toán')).toBeVisible()
   await expect(text(page, 'Đã xác nhận')).toBeVisible()
   await expect(text(page, '1 vé')).toBeVisible()
   await expect(text(page, summary.tickets[0].ticketId)).toBeVisible()
@@ -195,16 +195,16 @@ test('SC03 · FAILED được thử lại, thu muộn để Lan hết hạn và 
     await deliver(page, order, first, 'SC03-failed', 'FAILED')
     await button(page, 'Cập nhật kết quả').click()
     await expect(text(page, 'Thanh toán thất bại')).toBeVisible()
-    const pending = await startPayment(page, order, 'Thử lại thanh toán mô phỏng')
+    const pending = await startPayment(page, order, 'Thử thanh toán lại')
     expect(pending.attemptId).not.toBe(first.attemptId)
-    await expect(page.getByRole('button', { name: /thanh toán mô phỏng/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /thanh toán thử|thử thanh toán lại/i })).toHaveCount(0)
 
     await page.route('**/payment-summary', route => route.abort('internetdisconnected'), { times: 1 })
     await page.reload()
     await expect(text(page, 'Không cập nhật được kết quả thanh toán.')).toBeVisible()
     await button(page, 'Cập nhật kết quả').click()
     await expect(text(page, pending.attemptId)).toBeVisible()
-    await expect(text(page, 'Chưa rõ kết quả thanh toán')).toBeVisible()
+    await expect(text(page, 'Chưa có kết quả thanh toán')).toBeVisible()
 
     await page.close()
     page = await lan.context.newPage()
@@ -216,11 +216,11 @@ test('SC03 · FAILED được thử lại, thu muộn để Lan hết hạn và 
     writeFileSync(clock + '.new', order.expiresAt)
     renameSync(clock + '.new', clock)
     await page.reload()
-    await expect(text(page, 'Đã hết hạn')).toBeVisible()
+    await expect(text(page, 'Đơn hết hạn')).toBeVisible()
     await expect(text(page, pending.attemptId)).toBeVisible()
-    await expect(text(page, 'Chưa rõ kết quả thanh toán')).toBeVisible()
+    await expect(text(page, 'Chưa có kết quả thanh toán')).toBeVisible()
     await expect(text(page, '0 vé')).toBeVisible()
-    await expect(page.getByRole('button', { name: /thanh toán mô phỏng/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /thanh toán thử|thử thanh toán lại/i })).toHaveCount(0)
 
     await select(minh.page, 'SC03')
     await hold(minh.page)
@@ -228,8 +228,8 @@ test('SC03 · FAILED được thử lại, thu muộn để Lan hết hạn và 
     await button(page, 'Cập nhật kết quả').click()
     await expect(text(page, 'Đang đối soát')).toBeVisible()
     await expect(text(page, reference)).toBeVisible()
-    await expect(text(page, 'Đã thu tiền')).toBeVisible()
-    await expect(text(page, 'Đã hết hạn')).toBeVisible()
+    await expect(text(page, 'Đã nhận thanh toán sau giờ giữ ghế')).toBeVisible()
+    await expect(text(page, 'Đơn hết hạn')).toBeVisible()
     await expect(text(page, '0 vé')).toBeVisible()
     await expect(minh.page.getByRole('timer')).toBeVisible()
   } finally {

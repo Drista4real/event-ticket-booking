@@ -22,7 +22,9 @@ type Purchase = { bookingId: string; eventName: string; url: string; ticketId: s
 const bookingsPath = '/api/v1/bookings'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const label = (page: Page, text: string) => page.getByText(text, { exact: true })
-const historyLink = (page: Page) => page.getByRole('link', { name: 'Đơn/vé của tôi', exact: true })
+const historyLink = (page: Page) => page.getByRole('link', { name: 'Đơn của tôi', exact: true })
+const orderCardLink = (page: Page, eventName: string) =>
+  page.getByRole('article', { name: eventName, exact: true }).getByRole('link')
 const seat = (page: Page, number: string) => page.getByRole('radio', { name: new RegExp(number) })
 const slot = (page: Page, time: string) => page.getByRole('radio', { name: new RegExp(time) })
 const price = /150\.000,50\s+VND/
@@ -254,7 +256,7 @@ async function expectRestoredPurchase(page: Page, purchase: Purchase, response: 
 async function checkSessionRecovery(page: Page, manifest: Manifest, purchase: Purchase) {
   const orderPath = bookingsPath + '/' + purchase.bookingId
   const summaryPath = orderPath + '/payment-summary'
-  const orderLink = page.getByRole('link').filter({ hasText: purchase.eventName })
+  const orderLink = orderCardLink(page, purchase.eventName)
   await test.step('Supabase từ chối mật khẩu sai và Lan tìm lại đúng đơn khi đăng nhập lại', async () => {
     await openSignIn(page)
     const tokenUrl = 'https://' + manifest.projectRef + '.supabase.co/auth/v1/token?grant_type=password'
@@ -341,16 +343,16 @@ test('AC-01–AC-03, AC-08, AC-10 · Mua A01, kiểm quyền xem và khôi phụ
     await expect(lan.locator('dt').filter({ hasText: 'Hạn giữ ghế' }).locator('+ dd time'))
       .toHaveAttribute('datetime', order.expiresAt)
 
-    const checkout = button(lan, 'Thanh toán mô phỏng')
+    const checkout = button(lan, 'Thanh toán thử')
     await expect(checkout).toBeEnabled()
     expect(Date.now()).toBeLessThan(Date.parse(order.expiresAt))
     const simulated = api(lan, new RegExp('^/api/v1/bookings/' + order.bookingId + '/payments/[^/]+/simulate$'), 'POST')
     await checkout.click()
     expect((await simulated).status()).toBe(204)
-    await expect(label(lan, 'Đã thu tiền')).toBeVisible()
+    await expect(label(lan, 'Đã thanh toán')).toBeVisible()
     await expect(label(lan, 'Đã xác nhận')).toBeVisible()
     await expect(label(lan, '1 vé')).toBeVisible()
-    const codes = lan.getByRole('region', { name: 'Thanh toán và vé' }).locator('li').filter({ hasText: 'Mã vé' })
+    const codes = lan.getByRole('region', { name: 'Vé của bạn' }).getByRole('listitem')
     await expect(codes).toHaveCount(1)
     await expect(codes).toContainText('Ghế A01')
     const ticketId = await codes.locator('code').innerText()
@@ -361,7 +363,7 @@ test('AC-01–AC-03, AC-08, AC-10 · Mua A01, kiểm quyền xem và khôi phụ
     expect(lanOrders.filter(entry => entry.eventName === event.name)).toMatchObject([
       { bookingId: order.bookingId, sessionId, ticketCount: 1 },
     ])
-    const orderLink = fresh.getByRole('link').filter({ hasText: event.name })
+    const orderLink = orderCardLink(fresh, event.name)
     await expect(orderLink).toHaveAccessibleName(/A01.*19:00/)
     await orderLink.click()
     await expect(label(fresh, ticketId)).toBeVisible()
@@ -433,7 +435,7 @@ test('AC-06–AC-07 · Lan hết hạn giữ A01 và Minh giữ lại đúng su�
     const beforeReload = await secondsLeft()
     expect(beforeReload).toBeGreaterThan(0)
     await expect(deadline).toHaveAttribute('datetime', first.expiresAt)
-    await expect(button(lan, 'Thanh toán mô phỏng')).toBeEnabled()
+    await expect(button(lan, 'Thanh toán thử')).toBeEnabled()
 
     const reloadRequest = api(lan, orderPath)
     await lan.reload()
@@ -456,10 +458,10 @@ test('AC-06–AC-07 · Lan hết hạn giữ A01 và Minh giữ lại đúng su�
     await expect(label(lan, 'Chờ thanh toán')).toBeVisible()
 
     // Let the live Render server reach the original deadline without changing either clock.
-    await expect(label(lan, 'Đã hết hạn')).toBeVisible({ timeout: 195_000 })
+    await expect(label(lan, 'Đơn hết hạn')).toBeVisible({ timeout: 195_000 })
     await expect(timer).toHaveCount(0)
     await expect(label(lan, '0 vé')).toBeVisible()
-    await expect(button(lan, 'Thanh toán mô phỏng')).toHaveCount(0)
+    await expect(button(lan, 'Thanh toán thử')).toHaveCount(0)
 
     await selectEvent(minh, event)
     await availableA01(minh, '19:00')
@@ -473,7 +475,7 @@ test('AC-06–AC-07 · Lan hết hạn giữ A01 và Minh giữ lại đúng su�
     expect(lanOrders.filter(entry => entry.eventName === event.name)).toMatchObject([
       { bookingId: first.bookingId, sessionId, status: 'EXPIRED', ticketCount: 0, expiresAt: first.expiresAt },
     ])
-    const oldOrder = lan.getByRole('link').filter({ hasText: event.name })
+    const oldOrder = orderCardLink(lan, event.name)
     await expect(oldOrder).toHaveAccessibleName(/A01.*19:00/)
     const oldDetail = api(lan, orderPath)
     const oldSummary = api(lan, orderPath + '/payment-summary')
@@ -490,7 +492,7 @@ test('AC-06–AC-07 · Lan hết hạn giữ A01 và Minh giữ lại đúng su�
     expect(await summary.json()).toMatchObject({
       bookingId: first.bookingId, bookingStatus: 'EXPIRED', attempts: [], tickets: [], canRetry: false,
     })
-    await expect(label(lan, 'Đã hết hạn')).toBeVisible()
+    await expect(label(lan, 'Đơn hết hạn')).toBeVisible()
     await expect(label(lan, '0 vé')).toBeVisible()
     await testInfo.attach('render-expiry', {
       contentType: 'application/json',

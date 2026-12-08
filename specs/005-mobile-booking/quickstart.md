@@ -61,3 +61,15 @@ Ngày 09/12/2026, kiểm trên Windows với Java 25, PostgreSQL 18 Testcontaine
 | Playwright cục bộ | 6 bài đạt. Hai phiên khách đi qua hai lối đăng nhập, thấy giá mới, cùng xác nhận A01 và chỉ một phiên thấy đồng hồ giữ. Khách còn lại được chọn A02 trong cùng suất. Form đăng nhập ở 360 px không tràn ngang. |
 
 Playwright dùng dữ liệu và phản hồi mô phỏng. Kiểm thử API chạy trên PostgreSQL cục bộ. Nghiệm thu Supabase và Render thuộc mốc triển khai.
+
+## Kết quả mốc 3 · T016–T020
+
+Ngày 09/12/2026, kiểm trên Windows với Java 25, PostgreSQL 18 Testcontainers và Chrome.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Maven verify | 74 bài đạt. Các bộ checkout, thanh toán muộn và giữ ghế xác nhận đúng 1 vé khi thu trong hạn, 0 vé khi thu muộn, dữ liệu đơn V4 còn đọc được sau V5 và quyền chi tiết thuộc chủ đơn. |
+| Vitest và Vite build | 28 bài đạt, build thành công với cấu hình đăng nhập và thanh toán thử. Kết quả thanh toán, trạng thái đơn và số vé được đối chiếu riêng. Có ca thất bại rồi thử lại trong hạn gốc, hết hạn với mã lần thử và 0 vé, thu muộn có mã tra cứu, đơn cũ không có lịch sử thanh toán và phản hồi đến sau khi đổi tài khoản. |
+| Playwright cục bộ | 6 bài đạt. Lan mở đúng vé sau khi đăng nhập lại và mở được đơn hết hạn từ **Đơn của tôi**. Minh nhận màn hình không tìm thấy khi mở link cũ hoặc bấm Back. Màn hình vé và đơn hết hạn vừa ở 360 px, kể cả khi mã lần thử dài. |
+
+Playwright dùng phản hồi mô phỏng. Các kịch bản Supabase dev và Render đã cập nhật theo nhãn và thao tác của giao diện mới. Chạy thực tế trên hai dịch vụ là T022–T023.

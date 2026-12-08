@@ -255,7 +255,7 @@ async function runSmoke() {
     assert.equal((await responses[1 - winner].json()).code, 'SEAT_HELD')
     await expect(pages[1 - winner].getByRole('alert')).toContainText('A01')
     assert.match(order.bookingId, /^[a-f0-9-]{36}$/)
-    await pages[winner].getByRole('button', { name: 'Thanh toán mô phỏng', exact: true }).click()
+    await pages[winner].getByRole('button', { name: 'Thanh toán thử', exact: true }).click()
     await expect(pages[winner].getByText('Đã xác nhận', { exact: true })).toBeVisible()
     await expect(pages[winner].getByText('1 vé', { exact: true })).toBeVisible()
     await pages[winner].reload()

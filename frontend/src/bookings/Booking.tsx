@@ -3,8 +3,7 @@ import type { Access } from '../api/CatalogList'
 import { Checkout } from '../payments/Checkout'
 import type { BookingStatus } from '../payments/checkoutApi'
 import { money, showTime } from './format'
-import { bookingStatusLabels } from './bookingList'
-import { eventSessionHref, eventsHref } from './bookingLinks'
+import { eventSessionHref, eventsHref, myBookingsHref } from './bookingLinks'
 
 interface Detail {
   eventName: string, startsAt: string, seatNumber: string, bookedPrice: string, currency: string,
@@ -85,23 +84,31 @@ export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bo
   const returnToSession = status === 'EXPIRED' && detail?.eventId &&
     (detail.eventVisibility === 'PUBLIC' || detail.eventVisibility === 'DEMO_ONLY')
     ? eventSessionHref(detail.eventId, detail.sessionId, detail.eventVisibility === 'DEMO_ONLY') : null
-  return <section><h1 tabIndex={-1}>Thông tin giữ ghế</h1>
+  const finished = status === 'EXPIRED' || status === 'CONFIRMED'
+  const orderDetails = detail && <dl className="receipt">
+    <dt>Giờ tham dự · Giờ Việt Nam</dt><dd><time dateTime={detail.startsAt}>{showTime.format(new Date(detail.startsAt))}</time></dd>
+    <dt>Ghế</dt><dd>{detail.seatNumber}</dd>
+    <dt>Giá đã chốt</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>
+    <dt>Hạn giữ ghế · Giờ Việt Nam</dt><dd><time dateTime={detail.expiresAt}>{showTime.format(new Date(detail.expiresAt))}</time></dd>
+  </dl>
+  return <section className="booking-view"><h1 tabIndex={-1}>{finished ? 'Kết quả đặt vé' : 'Thông tin giữ ghế'}</h1>
     {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => reload.current()}>Thử lại</button></>}
     {!error && !detail && <p role="status">Đang tải đơn giữ ghế…</p>}
-    {detail && <><h2>{detail.eventName}</h2><p role="status">{status && bookingStatusLabels[status]}</p>
+    {detail && <>
+      {!finished && <h2>{detail.eventName}</h2>}
       {status === 'PENDING_PAYMENT' && <div className="hold-clock">
         <span>Còn lại để thanh toán</span><strong role="timer">{clock}</strong>
       </div>}
-      <dl className="receipt">
-        <dt>Suất diễn · Giờ Việt Nam</dt><dd><time dateTime={detail.startsAt}>{showTime.format(new Date(detail.startsAt))}</time></dd>
-        <dt>Ghế</dt><dd>{detail.seatNumber}</dd>
-        <dt>Giá đã chốt</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>
-        <dt>Hạn giữ ghế · Giờ Việt Nam</dt><dd><time dateTime={detail.expiresAt}>{showTime.format(new Date(detail.expiresAt))}</time></dd>
-      </dl>
+      {!finished && orderDetails}
       <Checkout bookingId={bookingId} userId={userId} token={token} onUnauthorized={onUnauthorized}
-        snapshot={detail} canPay={status === 'PENDING_PAYMENT' && seconds > 0 && !error} onStatus={setPaymentStatus} />
+        snapshot={detail} orderStatus={status ?? detail.status}
+        canPay={status === 'PENDING_PAYMENT' && seconds > 0 && !error} onStatus={setPaymentStatus} />
+      {finished && <div className="booking-details"><h2>{detail.eventName}</h2>{orderDetails}</div>}
     </>}
-    <a className="secondary route-link" href={returnToSession ?? eventsHref}>
-      {returnToSession ? 'Quay lại chọn ghế' : 'Quay lại chọn sự kiện'}</a>
+    <div className="booking-navigation">
+      {finished && detail && <a className="primary route-link" href={myBookingsHref}>Xem đơn của tôi</a>}
+      <a className="secondary route-link" href={returnToSession ?? eventsHref}>
+        {returnToSession ? 'Quay lại chọn ghế' : 'Quay lại chọn sự kiện'}</a>
+    </div>
   </section>
 }

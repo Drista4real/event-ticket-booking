@@ -25,7 +25,32 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
       - name: Verify backend
-        run: ./mvnw --batch-mode --no-transfer-progress verify
+        shell: bash
+        run: |
+          maven=./mvnw
+          if ! MVNW_VERBOSE=true timeout 60s "$maven" --version; then
+            echo "Maven Wrapper setup failed. Downloading the pinned release from the Apache archive."
+            distribution_url="$(sed -n 's/^distributionUrl=//p' .mvn/wrapper/maven-wrapper.properties)"
+            archive="${distribution_url##*/}"
+            version="${archive#apache-maven-}"
+            version="${version%-bin.zip}"
+            archive_url="https://archive.apache.org/dist/maven/maven-${version%%.*}/$version/binaries/$archive"
+            download_dir="$(mktemp -d)"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --retry 2 --max-time 45 --retry-max-time 60 \
+              --output "$download_dir/$archive" "$archive_url"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --retry 2 --max-time 45 --retry-max-time 60 \
+              --output "$download_dir/$archive.sha512" "$archive_url.sha512"
+            (
+              cd "$download_dir"
+              printf '%s  %s\n' "$(cat "$archive.sha512")" "$archive" | sha512sum --check
+              unzip -q "$archive"
+            )
+            maven="$download_dir/apache-maven-$version/bin/mvn"
+            "$maven" --version
+          fi
+          "$maven" --batch-mode --no-transfer-progress verify
 
   frontend:
     name: Frontend · Unit tests and build

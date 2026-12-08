@@ -74,7 +74,7 @@ export function App({client}: { client: SupabaseClient }) {
 
   return <><header><div className="bar"><a className="brand" href={eventsHref}>Đặt vé</a>
     {session && !busy && <nav className="bar-actions" aria-label="Tài khoản">
-      <a className="account-link" href={myBookingsHref} aria-current={hash === myBookingsHref ? 'page' : undefined}>Đơn/vé của tôi</a>
+      <a className="account-link" href={myBookingsHref} aria-current={hash === myBookingsHref ? 'page' : undefined}>Đơn của tôi</a>
       <button className="secondary" onClick={() => void leave(false)}>Đăng xuất</button>
     </nav>}
     {session === null && !signingIn && <a className="secondary route-link" href={signInHref}

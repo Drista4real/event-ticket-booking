@@ -15,7 +15,8 @@ const serverNow = '2027-01-20T11:05:00Z'
 const detail = {eventId: 'show', name: 'Workshop làm gốm', imageUrl: null, priceFrom: '150000.00', nextStartsAt: startsAt,
   sessions: [{sessionId: 'early', startsAt}, {sessionId: 'late', startsAt: '2027-01-20T14:00:00Z'}]}
 
-function startGuest(initial: Session | null = null, hash = '#/events/show') {
+function startGuest(initial: Session | null = null, hash = '#/events/show',
+  readOrder?: (url: string, init: RequestInit) => Promise<Response>) {
   window.history.replaceState(null, '', '/' + hash)
   const client = createClient('https://guest.example.test', 'test-public-key', {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
@@ -41,6 +42,7 @@ function startGuest(initial: Session | null = null, hash = '#/events/show') {
   const requests: { seatId: string; expectedPrice: string }[] = []
   const state = { price: '150000.00', available: true, rejectHold: false }
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (readOrder && url.startsWith('/api/v1/bookings') && init) return readOrder(url, init)
     if (url === '/api/v1/catalog/events') return Response.json([detail])
     if (url === '/api/v1/catalog/events/show') return Response.json(detail)
     if (url.endsWith('/early/seats')) return Response.json({ sessionId: 'early', serverNow, saleStatus: 'OPEN',
@@ -58,7 +60,7 @@ function startGuest(initial: Session | null = null, hash = '#/events/show') {
     throw Error('Unexpected request: ' + url)
   })
   render(<App client={client} />)
-  return { state, requests, signIn }
+  return {state, requests, signIn, switchTo: (id: string) => emit('SIGNED_IN', sessionFor(id))}
 }
 
 async function chooseA01() {
@@ -196,4 +198,32 @@ it('keeps the new account when a logout triggered by the old token finishes late
   await act(async () => { emit('SIGNED_IN', sessionFor('minh')); finishLogout() })
   expect(await screen.findByRole('link', {name: /Sự kiện của Minh/})).toBeDefined()
   expect(screen.queryByText('Sự kiện của Lan')).toBeNull()
+})
+
+it('discards a payment summary that arrives after the account changes on the same order URL', async () => {
+  let signal: AbortSignal | null | undefined
+  let finishSummary: (() => void) | undefined
+  const expiresAt = '2027-01-20T11:08:00Z'
+  const {switchTo} = startGuest(sessionFor('lan'), '#/bookings/lan-order', async (url, init) => {
+    const token = new Headers(init.headers).get('Authorization')
+    if (token === 'Bearer minh') return new Response(null, {status: 404})
+    if (url.endsWith('/payment-summary')) {
+      signal = init.signal
+      return new Promise(resolve => {
+        finishSummary = () => resolve(Response.json({bookingId:'lan-order', bookingStatus:'CONFIRMED', expiresAt,
+          attempts:[{attemptId:'lan-payment', status:'SUCCESS'}], reviews:[],
+          tickets:[{ticketId:'lan-private-ticket', seatNumber:'A01'}], canRetry:false}))
+      })
+    }
+    return Response.json({bookingId:'lan-order', eventName:'Sự kiện của Lan', startsAt, seatNumber:'A01',
+      bookedPrice:'150000', currency:'VND', status:'CONFIRMED', expiresAt, serverNow})
+  })
+  await waitFor(() => expect(finishSummary).toBeDefined())
+  await act(async () => switchTo('minh'))
+  await screen.findByText('Không tìm thấy đơn giữ ghế.')
+  expect(signal?.aborted).toBe(true)
+  await act(async () => finishSummary?.())
+  expect(screen.queryByText('Sự kiện của Lan')).toBeNull()
+  expect(screen.queryByText('lan-payment')).toBeNull()
+  expect(screen.queryByText('lan-private-ticket')).toBeNull()
 })
