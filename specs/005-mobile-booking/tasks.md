@@ -48,14 +48,14 @@ Mỗi mốc có thể làm trên một nhánh `feature/*` từ `develop` và có
 
 ### Backend
 
-- [ ] T016 [US3] **Kiểm thử backend** · Chạy hồi quy hợp đồng ở `backend/src/test/java/vn/eventbooking/WebMockCheckoutTest.java`, `backend/src/test/java/vn/eventbooking/LatePaymentTest.java` và `backend/src/test/java/vn/eventbooking/SeatHoldApiTest.java`. Bao phủ thu đúng hạn đúng 1 vé, thu muộn 0 vé, đọc đơn V4 và quyền chủ đơn sau V5. AC-08–11.
+- [x] T016 [US3] **Kiểm thử backend** · Chạy hồi quy hợp đồng ở `backend/src/test/java/vn/eventbooking/WebMockCheckoutTest.java`, `backend/src/test/java/vn/eventbooking/LatePaymentTest.java` và `backend/src/test/java/vn/eventbooking/SeatHoldApiTest.java`. Bao phủ thu đúng hạn đúng 1 vé, thu muộn 0 vé, đọc đơn V4 và quyền chủ đơn sau V5. AC-08–11.
 
 ### Frontend
 
-- [ ] T017 [P] [US3] **Kiểm thử trước** · Cập nhật `frontend/src/payments/Checkout.test.tsx`, `frontend/src/auth/App.test.tsx` và `frontend/e2e/account-switch.spec.ts` để kiểm tiền/đơn/vé độc lập, mã tra cứu, trạng thái hết hạn, xem lại vé và phản hồi đến sau khi đổi Lan sang Minh. Có thể làm song song T016. AC-08–11, AC-18.
-- [ ] T018 [US3] **Frontend** · Chỉnh `frontend/src/payments/Checkout.tsx` theo mẫu kết quả và vé. Dùng giá đã chốt, trạng thái, hạn giữ và vé từ máy chủ. Kiểm retry trong hạn và rõ kết quả khi hết hạn mà lần thanh toán còn chờ.
-- [ ] T019 [US3] **Frontend** · Chỉnh `frontend/src/bookings/MyBookings.tsx` và `frontend/src/bookings/BookingArea.tsx` để mở **Xem vé** hoặc **Xem đơn** theo trạng thái. Giữ link cũ và hủy phản hồi ngoài phiên hiện tại.
-- [ ] T020 [US3] **Kiểm thử mốc** · Chạy bộ checkout và `frontend/e2e/account-switch.spec.ts`. Kiểm xác nhận đúng 1 vé, hết hạn còn chờ có mã và 0 vé, thu muộn, thử lại trong hạn và tìm lại đơn bằng người đúng quyền. Qua SC-02–04.
+- [x] T017 [P] [US3] **Kiểm thử trước** · Cập nhật `frontend/src/payments/Checkout.test.tsx`, `frontend/src/auth/App.test.tsx` và `frontend/e2e/account-switch.spec.ts` để kiểm tiền/đơn/vé độc lập, mã tra cứu, trạng thái hết hạn, xem lại vé và phản hồi đến sau khi đổi Lan sang Minh. Có thể làm song song T016. AC-08–11, AC-18.
+- [x] T018 [US3] **Frontend** · Chỉnh `frontend/src/payments/Checkout.tsx` theo mẫu kết quả và vé. Dùng giá đã chốt, trạng thái, hạn giữ và vé từ máy chủ. Kiểm retry trong hạn và rõ kết quả khi hết hạn mà lần thanh toán còn chờ.
+- [x] T019 [US3] **Frontend** · Chỉnh `frontend/src/bookings/MyBookings.tsx` và `frontend/src/bookings/BookingArea.tsx` để mở **Xem vé** hoặc **Xem đơn** theo trạng thái. Giữ link cũ và hủy phản hồi ngoài phiên hiện tại.
+- [x] T020 [US3] **Kiểm thử mốc** · Chạy bộ checkout và `frontend/e2e/account-switch.spec.ts`. Kiểm xác nhận đúng 1 vé, hết hạn còn chờ có mã và 0 vé, thu muộn, thử lại trong hạn và tìm lại đơn bằng người đúng quyền. Qua SC-02–04.
 
 ## Mốc 4 · Nghiệm thu sáu màn hình
 

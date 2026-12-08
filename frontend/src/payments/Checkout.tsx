@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Access } from '../api/CatalogList'
+import { bookingStatusLabels } from '../bookings/bookingList'
+import { showTime } from '../bookings/format'
 import { checkoutApi, CheckoutError, type BookingStatus, type Summary } from './checkoutApi'
 
 interface Intent {
@@ -10,12 +12,13 @@ interface Intent {
 interface Props extends Access {
   bookingId: string
   userId: string
-  snapshot: object
+  snapshot: { eventName: string; startsAt: string }
+  orderStatus: BookingStatus
   canPay: boolean
   onStatus: (status: BookingStatus) => void
 }
 
-const labels = { PENDING: 'Chưa rõ kết quả thanh toán', FAILED: 'Thanh toán thất bại', SUCCESS: 'Đã thu tiền' }
+const attemptLabels = { PENDING: 'Đang chờ', FAILED: 'Thất bại', SUCCESS: 'Đã thu tiền' }
 const reviewReasons: Record<string, string> = {
   HOLD_EXPIRED: 'Khoản thu đến sau hạn giữ ghế',
   HOLD_UNAVAILABLE: 'Khoản thu cho ghế không còn giữ',
@@ -32,7 +35,64 @@ function readIntent(key: string): Intent | null {
   }
 }
 
-export function Checkout({ bookingId, userId, token, onUnauthorized, snapshot, canPay, onStatus }: Props) {
+function paymentResult(summary: Summary) {
+  if (summary.reviews.some(review => review.reason === 'HOLD_EXPIRED')) {
+    return 'Đã nhận thanh toán sau giờ giữ ghế'
+  }
+  if (summary.attempts.some(attempt => attempt.status === 'SUCCESS')) return 'Đã thanh toán'
+  if (summary.attempts.some(attempt => attempt.status === 'PENDING')) return 'Chưa có kết quả thanh toán'
+  return summary.attempts.length ? 'Thanh toán thất bại' : 'Chưa có lần thanh toán'
+}
+
+function CheckoutResult({summary, orderStatus, snapshot, enabled}: {
+  summary: Summary | null, orderStatus: BookingStatus, snapshot: Props['snapshot'], enabled: boolean
+}) {
+  return <>
+    <div role="status" aria-label="Kết quả thanh toán và đơn">
+      <dl className="payment-overview">
+        {summary && <div>
+          <dt>{enabled ? 'Thanh toán thử' : 'Thanh toán'}</dt>
+          <dd>{paymentResult(summary)}</dd>
+        </div>}
+        <div>
+          <dt>Đơn đặt vé</dt>
+          <dd data-status={orderStatus}><span>{bookingStatusLabels[orderStatus]}</span>
+            {summary && <>{' · '}<span>{summary.tickets.length} vé</span></>}
+          </dd>
+        </div>
+      </dl>
+    </div>
+    {summary && summary.tickets.length > 0 && <section className="issued-tickets" aria-labelledby="issued-tickets-title">
+      <h2 id="issued-tickets-title">Vé của bạn</h2>
+      <ul role="list">{summary.tickets.map(ticket => <li key={ticket.ticketId}>
+        <article className="ticket-card">
+          <h3>{snapshot.eventName}</h3>
+          <time dateTime={snapshot.startsAt}>{showTime.format(new Date(snapshot.startsAt))}</time>
+          <dl>
+            <div><dt>Ghế</dt><dd>{ticket.seatNumber}</dd></div>
+            <div><dt>Mã vé</dt><dd><code>{ticket.ticketId}</code></dd></div>
+          </dl>
+        </article>
+      </li>)}</ul>
+    </section>}
+    {summary && summary.attempts.length > 0 && <ul className="payment-references" role="list">
+      {summary.attempts.map(attempt => <li key={attempt.attemptId}>
+        <span>Mã lần thử{summary.attempts.length > 1 && ' · ' + attemptLabels[attempt.status]}</span>
+        <code>{attempt.attemptId}</code>
+      </li>)}
+    </ul>}
+    {summary && summary.reviews.length > 0 && <section className="payment-review">
+      <h3>Đang đối soát</h3>
+      <ul className="payment-references" role="list">{summary.reviews.map(review => <li key={review.reference + ':' + review.reason}>
+        <strong>{reviewReasons[review.reason] ?? 'Khoản thu cần kiểm tra'}</strong>
+        <span>Mã tra cứu</span>
+        <code>{review.reference}</code>
+      </li>)}</ul>
+    </section>}
+  </>
+}
+
+export function Checkout({ bookingId, userId, token, onUnauthorized, snapshot, orderStatus, canPay, onStatus }: Props) {
   const storageKey = 'checkout-intent:' + userId + ':' + bookingId
   const [intent, setIntent] = useState(() => readIntent(storageKey))
   const [summary, setSummary] = useState<Summary | null>(null)
@@ -120,35 +180,14 @@ export function Checkout({ bookingId, userId, token, onUnauthorized, snapshot, c
   const enabled = import.meta.env.VITE_ENABLE_MOCK_CHECKOUT === 'true'
   const action = enabled && canPay && summary?.bookingStatus === 'PENDING_PAYMENT' &&
     (intent || summary.canRetry)
-  const actionLabel = intent ? 'Tiếp tục thanh toán mô phỏng'
-    : summary?.attempts.some(attempt => attempt.status === 'FAILED') ? 'Thử lại thanh toán mô phỏng'
-      : 'Thanh toán mô phỏng'
+  const actionLabel = intent ? 'Tiếp tục thanh toán thử'
+    : summary?.attempts.some(attempt => attempt.status === 'FAILED') ? 'Thử thanh toán lại'
+      : 'Thanh toán thử'
 
   return <section className="checkout" aria-label="Thanh toán và vé">
-    <h2>Thanh toán và vé</h2>
     {error && <p role="alert">{error}</p>}
     {!summary && !error && <p>Đang tải kết quả thanh toán…</p>}
-    {summary && <>
-      {summary.attempts.length === 0 && <p>Chưa có lần thanh toán.</p>}
-      {summary.attempts.length > 0 && <ul className="payment-results">
-        {summary.attempts.map(attempt => <li key={attempt.attemptId}>
-          <strong>{labels[attempt.status]}</strong>
-          <div>Mã lần thử <code>{attempt.attemptId}</code></div>
-        </li>)}
-      </ul>}
-      {summary.reviews.length > 0 && <>
-        <h3>Đang đối soát</h3>
-        <ul className="payment-results">{summary.reviews.map(review => <li key={review.reference + ':' + review.reason}>
-          {reviewReasons[review.reason] ?? 'Khoản thu cần kiểm tra'}
-          <div>Mã tra cứu <code>{review.reference}</code></div>
-        </li>)}</ul>
-      </>}
-      <p aria-live="polite">{summary.tickets.length} vé</p>
-      {summary.tickets.length > 0 && <ul className="payment-results">{summary.tickets.map(ticket => <li key={ticket.ticketId}>
-        <strong>Ghế {ticket.seatNumber}</strong>
-        <div>Mã vé <code>{ticket.ticketId}</code></div>
-      </li>)}</ul>}
-    </>}
+    <CheckoutResult summary={summary} orderStatus={orderStatus} snapshot={snapshot} enabled={enabled} />
     {action && <button type="button" className="primary" disabled={busy} onClick={() => run.current(intent ?? { key: crypto.randomUUID() })}>
       {actionLabel}
     </button>}

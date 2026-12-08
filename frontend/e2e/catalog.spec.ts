@@ -117,7 +117,7 @@ test('public browsing survives signing out and an expired private session', asyn
   await expect(page.getByRole('heading', {name:'Sự kiện sắp tới'})).toBeVisible()
   await page.getByRole('link', {name:'Đăng nhập', exact: true}).click()
   await signIn(page)
-  await page.getByRole('link', {name:'Đơn/vé của tôi'}).click()
+  await page.getByRole('link', {name:'Đơn của tôi', exact: true}).click()
   await expect(page.getByLabel('Email')).toBeVisible()
   await expect(page.getByText(/Phiên đăng nhập đã hết hạn/)).toBeVisible()
   await page.getByRole('link', {name:'Đặt vé', exact: true}).click()

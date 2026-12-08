@@ -122,17 +122,61 @@ legend { margin-bottom: .6rem; font-weight: 700 }
   color: var(--card);
 }
 .hold-clock strong { font-size: 2.5rem; font-variant-numeric: tabular-nums; color: #ffd1ad }
-.checkout { max-width: 40rem; margin-block: 2rem; padding-block-start: 1.5rem; border-top: 1px solid var(--line) }
-.checkout h2 { margin-bottom: 1rem }
+.booking-view, .orders-view { max-width: 44rem }
+.booking-view .receipt { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: .55rem 1rem; overflow-wrap: anywhere }
+.booking-details { margin-block: 1.25rem; padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--card) }
+.booking-details h2 { margin: 0; font-size: 1.45rem }
+.booking-details .receipt { margin-block: .75rem 0 }
+.booking-navigation { display: flex; flex-wrap: wrap; gap: .65rem }
+.booking-navigation .route-link { justify-content: center; text-align: center }
+.booking-navigation .primary { text-decoration: none; font-weight: 700 }
+.checkout { margin-block: 1.25rem }
 .checkout button { margin-inline-end: .6rem; margin-block-end: .6rem }
-.payment-results { margin: 0 0 1.25rem; padding-inline-start: 1.2rem }
-.payment-results li { margin-block-end: .5rem; overflow-wrap: anywhere }
+.payment-overview, .ticket-card, .booking-card, .payment-review {
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: var(--card);
+}
+.payment-overview { margin: 0 0 1rem; padding-inline: 1rem }
+.payment-overview > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: .7rem; padding-block: .75rem }
+.payment-overview > div + div { border-block-start: 1px solid var(--line) }
+.payment-overview dd { margin: 0; text-align: end; font-weight: 700; overflow-wrap: anywhere }
+.payment-overview [data-status=CONFIRMED], .booking-status[data-status=CONFIRMED] { color: #235844 }
+.payment-overview [data-status=EXPIRED], .booking-status[data-status=EXPIRED] { color: #873921 }
+.issued-tickets h2 { margin: 1.1rem 0 .65rem; font-size: 1.5rem }
+.issued-tickets ul, .payment-references { list-style: none; margin: 0 0 1rem; padding: 0 }
+.issued-tickets li + li { margin-top: .65rem }
+.ticket-card { border-block-start: 3px solid var(--accent); padding-block-start: .85rem; overflow-wrap: anywhere }
+.ticket-card h3 { margin: 0 1rem .25rem; font: 1.45rem/1.2 var(--display-font) }
+.ticket-card > time { display: block; margin-inline: 1rem; color: var(--muted) }
+.ticket-card dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 1rem;
+  margin: .8rem 0 0;
+  padding: .75rem 1rem;
+  border-block-start: 1px dashed #b5a4bb;
+}
+.ticket-card dd, .booking-card dd { margin: 0; font-weight: 700 }
+.ticket-card dt, .booking-card dt, .payment-references span { color: var(--muted); font-size: .875rem }
+.ticket-card code, .payment-references code { color: var(--accent) }
+.payment-references { display: grid; gap: .55rem; overflow-wrap: anywhere }
+.payment-references li { display: grid; gap: .15rem }
+.payment-review { padding: .8rem 1rem; margin: .8rem 0 1rem }
+.payment-review h3 { margin: 0 0 .5rem; font-size: 1rem }
+.payment-review .payment-references { margin: 0 }
 .booking-history a, .seats a { color: var(--accent); text-underline-offset: .2em }
 .account-link[aria-current=page] { font-weight: 700; text-decoration-thickness: .13em }
 .booking-history { display: grid; gap: .8rem; list-style: none; margin: 1.5rem 0; padding: 0 }
-.booking-history li { border: 1px solid var(--line); border-radius: .55rem; padding: 1rem; background: var(--card) }
-.booking-history h2 { font-size: 1.5rem; margin-bottom: .75rem }
-.booking-history h2 time { display: block; margin-top: .35rem; font: 1rem/1.4 system-ui, sans-serif }
-.booking-history .receipt { grid-template-columns: repeat(2, minmax(0, max-content)); margin-block: .75rem 0 }
-.booking-history .receipt dd { overflow-wrap: anywhere }
+.booking-card { padding: 1rem; overflow-wrap: anywhere }
+.booking-card-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .5rem .8rem }
+.booking-card h2 { font-size: 1.5rem; margin: 0 }
+.booking-card time { color: var(--muted) }
+.booking-card > time { display: block; margin-block-start: .35rem }
+.booking-status { border-radius: .4rem; padding: .18rem .45rem; background: var(--accent-light); color: var(--accent); font-weight: 700; font-size: .85rem }
+.booking-status[data-status=CONFIRMED] { background: #eaf4eb }
+.booking-status[data-status=EXPIRED] { background: #faeee2 }
+.booking-card-details { display: flex; flex-wrap: wrap; gap: .65rem 1.25rem; margin-block: .8rem }
+.booking-card-details > div { min-inline-size: 0; max-inline-size: 100% }
+.booking-card .route-link { font-weight: 700 }
 .route-link { border-radius: .55rem; text-underline-offset: .2em }
