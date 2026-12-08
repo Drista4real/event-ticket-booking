@@ -10,20 +10,20 @@ Mỗi mốc có thể làm trên một nhánh `feature/*` từ `develop` và có
 
 ### Chuẩn bị
 
-- [ ] T001 **Kiểm thử** · Chạy bộ nền theo [quickstart](quickstart.md), xác định fixture V4 cần giữ ở `backend/src/test/java/vn/eventbooking/EventCatalogFixture.java`, xác nhận ba sự kiện công khai và hai lượt thử sẽ dùng trong `scripts/demo/`.
+- [x] T001 **Kiểm thử** · Chạy bộ nền theo [quickstart](quickstart.md), xác định fixture V4 cần giữ ở `backend/src/test/java/vn/eventbooking/EventCatalogFixture.java`, xác nhận ba sự kiện công khai và hai lượt thử sẽ dùng trong `scripts/demo/`.
 
 ### Backend
 
-- [ ] T002 [US1] **Kiểm thử trước** · Mở rộng `backend/src/test/java/vn/eventbooking/EventCatalogTest.java`, `backend/src/test/java/vn/eventbooking/SeatCatalogTest.java` và `backend/src/test/java/vn/eventbooking/DemoProfileTest.java` cho GET vãng lai, kiểm phạm vi qua ID sự kiện/suất, danh sách sắp tới, ghế hết hạn và tương thích V4. Bao phủ AC-01–03, AC-12.
-- [ ] T003 [US1] **Backend** · Thêm `backend/src/main/resources/db/migration/V5__add_event_visibility.sql` cho [Event.visibility và Event.imageUrl](data-model.md). Kiểm schema, đánh dấu fixture 004 tên hợp lệ, giữ các bản ghi khác ở trạng thái nội bộ và đọc được đơn V4.
-- [ ] T004 [US1] **Backend** · Tổ chức truy vấn trong `backend/src/main/java/vn/eventbooking/catalog/` và phân quyền trong `backend/src/main/java/vn/eventbooking/booking/api/BookingSecurity.java` theo [EventCard, SessionInventory](data-model.md) và [hợp đồng GET](contracts/mobile-booking.md). Khóa phạm vi ở mọi đường đọc, dùng chung phép chiếu ghế hết hạn và kiểm định URL ảnh trước khi trả ra.
-- [ ] T005 [US1] **Backend và dữ liệu** · Cập nhật `scripts/demo/seed.sql`, `scripts/demo/Invoke-DemoData.ps1` và `scripts/demo/tests/Invoke-DemoData.Tests.ps1` cho phạm vi fixture và link theo manifest. Tạo `scripts/demo/seed-public-catalog.sql` cho ba sự kiện công khai với ID ổn định. Kiểm chạy lại, dọn theo phạm vi và lưu nguyên đơn cũ.
+- [x] T002 [US1] **Kiểm thử trước** · Mở rộng `backend/src/test/java/vn/eventbooking/EventCatalogTest.java`, `backend/src/test/java/vn/eventbooking/SeatCatalogTest.java` và `backend/src/test/java/vn/eventbooking/DemoProfileTest.java` cho GET vãng lai, kiểm phạm vi qua ID sự kiện/suất, danh sách sắp tới, ghế hết hạn và tương thích V4. Bao phủ AC-01–03, AC-12.
+- [x] T003 [US1] **Backend** · Thêm `backend/src/main/resources/db/migration/V5__add_event_visibility.sql` cho [Event.visibility và Event.imageUrl](data-model.md). Kiểm schema, đánh dấu fixture 004 tên hợp lệ, giữ các bản ghi khác ở trạng thái nội bộ và đọc được đơn V4.
+- [x] T004 [US1] **Backend** · Tổ chức truy vấn trong `backend/src/main/java/vn/eventbooking/catalog/` và phân quyền trong `backend/src/main/java/vn/eventbooking/booking/api/BookingSecurity.java` theo [EventCard, SessionInventory](data-model.md) và [hợp đồng GET](contracts/mobile-booking.md). Khóa phạm vi ở mọi đường đọc, dùng chung phép chiếu ghế hết hạn và kiểm định URL ảnh trước khi trả ra.
+- [x] T005 [US1] **Backend và dữ liệu** · Cập nhật `scripts/demo/seed.sql`, `scripts/demo/Invoke-DemoData.ps1` và `scripts/demo/tests/Invoke-DemoData.Tests.ps1` cho phạm vi fixture và link theo manifest. Tạo `scripts/demo/seed-public-catalog.sql` cho ba sự kiện công khai với ID ổn định. Kiểm chạy lại, dọn theo phạm vi và lưu nguyên đơn cũ.
 
 ### Frontend
 
-- [ ] T006 [P] [US1] **Kiểm thử trước** · Cập nhật `frontend/src/catalog/Catalog.test.tsx` và `frontend/e2e/catalog.spec.ts` cho khách vãng lai, cả ba loại sự kiện, ảnh thiếu hoặc lỗi, đổi suất, suất chưa mở hoặc kín chỗ và link demo. Có thể viết theo hợp đồng trong lúc làm T002–T005.
-- [ ] T007 [US1] **Frontend** · Dựng kiểu dùng chung trong `frontend/src/style.css`, phần API đọc vãng lai trong `frontend/src/api/CatalogList.tsx` và trang chủ/chi tiết trong `frontend/src/catalog/`. Nối tại `frontend/src/auth/App.tsx` và `frontend/src/bookings/bookingLinks.ts`. Điều hướng công khai và link demo theo hợp đồng, hiển thị ảnh tùy chọn và fallback chữ.
-- [ ] T008 [US1] **Kiểm thử mốc** · Chạy `frontend/e2e/catalog.spec.ts` và các test catalog ở backend. Từ context chưa có phiên tìm đúng sự kiện và suất, đi qua link demo có đăng nhập và xác nhận fixture vắng mặt ở trang chủ. Qua SC-01.
+- [x] T006 [P] [US1] **Kiểm thử trước** · Cập nhật `frontend/src/catalog/Catalog.test.tsx` và `frontend/e2e/catalog.spec.ts` cho khách vãng lai, cả ba loại sự kiện, ảnh thiếu hoặc lỗi, đổi suất, suất chưa mở hoặc kín chỗ và link demo. Có thể viết theo hợp đồng trong lúc làm T002–T005.
+- [x] T007 [US1] **Frontend** · Dựng kiểu dùng chung trong `frontend/src/style.css`, phần API đọc vãng lai trong `frontend/src/api/CatalogList.tsx` và trang chủ/chi tiết trong `frontend/src/catalog/`. Nối tại `frontend/src/auth/App.tsx` và `frontend/src/bookings/bookingLinks.ts`. Điều hướng công khai và link demo theo hợp đồng, hiển thị ảnh tùy chọn và fallback chữ.
+- [x] T008 [US1] **Kiểm thử mốc** · Chạy `frontend/e2e/catalog.spec.ts` và các test catalog ở backend. Từ context chưa có phiên tìm đúng sự kiện và suất, đi qua link demo có đăng nhập và xác nhận fixture vắng mặt ở trang chủ. Qua SC-01.
 
 ## Mốc 2 · US2 · Đăng nhập và giữ ghế
 

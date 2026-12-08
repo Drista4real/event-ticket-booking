@@ -91,7 +91,7 @@ class SupabaseWebBookingIT {
         assertThat(lan).isNotEqualTo(minh);
         flyway.validate();
         String version = flyway.info().current().getVersion().getVersion();
-        assertThat(version).isEqualTo("4");
+        assertThat(version).isEqualTo("5");
         System.out.printf("Web acceptance fixture %s, Flyway V%s, PostgreSQL %s%n",
                 run, version, db.queryForObject("SHOW server_version", String.class));
 
@@ -143,9 +143,9 @@ class SupabaseWebBookingIT {
     private void seed() {
         var date = ZonedDateTime.now(VIETNAM).toLocalDate().plusDays(1);
         transactions.executeWithoutResult(tx -> {
-            db.update("INSERT INTO booking_app.events(id,name) VALUES (?,?)", emptyEvent, emptyName);
+            db.update("INSERT INTO booking_app.events(id,name,visibility) VALUES (?,?,'PUBLIC')", emptyEvent, emptyName);
             for (var show : shows) {
-                db.update("INSERT INTO booking_app.events(id,name) VALUES (?,?)", show.event(), show.name());
+                db.update("INSERT INTO booking_app.events(id,name,visibility) VALUES (?,?,'PUBLIC')", show.event(), show.name());
                 var time19 = Timestamp.from(date.atTime(LocalTime.of(19, 0)).atZone(VIETNAM).toInstant());
                 var time21 = Timestamp.from(date.atTime(LocalTime.of(21, 0)).atZone(VIETNAM).toInstant());
                 db.update("""
@@ -219,6 +219,7 @@ class SupabaseWebBookingIT {
         env.put("BACKEND_URL", "http://127.0.0.1:" + backendPort);
         env.put("BOOKING_WEB_GATEWAY_SECRET", GATEWAY_SECRET);
         env.put("BOOKING_WEB_EXPECTED_RUN", run);
+        env.put("BOOKING_WEB_EMPTY_EVENT_ID", emptyEvent.toString());
         env.put("BOOKING_WEB_FIXTURE_CLOCK", clockFile.toString());
         env.put("BOOKING_WEB_EVIDENCE_DIR", scratch.toString());
         var browser = process.start();

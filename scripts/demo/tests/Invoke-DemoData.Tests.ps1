@@ -145,8 +145,24 @@ try {
     Get-ChildItem (Join-Path $root 'backend/src/main/resources/db/migration') -Filter 'V*__*.sql' |
         Sort-Object Name | ForEach-Object { $null = Invoke-LocalSql ([IO.File]::ReadAllText($_.FullName)) }
 
+    $public = (& $entry -Mode SeedPublic -ProjectRef $project) | ConvertFrom-Json
+    Assert-Equal $public.events.Count 3 'Three public sample events'
+    $publicScheduleSql = @'
+SELECT s.id || ' ' || s.starts_at FROM booking_app.event_sessions s
+JOIN booking_app.events e ON e.id=s.event_id WHERE e.visibility='PUBLIC' ORDER BY s.id;
+'@
+    $publicSchedule = (Invoke-LocalSql $publicScheduleSql) -join '|'
+    Assert-Equal (Invoke-LocalSql "SELECT count(*) FROM booking_app.event_sessions s JOIN booking_app.events e ON e.id=s.event_id WHERE e.visibility='PUBLIC' AND s.starts_at>now();") '4' 'Public fixtures include an event with two upcoming slots'
+    $reseedPublic = (& $entry -Mode SeedPublic -ProjectRef $project) | ConvertFrom-Json
+    Assert-Equal ($reseedPublic.events.eventId -join '|') ($public.events.eventId -join '|') 'Public reseed preserves IDs'
+    Assert-Equal ((Invoke-LocalSql $publicScheduleSql) -join '|') $publicSchedule 'Public reseed preserves schedules'
+
     $first = (& $entry -Mode Seed -ProjectRef $project -ManifestPath $manifest) | ConvertFrom-Json
     Assert-Equal $first.status 'created' 'First seed creates a fixture'
+    foreach ($event in $first.events) {
+        Assert-Equal $event.path ('/#/demo/events/' + $event.eventId) 'Fixture has a dedicated route'
+    }
+    Assert-Equal (Invoke-LocalSql "SELECT count(*) FROM booking_app.events WHERE visibility='DEMO_ONLY';") '3' 'Private fixtures are scoped to demo'
     $originalManifest = [IO.File]::ReadAllText($manifest)
     Assert-Equal $originalManifest $persistedBeforeMigration 'Retry reuses the manifest saved before the failed seed'
     $shape = $originalManifest | ConvertFrom-Json
@@ -204,6 +220,9 @@ try {
     Assert-Rejected { & $entry -Mode Cleanup -ProjectRef $project -ManifestPath $invalidManifest -Apply } 'Manifest relationships are invalid'
 
     $eventId = $shape.events[0].eventId
+    $null = Invoke-LocalSql "UPDATE booking_app.events SET visibility='PUBLIC' WHERE id='$eventId';"
+    Assert-Rejected { & $entry -Mode Cleanup -ProjectRef $project -ManifestPath $manifest -Apply } 'Manifest does not match stored fixture'
+    $null = Invoke-LocalSql "UPDATE booking_app.events SET visibility='DEMO_ONLY' WHERE id='$eventId';"
     $null = Invoke-LocalSql "UPDATE booking_app.events SET name = name || ' altered' WHERE id = '$eventId';"
     Assert-Rejected { & $entry -Mode Seed -ProjectRef $project -ManifestPath $manifest } 'Manifest does not match stored fixture'
     $null = Invoke-LocalSql "UPDATE booking_app.events SET name = left(name, length(name)-8) WHERE id = '$eventId';"
@@ -232,6 +251,7 @@ try {
     Assert-Equal (& $entry -Mode Verify -ProjectRef $project -ManifestPath $otherManifest) $control 'Other run stays identical'
     Assert-Equal (Invoke-LocalSql "SELECT count(*) FROM booking_app.bookings WHERE id='$controlBooking';") '1' 'Foreign run booking remains'
     Assert-Equal (Invoke-LocalSql "SELECT count(*) FROM booking_app.events WHERE id='56ea327e-e83e-4a1d-bb39-334bc10ee027';") '1' 'Independent event remains'
+    Assert-Equal ((Invoke-LocalSql $publicScheduleSql) -join '|') $publicSchedule 'Cleanup leaves the public catalog intact'
     'PASS transactional cleanup and out-of-scope controls'
 } finally {
     $null = & docker rm -f -v $db 2>$null

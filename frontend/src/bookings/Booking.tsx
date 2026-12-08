@@ -12,7 +12,7 @@ interface Detail {
 }
 
 
-export function Booking({bookingId, userId, token, onUnauthorized, onBack}: Access & {bookingId: string, userId: string, onBack: () => void}) {
+export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bookingId: string, userId: string}) {
   const [detail, setDetail] = useState<Detail | null>(null)
   const [paymentStatus, setPaymentStatus] = useState<BookingStatus>('PENDING_PAYMENT')
   const [seconds, setSeconds] = useState(0)
@@ -96,6 +96,6 @@ export function Booking({bookingId, userId, token, onUnauthorized, onBack}: Acce
       <Checkout bookingId={bookingId} userId={userId} token={token} onUnauthorized={onUnauthorized}
         snapshot={detail} canPay={status === 'PENDING_PAYMENT' && seconds > 0 && !error} onStatus={setPaymentStatus} />
     </>}
-    <a className="secondary route-link" href={eventsHref} onClick={onBack}>Quay lại chọn sự kiện</a>
+    <a className="secondary route-link" href={eventsHref}>Quay lại chọn sự kiện</a>
   </section>
 }

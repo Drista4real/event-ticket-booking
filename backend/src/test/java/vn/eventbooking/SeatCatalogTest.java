@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 class SeatCatalogTest extends EventCatalogFixture {
+    private static final String PUBLIC_SEATS = "/api/v1/catalog/sessions/{id}/seats";
+
     @Test
     void ownerReadsBookingCreatedUnderV3AfterUpgrade() {
         assertThat(flyway.info().applied()).filteredOn(migration -> migration.getVersion() != null)
@@ -63,6 +65,7 @@ class SeatCatalogTest extends EventCatalogFixture {
 
     @Test
     void twoCustomersRaceForOneSeatAndOtherShowRemainsIndependent() throws Exception {
+        jdbc.update("UPDATE booking_app.events SET visibility='PUBLIC' WHERE name='Concert'");
         String second = UUID.randomUUID().toString();
         when(decoder.decode(second)).thenReturn(Jwt.withTokenValue(second).header("alg", "ES256")
                 .subject(second).expiresAt(NOW.plusSeconds(600)).build());
@@ -110,11 +113,33 @@ class SeatCatalogTest extends EventCatalogFixture {
         }
         fetch(path).expectBody().jsonPath("$.seats[0].status").isEqualTo("HELD")
                 .jsonPath("$.seats[0].price").isEqualTo("99999999999999999.99");
+        client.get().uri(PUBLIC_SEATS, early).exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.seats[0].status").isEqualTo("HELD")
+                .jsonPath("$.seats[0].length()").isEqualTo(5);
         hold(late, seat, CUSTOMER).expectStatus().isCreated();
         when(clock.instant()).thenReturn(NOW.plusSeconds(600));
         fetch(path).expectBody().jsonPath("$.seats[0].status").isEqualTo("AVAILABLE");
+        client.get().uri(PUBLIC_SEATS, early).exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.seats[0].status").isEqualTo("AVAILABLE");
         fetch("/api/v1/sessions/00000000-0000-0000-0000-000000000019/seats").expectBody()
                 .jsonPath("$.seats[0].status").isEqualTo("SOLD");
     }
 
+    @Test
+    void publicSeatsAreScopedToPublicEventsAndClosedInventoryIsEmpty() {
+        jdbc.update("UPDATE booking_app.events SET visibility='PUBLIC' WHERE name='Concert'");
+        client.get().uri(PUBLIC_SEATS, session("21:00")).exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.seats[0].seatNumber").isEqualTo("A01")
+                .jsonPath("$.seats[1].seatNumber").isEqualTo("A02");
+        for (String time : List.of("17:00", "18:00", "20:00")) {
+            client.get().uri(PUBLIC_SEATS, session(time)).exchange().expectStatus().isOk().expectBody()
+                    .jsonPath("$.saleStatus").isEqualTo("CLOSED").jsonPath("$.seats").isEmpty();
+        }
+        for (var id : List.of("41000000-0000-0000-0000-000000000001", "41000000-0000-0000-0000-000000000002",
+                "00000000-0000-0000-0000-000000000019", UUID.randomUUID().toString())) {
+            client.get().uri(PUBLIC_SEATS, id).exchange().expectStatus().isNotFound();
+        }
+        client.post().uri("/api/v1/sessions/{id}/holds", session("21:00")).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("seatId", seat(session("21:00")))).exchange().expectStatus().isUnauthorized();
+    }
 }

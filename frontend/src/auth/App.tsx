@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { BookingArea } from '../bookings/BookingArea'
-import { eventsHref } from '../bookings/bookingLinks'
+import { eventsHref, myBookingsHref, needsSignIn, signInHref, useBookingHash } from '../bookings/bookingLinks'
 import { SignIn } from './SignIn'
 
 export function App({client}: { client: SupabaseClient }) {
+  const hash = useBookingHash()
+  const returnTo = useRef(eventsHref)
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const current = useRef<Session | null>(null)
   const leaving = useRef(false)
@@ -44,12 +46,30 @@ export function App({client}: { client: SupabaseClient }) {
     if (token && token === current.current?.access_token) void leave(true)
   }, [token, leave])
 
-  return <><header><div className="bar"><span className="brand">Vé sự kiện</span>
-    {session && !busy && <button className="secondary" onClick={() => void leave(false)}>Đăng xuất</button>}
+  useEffect(() => {
+    if (session && hash === signInHref) window.location.replace(returnTo.current)
+  }, [session, hash])
+
+  function requestSignIn() {
+    returnTo.current = hash || eventsHref
+    window.location.hash = signInHref
+  }
+
+  const signingIn = hash === signInHref || needsSignIn(hash)
+  const waitingForSession = signingIn && (busy || session === undefined || (session && hash === signInHref))
+  const access = session && !busy ? { userId: session.user.id, token: session.access_token, onUnauthorized: unauthorized } : undefined
+
+  return <><header><div className="bar"><a className="brand" href={eventsHref}>Đặt vé</a>
+    {session && !busy && <nav className="bar-actions" aria-label="Tài khoản">
+      <a className="account-link" href={myBookingsHref} aria-current={hash === myBookingsHref ? 'page' : undefined}>Đơn/vé của tôi</a>
+      <button className="secondary" onClick={() => void leave(false)}>Đăng xuất</button>
+    </nav>}
+    {session === null && !signingIn && <a className="secondary route-link" href={signInHref}
+      onClick={() => { returnTo.current = hash || eventsHref }}>Đăng nhập</a>}
   </div></header><main>
-    {busy || session === undefined ? <p role="status">Đang xử lý phiên đăng nhập…</p> :
-      session ? <>{notice && <p role="alert">{notice}</p>}
-        <BookingArea key={session.user.id} userId={session.user.id} token={session.access_token} onUnauthorized={unauthorized} /></> :
-        <SignIn client={client} notice={notice} />}
+    {waitingForSession ? <p role="status">Đang xử lý phiên đăng nhập…</p> :
+      !session && signingIn ? <SignIn client={client} notice={notice} /> :
+        <>{notice && <p role="alert">{notice}</p>}
+          <BookingArea key={access?.userId ?? 'guest'} access={access} onSignIn={requestSignIn} /></>}
   </main></>
 }

@@ -27,7 +27,9 @@ class BookingSecurity {
                         auth.requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/healthz").permitAll()
                                 .requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/assets/**").permitAll();
                     }
-                    auth.requestMatchers(HttpMethod.POST, "/api/v1/payment-gateway/results").permitAll()
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/catalog/events", "/api/v1/catalog/events/{eventId}",
+                                    "/api/v1/catalog/sessions/{sessionId}/seats").permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/v1/payment-gateway/results").permitAll()
                             .anyRequest().authenticated();
                 })
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(token -> {

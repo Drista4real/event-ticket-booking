@@ -18,14 +18,14 @@ const access = { userId: 'lan', token: 'token', onUnauthorized: vi.fn() }
 afterEach(() => { cleanup(); localStorage.clear(); window.history.replaceState(null, '', '/'); vi.unstubAllGlobals(); vi.useRealTimers() })
 
 async function choose(fetcher: (url: string, init: RequestInit) => Promise<Response>) {
+  window.history.replaceState(null, '', '/#/events/show')
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    if (new Headers(init.headers).get('Authorization') !== 'Bearer token') return new Response(null, {status: 401})
-    if (url === '/api/v1/events') return Response.json([{eventId: 'show', name: 'Hòa nhạc'}])
-    if (url === '/api/v1/events/show/sessions') return Response.json([{sessionId: 'early', startsAt}, {sessionId:'late', startsAt:'2027-01-20T14:00:00Z'}])
+    if (!url.startsWith('/api/v1/catalog/') && new Headers(init.headers).get('Authorization') !== 'Bearer token') return new Response(null, {status: 401})
+    if (url === '/api/v1/catalog/events') return Response.json([{eventId: 'show', name: 'Hòa nhạc', nextStartsAt: startsAt, priceFrom: '150000.50'}])
+    if (url === '/api/v1/catalog/events/show') return Response.json({eventId: 'show', name: 'Hòa nhạc', sessions: [{sessionId: 'early', startsAt}, {sessionId:'late', startsAt:'2027-01-20T14:00:00Z'}]})
     return fetcher(url, init)
   })
-  const view = render(<BookingArea {...access}/>)
-  fireEvent.click(await screen.findByRole('button', {name: 'Hòa nhạc'}))
+  const view = render(<BookingArea access={access} onSignIn={vi.fn()} />)
   fireEvent.click(await screen.findByRole('radio', {name: /19:00/}))
   return view
 }
@@ -61,7 +61,6 @@ it('reloads a conflicting seat and keeps the original server deadline across a r
   const hold = screen.getByRole<HTMLButtonElement>('button', {name:'Giữ ghế'})
   fireEvent.click(hold)
   expect(hold.disabled).toBe(true)
-  expect(screen.getByRole<HTMLButtonElement>('button', {name:'Hòa nhạc'}).disabled).toBe(true)
   expect(screen.getByRole<HTMLInputElement>('radio', {name:/19:00/}).disabled).toBe(true)
   fireEvent.click(hold)
   expect(posts).toEqual(2)
@@ -69,14 +68,14 @@ it('reloads a conflicting seat and keeps the original server deadline across a r
   expect((await screen.findByRole('timer')).textContent).toMatch(/03:00/)
   expect(screen.getByText(/12\.345\.678\.901\.234\.567,25/)).toBeDefined()
   view.unmount()
-  const owner = render(<BookingArea {...access}/>)
+  const owner = render(<BookingArea access={access} onSignIn={vi.fn()} />)
   expect((await screen.findByRole('timer')).textContent).toMatch(/00:01/)
   await waitFor(() => expect(screen.getByText(/Đã hết hạn/)).toBeDefined(), {timeout: 3000})
   expect(reads).toBe(3)
   owner.unmount()
   window.history.replaceState(null, '', '/#/')
-  render(<BookingArea {...access} userId="minh"/>)
-  expect(await screen.findByRole('button', {name:'Hòa nhạc'})).toBeDefined()
+  render(<BookingArea access={{...access, userId: "minh"}} onSignIn={vi.fn()} />)
+  expect(await screen.findByRole('link', {name:/Hòa nhạc/})).toBeDefined()
   expect(screen.queryByRole('timer')).toBeNull()
 })
 
@@ -102,13 +101,13 @@ it('requires refreshed inventory before another hold after a lost response', asy
 
 it('rereads a visible booking on focus and reports an expired session', async () => {
   const unauthorized = vi.fn()
-  localStorage.setItem('active-booking:lan', 'order')
+  window.history.replaceState(null, '', '/#/bookings/order')
   let valid = true
   vi.stubGlobal('fetch', async (url: string) => {
     if (url.endsWith('/payment-summary')) return paymentSummary()
     return valid ? Response.json(booking) : new Response(null, {status:401})
   })
-  render(<BookingArea {...access} onUnauthorized={unauthorized}/>)
+  render(<BookingArea access={{...access, onUnauthorized: unauthorized}} onSignIn={vi.fn()} />)
   await screen.findByRole('timer')
   valid = false
   fireEvent.focus(window)
@@ -139,14 +138,14 @@ it('ignores a delayed seat response after changing sessions', async () => {
 })
 
 it('never extends the countdown or repeatedly refreshes at zero if the same snapshot returns', async () => {
-  localStorage.setItem('active-booking:lan', 'order')
+  window.history.replaceState(null, '', '/#/bookings/order')
   let reads = 0
   vi.stubGlobal('fetch', async (url: string) => {
     if (url.endsWith('/payment-summary')) return paymentSummary()
     reads++
     return Response.json({...booking, serverNow:'2027-01-20T11:07:59Z'})
   })
-  render(<BookingArea {...access}/>)
+  render(<BookingArea access={access} onSignIn={vi.fn()} />)
   await screen.findByRole('timer')
   await waitFor(() => {
     expect(reads).toBe(2)
@@ -191,13 +190,13 @@ it('offers the existing order for the same seat and session after a lost hold re
   expect(posts).toBe(1)
 })
 
-it('shows empty history from the home page and offers a route back to choosing an event', async () => {
+it('shows empty history and offers a route back to choosing an event', async () => {
+  window.history.replaceState(null, '', '/#/bookings')
   vi.stubGlobal('fetch', async (url: string) => Response.json(url === '/api/v1/bookings' ? [] : [
     {eventId: 'one', name: 'Hòa nhạc'}
   ]))
-  render(<BookingArea {...access}/>)
-  fireEvent.click(await screen.findByRole('link', {name: 'Đơn/vé của tôi'}))
+  render(<BookingArea access={access} onSignIn={vi.fn()} />)
   expect(await screen.findByText('Bạn chưa có đơn đặt vé.')).toBeDefined()
   fireEvent.click(screen.getByRole('link', {name: 'Quay lại chọn sự kiện'}))
-  expect(await screen.findByRole('button', {name: 'Hòa nhạc'})).toBeDefined()
+  expect(await screen.findByRole('link', {name:/Hòa nhạc/})).toBeDefined()
 })

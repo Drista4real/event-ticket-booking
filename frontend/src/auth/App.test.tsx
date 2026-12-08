@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { createClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
@@ -11,6 +11,7 @@ function sessionFor(id: string): Session {
 }
 
 it('keeps the new account when a logout triggered by the old token finishes late', async () => {
+  window.history.replaceState(null, '', '/#/bookings')
   const client = createClient('https://example.test', 'test-public-key', {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   })
@@ -27,14 +28,16 @@ it('keeps the new account when a logout triggered by the old token finishes late
     finishLogout = () => resolve({error: null})
   }))
   vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+    expect(url).toBe('/api/v1/bookings')
     const token = new Headers(options.headers).get('Authorization')
-    if (url.endsWith('/sessions')) return new Response(null, {status: 401})
-    return Response.json([{ eventId: 'one', name: token === 'Bearer minh' ? 'Sự kiện của Minh' : 'Sự kiện của Lan' }])
+    if (token === 'Bearer lan') return new Response(null, {status: 401})
+    return Response.json([{ bookingId: 'one', eventName: 'Sự kiện của Minh', startsAt: '2027-01-20T12:00:00Z',
+      bookedPrice: '150000', currency: 'VND', seatNumber: 'A01', status: 'CONFIRMED',
+      expiresAt: '2027-01-20T11:00:00Z', ticketCount: 1 }])
   })
   render(<App client={client} />)
-  fireEvent.click(await screen.findByRole('button', {name: 'Sự kiện của Lan'}))
   await screen.findByText(/Đang xử lý/)
   await act(async () => { emit('SIGNED_IN', sessionFor('minh')); finishLogout() })
-  expect(await screen.findByRole('button', {name: 'Sự kiện của Minh'})).toBeDefined()
+  expect(await screen.findByRole('link', {name: /Sự kiện của Minh/})).toBeDefined()
   expect(screen.queryByText('Sự kiện của Lan')).toBeNull()
 })
