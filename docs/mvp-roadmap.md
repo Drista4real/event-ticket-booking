@@ -13,6 +13,10 @@ Lan mở một đường dẫn, đăng nhập, chọn suất 19:00 của một s
 
 **MVP đã hoàn thành bốn chặng.** Một ghế mang cùng số A01 ở hai suất là hai quyền mua độc lập. Cổng thu tiền thật, quy trình hoàn tiền, QR soát vé và màn hình quản trị sự kiện dành cho giai đoạn sau.
 
+## Sau MVP
+
+**005 · Đặt vé dễ dùng trên điện thoại** đã nghiệm thu sáu màn hình trên máy, Supabase dev và Render. Khách xem sự kiện trước khi đăng nhập, xác nhận giữ ghế với giá mới nhất, rồi đọc kết quả thanh toán và tìm lại vé trong **Đơn của tôi**. [Kết quả nghiệm thu 005](../specs/005-mobile-booking/quickstart.md#nghiệm-thu-mốc-4--09122026)
+
 ## Cách theo dõi tiến độ
 
 001 và 002 là mã tính năng. Mỗi tính năng có đặc tả, kế hoạch và các task riêng. Các chặng trên mô tả kết quả khách nhận được. Khi lên lịch sprint, chọn một kết quả có thể demo, ghi điều kiện đạt và ghép các task cần thiết vào sprint đó. Khi một chặng đạt, cập nhật trạng thái tại đây và gắn đường dẫn đến bằng chứng nghiệm thu.

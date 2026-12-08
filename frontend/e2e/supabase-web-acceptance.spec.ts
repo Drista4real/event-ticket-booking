@@ -115,6 +115,32 @@ async function buy(page: Page, order: Hold, scenario: 'SC01' | 'SC04') {
   return summary.tickets[0].ticketId as string
 }
 
+test('005 · Lan mở lại vé có từ V4, Minh không mở được đơn cũ', async ({browser}) => {
+  const bookingId = process.env.BOOKING_WEB_V4_ORDER_ID
+  test.skip(!bookingId, 'Cần fixture đã tạo trên V4 trước khi Flyway nâng lên V5.')
+  const ticketId = required('BOOKING_WEB_V4_TICKET_ID')
+  const lan = await visit(browser, 'LAN')
+  const minh = await visit(browser, 'MINH')
+  try {
+    await history(lan.page).click()
+    const oldOrder = lan.page.getByRole('link', {name:/^Xem vé/}).and(
+      lan.page.locator('a[href="#/bookings/' + bookingId + '"]'))
+    await oldOrder.click()
+    await expect(lan.page.getByRole('region', {name:'Vé của bạn'}).getByText(ticketId, {exact:true})).toBeVisible()
+    await expect(text(lan.page, 'Đã xác nhận')).toBeVisible()
+    await expect(text(lan.page, '1 vé')).toBeVisible()
+
+    const url = '/#/bookings/' + bookingId
+    const denied = minh.page.waitForResponse(response => ends(response, '/bookings/' + bookingId))
+    await minh.page.goto(url)
+    expect((await denied).status()).toBe(404)
+    await expect(text(minh.page, 'Không tìm thấy đơn giữ ghế.')).toBeVisible()
+    await expect(text(minh.page, ticketId)).toHaveCount(0)
+  } finally {
+    await Promise.all([lan.context.close(), minh.context.close()])
+  }
+})
+
 test('SC01 · Lan trả trong hạn và tìm lại đúng vé khi đăng nhập trên hồ sơ mới', async ({ browser }) => {
   const first = await visit(browser, 'LAN')
   let ticket: string

@@ -86,6 +86,7 @@ export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bo
     ? eventSessionHref(detail.eventId, detail.sessionId, detail.eventVisibility === 'DEMO_ONLY') : null
   const finished = status === 'EXPIRED' || status === 'CONFIRMED'
   const orderDetails = detail && <dl className="receipt">
+    <dt>Mã đơn</dt><dd><code>{bookingId}</code></dd>
     <dt>Giờ tham dự · Giờ Việt Nam</dt><dd><time dateTime={detail.startsAt}>{showTime.format(new Date(detail.startsAt))}</time></dd>
     <dt>Ghế</dt><dd>{detail.seatNumber}</dd>
     <dt>Giá đã chốt</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>
