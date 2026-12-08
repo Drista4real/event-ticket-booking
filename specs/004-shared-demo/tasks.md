@@ -48,8 +48,8 @@ Kiểm độc lập với bộ dữ liệu **Tranh ghế**, kể cả khi ca mua
 
 Kiểm độc lập với bộ **Hết hạn**, dùng đúng đồng hồ của dịch vụ demo.
 
-- [ ] T016 [US3] Trong `frontend/e2e/render-demo.spec.ts`, kiểm AC-06 và AC-07. Giữ A01, mở lại trước hạn, thử xung đột trước hạn và chờ đến hạn gốc. Minh giữ lại A01, Lan đọc lại đơn EXPIRED với 0 vé. Dùng `scripts/demo/verify.sql` đối chiếu đơn Lan và chủ ghế Minh.
-- [ ] T017 [P] [US3] Chạy riêng hồi quy AC-11 bằng `backend/src/test/java/vn/eventbooking/SupabaseWebBookingIT.java` theo quickstart 003 trên project dev được phép. Dùng dữ liệu riêng và đồng hồ thử để xác nhận mã lần thanh toán, 0 vé, khoản cần đối soát và chủ mới của ghế. Ghi bằng chứng vào `specs/004-shared-demo/quickstart.md`.
+- [x] T016 [US3] Trong `frontend/e2e/render-demo.spec.ts`, kiểm AC-06 và AC-07. Giữ A01, mở lại trước hạn, thử xung đột trước hạn và chờ đến hạn gốc. Minh giữ lại A01, Lan đọc lại đơn EXPIRED với 0 vé. Dùng `scripts/demo/verify.sql` đối chiếu đơn Lan và chủ ghế Minh.
+- [x] T017 [P] [US3] Chạy riêng hồi quy AC-11 bằng `backend/src/test/java/vn/eventbooking/SupabaseWebBookingIT.java` theo quickstart 003 trên project dev được phép. Dùng dữ liệu riêng và đồng hồ thử để xác nhận mã lần thanh toán, 0 vé, khoản cần đối soát và chủ mới của ghế. Ghi bằng chứng vào `specs/004-shared-demo/quickstart.md`.
 
 ### Giai đoạn 6 · US4 · Chia sẻ an toàn và chạy lại
 

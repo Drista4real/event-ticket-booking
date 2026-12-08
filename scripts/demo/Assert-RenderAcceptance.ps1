@@ -12,8 +12,8 @@ $ErrorActionPreference = 'Stop'
 
 $manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json -AsHashtable
 $report = Get-Content -LiteralPath $PlaywrightReportPath -Raw | ConvertFrom-Json -AsHashtable
-if ($report.stats.expected -lt 2 -or $report.stats.unexpected -ne 0 -or $report.stats.flaky -ne 0) {
-    throw 'Require a passing Playwright report for the Render acceptance run.'
+if ($report.stats.expected -lt 3 -or $report.stats.unexpected -ne 0 -or $report.stats.flaky -ne 0) {
+    throw 'Require a passing Playwright report for all three Render acceptance scenarios.'
 }
 
 $attachments = @($report.suites.specs.tests.results.attachments)
@@ -35,12 +35,13 @@ function Find-Seat($Result, $Fixture, [string] $Number, [string] $Time) {
 
 $purchase = Read-Evidence 'render-purchase'
 $contention = Read-Evidence 'render-contention'
+$expiry = Read-Evidence 'render-expiry'
 $db = & (Join-Path $PSScriptRoot 'Invoke-DemoData.ps1') -Mode Verify -ProjectRef $ProjectRef -ManifestPath $ManifestPath |
     ConvertFrom-Json -AsHashtable
-if ($db.status -cne 'ready' -or $db.runId -cne $manifest.runId -or $db.counts.bookings -ne 2 -or
-    $db.counts.bookingItems -ne 2 -or $db.counts.tickets -ne 1 -or $db.counts.paymentAttempts -ne 1 -or
+if ($db.status -cne 'ready' -or $db.runId -cne $manifest.runId -or $db.counts.bookings -ne 4 -or
+    $db.counts.bookingItems -ne 4 -or $db.counts.tickets -ne 1 -or $db.counts.paymentAttempts -ne 1 -or
     $db.counts.paymentReceipts -ne 1 -or $db.counts.paymentReviews -ne 0) {
-    throw 'Expected two bookings, one ticket, one attempt and one receipt in an isolated run.'
+    throw 'Expected four bookings, one ticket, one attempt and one receipt in an isolated run.'
 }
 
 $purchaseRun = $db.scenarios | Where-Object scenario -ceq 'PURCHASE'
@@ -74,9 +75,30 @@ if ($contentionRun.orders.Count -ne 1 -or $contention.winner -cnotin @('LAN', 'M
     throw 'Expected one winner of A01 at 19:00, no second booking and both alternative seats available.'
 }
 
+$expiryRun = $db.scenarios | Where-Object scenario -ceq 'EXPIRY'
+$expiryFixture = $manifest.events | Where-Object scenario -ceq 'EXPIRY'
+$reheld = Find-Seat $expiryRun $expiryFixture 'A01' '19:00'
+$lanOrders = @($expiryRun.orders | Where-Object ownerRole -ceq 'LAN')
+$minhOrders = @($expiryRun.orders | Where-Object ownerRole -ceq 'MINH')
+if ($expiryRun.orders.Count -ne 2 -or $lanOrders.Count -ne 1 -or $minhOrders.Count -ne 1) {
+    throw 'Expected exactly one expired order and one replacement in the expiry scenario.'
+}
+$expired = $lanOrders[0]
+$replacement = $minhOrders[0]
+if ($expired.bookingId -cne $expiry.lanBookingId -or $expired.status -cne 'EXPIRED' -or
+    [DateTimeOffset]$expired.expiresAt -ne [DateTimeOffset]$expiry.originalExpiresAt -or
+    $expired.tickets.Count -ne 0 -or $expired.attempts.Count -ne 0 -or
+    $replacement.bookingId -cne $expiry.minhBookingId -or $replacement.status -cne 'PENDING_PAYMENT' -or
+    $replacement.tickets.Count -ne 0 -or $replacement.attempts.Count -ne 0 -or
+    $reheld.currentBookingId -cne $replacement.bookingId -or $reheld.ownerRole -cne 'MINH' -or
+    $reheld.status -cne 'HELD') {
+    throw 'Expiry evidence disagrees with the original deadline, expired Lan order or replacement hold by Minh.'
+}
+
 [ordered] @{
     status = 'verified'
     counts = $db.counts
     purchase = @{ owner = 'LAN'; status = $order.status; seat = $bought.status; amount = $receipt.amount; currency = $receipt.currency }
+    expiry = @{ expiredOwner = $expired.ownerRole; expiredStatus = $expired.status; expiredTickets = $expired.tickets.Count; currentOwner = $reheld.ownerRole; seat = $reheld.status }
     contention = @{ winner = $winner.ownerRole; seat = $won.status; otherSession = $later.status; alternative = $alternative.status }
 } | ConvertTo-Json -Depth 5 -Compress

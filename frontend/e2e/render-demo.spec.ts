@@ -4,7 +4,7 @@ import { expect, test, type Browser, type BrowserContext, type Page, type Respon
 import type { Summary } from '../src/payments/checkoutApi'
 
 type Guest = 'LAN' | 'MINH'
-type Scenario = 'PURCHASE' | 'CONTENTION'
+type Scenario = 'PURCHASE' | 'CONTENTION' | 'EXPIRY'
 type Fixture = {
   scenario: Scenario
   name: string
@@ -21,6 +21,8 @@ const seat = (page: Page, number: string) => page.getByRole('radio', { name: new
 const slot = (page: Page, time: string) => page.getByRole('radio', { name: new RegExp(time) })
 const price = /150\.000,50\s+VND/
 const priceAndAvailability = /150\.000,50\s+VND.*Còn trống/
+
+const seatHeldNotice = 'Ghế A01 vừa được người khác giữ. Vui lòng chọn ghế khác.'
 
 function setting(name: string) {
   const value = process.env[name]
@@ -126,6 +128,12 @@ async function heldA01(response: Response, event: Fixture, sessionId: string): P
   return hold
 }
 
+async function holdA01(page: Page, event: Fixture, sessionId: string) {
+  const requested = holdRequest(page, sessionId)
+  await button(page, 'Giữ ghế').click()
+  return heldA01(await requested, event, sessionId)
+}
+
 async function history(page: Page): Promise<Order[]> {
   const requested = api(page, '/api/v1/bookings')
   await page.getByRole('link', { name: 'Đơn/vé của tôi', exact: true }).click()
@@ -149,9 +157,7 @@ test('AC-01–AC-03 · Lan mua A01, tìm lại đúng vé và Minh không thấy
     }
 
     await seat(lan, 'A01').check()
-    const requested = holdRequest(lan, sessionId)
-    await button(lan, 'Giữ ghế').click()
-    const order = await heldA01(await requested, event, sessionId)
+    const order = await holdA01(lan, event, sessionId)
     await expect(label(lan, 'Chờ thanh toán')).toBeVisible()
     await expect(lan.getByRole('timer')).toBeVisible()
     await expect(lan.getByText(price)).toBeVisible()
@@ -206,6 +212,106 @@ test('AC-01–AC-03 · Lan mua A01, tìm lại đúng vé và Minh không thấy
   }
 })
 
+test('AC-06–AC-07 · Lan hết hạn giữ A01 và Minh giữ lại đúng suất', async ({ browser }, testInfo) => {
+  test.setTimeout(360_000)
+  const manifest = loadManifest()
+  const event = fixture(manifest, 'EXPIRY')
+  const sessionId = session(event, '19:00')
+  const contexts: BrowserContext[] = []
+  try {
+    const lan = await signIn(browser, contexts, manifest, 'LAN')
+    const minh = await signIn(browser, contexts, manifest, 'MINH')
+    await Promise.all([lan, minh].map(async page => {
+      await selectEvent(page, event)
+      await availableA01(page, '19:00')
+      await seat(page, 'A01').check()
+    }))
+
+    const first = await holdA01(lan, event, sessionId)
+    const orderPath = '/api/v1/bookings/' + first.bookingId
+    const timer = lan.getByRole('timer')
+    const deadline = lan.locator('dt').filter({ hasText: 'Hạn giữ ghế' }).locator('+ dd time')
+    await expect(label(lan, 'Chờ thanh toán')).toBeVisible()
+    await expect(timer).toHaveText(/^\d{2}:\d{2}$/)
+    const secondsLeft = async () => {
+      const [minutes, seconds] = (await timer.innerText()).split(':').map(Number)
+      return minutes * 60 + seconds
+    }
+    const beforeReload = await secondsLeft()
+    expect(beforeReload).toBeGreaterThan(0)
+    await expect(deadline).toHaveAttribute('datetime', first.expiresAt)
+    await expect(button(lan, 'Thanh toán mô phỏng')).toBeEnabled()
+
+    const reloadRequest = api(lan, orderPath)
+    await lan.reload()
+    const reloaded = await reloadRequest
+    expect(reloaded.status()).toBe(200)
+    expect(await reloaded.json()).toMatchObject({
+      bookingId: first.bookingId, sessionId, status: 'PENDING_PAYMENT', expiresAt: first.expiresAt,
+    })
+    await expect(deadline).toHaveAttribute('datetime', first.expiresAt)
+    await expect.poll(secondsLeft).toBeLessThan(beforeReload)
+    await expect(timer).not.toHaveText('00:00')
+
+    const earlyRequest = holdRequest(minh, sessionId)
+    await button(minh, 'Giữ ghế').click()
+    const conflict = await earlyRequest
+    expect(conflict.status()).toBe(409)
+    expect(await conflict.json()).toMatchObject({ code: 'SEAT_HELD' })
+    await expect(minh.getByRole('alert')).toHaveText(seatHeldNotice)
+    expect((await history(minh)).filter(entry => entry.eventName === event.name)).toEqual([])
+    await expect(label(lan, 'Chờ thanh toán')).toBeVisible()
+
+    // Let the live Render server reach the original deadline without changing either clock.
+    await expect(label(lan, 'Đã hết hạn')).toBeVisible({ timeout: 195_000 })
+    await expect(timer).toHaveCount(0)
+    await expect(label(lan, '0 vé')).toBeVisible()
+    await expect(button(lan, 'Thanh toán mô phỏng')).toHaveCount(0)
+
+    await minh.getByRole('link', { name: 'Sự kiện', exact: true }).click()
+    await selectEvent(minh, event)
+    await availableA01(minh, '19:00')
+    await seat(minh, 'A01').check()
+    const replacement = await holdA01(minh, event, sessionId)
+    expect(replacement.bookingId).not.toBe(first.bookingId)
+    await expect(label(minh, 'Chờ thanh toán')).toBeVisible()
+    await expect(minh.getByRole('timer')).toBeVisible()
+
+    const lanOrders = await history(lan)
+    expect(lanOrders.filter(entry => entry.eventName === event.name)).toMatchObject([
+      { bookingId: first.bookingId, sessionId, status: 'EXPIRED', ticketCount: 0, expiresAt: first.expiresAt },
+    ])
+    const oldOrder = lan.getByRole('link').filter({ hasText: event.name })
+    await expect(oldOrder).toHaveAccessibleName(/A01.*19:00/)
+    const oldDetail = api(lan, orderPath)
+    const oldSummary = api(lan, orderPath + '/payment-summary')
+    await oldOrder.click()
+    const detailResponse = await oldDetail
+    expect(detailResponse.status()).toBe(200)
+    const detail = await detailResponse.json()
+    expect(detail).toMatchObject({
+      bookingId: first.bookingId, sessionId, status: 'EXPIRED', expiresAt: first.expiresAt,
+    })
+    expect(Date.parse(detail.serverNow)).toBeGreaterThanOrEqual(Date.parse(first.expiresAt))
+    const summary = await oldSummary
+    expect(summary.status()).toBe(200)
+    expect(await summary.json()).toMatchObject({
+      bookingId: first.bookingId, bookingStatus: 'EXPIRED', attempts: [], tickets: [], canRetry: false,
+    })
+    await expect(label(lan, 'Đã hết hạn')).toBeVisible()
+    await expect(label(lan, '0 vé')).toBeVisible()
+    await testInfo.attach('render-expiry', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        runId: manifest.runId, lanBookingId: first.bookingId, minhBookingId: replacement.bookingId,
+        originalExpiresAt: first.expiresAt,
+      }),
+    })
+  } finally {
+    await Promise.all(contexts.map(context => context.close()))
+  }
+})
+
 test('AC-04–AC-05 · Hai khách tranh A01 suất 19:00 và khách còn lại chọn được A02', async ({ browser }, testInfo) => {
   const manifest = loadManifest()
   const event = fixture(manifest, 'CONTENTION')
@@ -233,7 +339,7 @@ test('AC-04–AC-05 · Hai khách tranh A01 suất 19:00 và khách còn lại c
     await expect(guests[winnerIndex].page.getByRole('timer')).toBeVisible()
 
     const loser = guests[loserIndex].page
-    await expect(loser.getByRole('alert')).toHaveText('Ghế A01 vừa được người khác giữ. Vui lòng chọn ghế khác.')
+    await expect(loser.getByRole('alert')).toHaveText(seatHeldNotice)
     await expect(seat(loser, 'A01')).toBeDisabled()
     await availableA01(loser, '21:00')
     await seat(loser, 'A01').check()
