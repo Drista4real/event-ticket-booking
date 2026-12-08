@@ -36,6 +36,12 @@ function Find-Seat($Result, $Fixture, [string] $Number, [string] $Time) {
 $purchase = Read-Evidence 'render-purchase'
 $contention = Read-Evidence 'render-contention'
 $expiry = Read-Evidence 'render-expiry'
+$access = Read-Evidence 'render-account-access'
+$recovery = Read-Evidence 'render-recovery'
+if ($access.bookingId -cne $purchase.bookingId -or
+    $recovery.bookingId -cne $purchase.bookingId -or $recovery.ticketId -cne $purchase.ticketId) {
+    throw 'Account access and recovery must use the original confirmed booking and ticket.'
+}
 $db = & (Join-Path $PSScriptRoot 'Invoke-DemoData.ps1') -Mode Verify -ProjectRef $ProjectRef -ManifestPath $ManifestPath |
     ConvertFrom-Json -AsHashtable
 if ($db.status -cne 'ready' -or $db.runId -cne $manifest.runId -or $db.counts.bookings -ne 4 -or
@@ -54,6 +60,7 @@ if ($purchaseRun.orders.Count -ne 1 -or $order.bookingId -cne $purchase.bookingI
     $order.ownerRole -cne 'LAN' -or $order.status -cne 'CONFIRMED' -or
     $bought.status -cne 'SOLD' -or $bought.currentBookingId -cne $purchase.bookingId -or
     $order.tickets.Count -ne 1 -or $order.tickets[0] -cne $purchase.ticketId -or
+    $attempt.attemptId -cne $recovery.attemptId -or
     $attempt.status -cne 'SUCCESS' -or $attempt.amount -ne $bought.price -or $attempt.currency -cne 'VND' -or
     $receipt.outcome -cne 'SUCCESS' -or $receipt.amount -ne $bought.price -or $receipt.currency -cne 'VND' -or
     $receipt.appliedBookingId -cne $purchase.bookingId) {

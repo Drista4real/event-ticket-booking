@@ -156,7 +156,7 @@ try {
     -ManifestPath $env:BOOKING_DEMO_MANIFEST_PATH -PlaywrightReportPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE
 ```
 
-Ca hết hạn chờ mốc giữ thật trên Render, khoảng 3 phút. Đối soát ngay sau Playwright khi đơn Minh giữ lại ghế và đơn thắng ca tranh ghế vẫn còn hạn. Script gọi `Verify` và so khớp mã đơn, mã vé, hạn giữ gốc và vai khách từ trình duyệt với đúng manifest trên SQL. Khi thử lại, dùng tên file manifest và báo cáo mới. Lưu số liệu lượt trước và một đối chứng ngoài manifest trước/sau khi seed lượt mới và khi dọn lượt cũ. Xem trước phạm vi dọn rồi chạy với `-Apply` sau khi lưu bằng chứng.
+Ca quyền xem và khôi phục dùng lại đơn đã xác nhận của ca mua. Ca hết hạn chờ mốc giữ thật trên Render, khoảng 3 phút. Đối soát ngay sau Playwright khi đơn Minh giữ lại ghế và đơn thắng ca tranh ghế vẫn còn hạn. Script gọi `Verify` và so khớp mã đơn, mã vé, mã lần thanh toán, hạn giữ gốc và vai khách từ trình duyệt với đúng manifest trên SQL. Khi thử lại, dùng tên file manifest và báo cáo mới. Lưu số liệu lượt trước và một đối chứng ngoài manifest trước/sau khi seed lượt mới và khi dọn lượt cũ. Xem trước phạm vi dọn rồi chạy với `-Apply` sau khi lưu bằng chứng.
 
 ```powershell
 .\scripts\demo\Invoke-DemoData.ps1 -Mode Verify -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
@@ -189,6 +189,15 @@ Playwright chạy trên URL HTTPS ở T010, với Microsoft Edge và tài khoả
 Bộ Render đạt 3/3 ca trong khoảng 3 phút 30 giây. Toàn bộ manifest nghiệm thu có 4 đơn, 1 vé và 1 chứng từ. Preview và thao tác dọn chỉ dùng manifest của lượt thử, sau dọn cả 10 bộ đếm về 0. Các bộ đếm của lượt bàn giao ban đầu giữ nguyên. [Demo Render](https://event-ticket-booking-demo.onrender.com)
 
 Hồi quy 003 dùng fixture riêng trên dev, dọn 6 đơn thử và xác nhận còn 0 hàng của fixture. [Lệnh chạy và cấu hình Supabase dev](../003-web-booking/quickstart.md)
+
+### Kết quả T018–T019 · 09/12/2026
+
+| Task | Kết quả trên Render |
+|---|---|
+| T018 · AC-08 | Hồ sơ mới mở URL gốc và link cũ chỉ thấy trang đăng nhập, không gửi yêu cầu đọc đơn. Sau khi đổi từ Lan sang Minh, mở link cũ ở tab khác và dùng Back để về đúng mục lịch sử trình duyệt từng mở bằng Lan đều nhận HTTP 404 ở API chi tiết. Danh sách, link cũ và Back hiển thị 0 đơn, 0 vé và 0 thông tin thanh toán của Lan cho Minh. |
+| T019 · AC-10 | Supabase Auth trả HTTP 400 khi Lan nhập sai mật khẩu. Phép thử mô phỏng phiên bị từ chối bằng một yêu cầu mang token không hợp lệ và xác nhận HTTP 401 thật từ Render. Khi ngắt mạng trong browser context, web báo lỗi đọc đơn. Sau khi đăng nhập lại hoặc nối mạng, bấm **Thử lại** và tải lại, Lan vẫn thấy đúng mã đơn đã xác nhận, mã lần thanh toán và đúng 1 vé với mã ban đầu. |
+
+Bộ Playwright trên Render đạt 3/3. Đối soát SQL theo manifest xác nhận riêng ca mua vẫn có 1 đơn của Lan, 1 vé, 1 lần thanh toán và 1 chứng từ, tức 0 đơn và 0 vé phát sinh từ các lần mở lại. Sau khi xem trước và dọn manifest nghiệm thu, cả 10 bộ đếm về 0. Số liệu của lượt bàn giao giữ nguyên. [Demo Render](https://event-ticket-booking-demo.onrender.com)
 
 ## 5. Bằng chứng và điều kiện bàn giao
 
