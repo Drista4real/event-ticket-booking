@@ -36,9 +36,11 @@ jobs:
             version="${version%-bin.zip}"
             archive_url="https://archive.apache.org/dist/maven/maven-${version%%.*}/$version/binaries/$archive"
             download_dir="$(mktemp -d)"
-            curl --fail --silent --show-error --location --retry 2 --max-time 45 --retry-max-time 60 \
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --retry 2 --max-time 45 --retry-max-time 60 \
               --output "$download_dir/$archive" "$archive_url"
-            curl --fail --silent --show-error --location --retry 2 --max-time 45 --retry-max-time 60 \
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --retry 2 --max-time 45 --retry-max-time 60 \
               --output "$download_dir/$archive.sha512" "$archive_url.sha512"
             (
               cd "$download_dir"
