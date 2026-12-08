@@ -8,6 +8,10 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 4177 --strictPort',
     url: origin,
-    env: { VITE_SUPABASE_URL: 'http://127.0.0.1:54321', VITE_SUPABASE_PUBLISHABLE_KEY: 'public-test-key' }
+    env: {
+      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'public-test-key',
+      VITE_ENABLE_MOCK_CHECKOUT: 'true',
+    }
   }
 })

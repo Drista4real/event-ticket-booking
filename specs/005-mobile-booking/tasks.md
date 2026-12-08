@@ -59,10 +59,10 @@ Mỗi mốc có thể làm trên một nhánh `feature/*` từ `develop` và có
 
 ## Mốc 4 · Nghiệm thu sáu màn hình
 
-- [ ] T021 **Cục bộ** · Thực hiện ma trận từ [quickstart](quickstart.md) với Maven verify, Vitest, Vite build và Playwright trong `frontend/e2e/`. Thêm ca chung cho 360 px, focus bàn phím desktop và nhãn chữ. Qua SC-05.
-- [ ] T022 **Supabase dev** · Dùng `frontend/e2e/supabase-web-acceptance.spec.ts` và quy trình 003 để kiểm V5 trên dữ liệu có từ V4, ACL của khách và đối chiếu đơn/vé theo từng ý định giữ. Ghi kết quả vào `specs/005-mobile-booking/quickstart.md`.
-- [ ] T023 **Render demo** · Kiểm SHA đã merge, chạy nghiệm thu qua `frontend/e2e/render-demo.spec.ts` và `scripts/demo/Assert-RenderAcceptance.ps1` với manifest. Kiểm trang chủ công khai, hai lối đăng nhập, ba ca riêng và dọn dữ liệu. Nghiệm thu hai khách từ cùng URL.
-- [ ] T024 **Bàn giao** · Ghi kết quả AC-01–18 và SC-01–06, SHA, môi trường và lưu bằng chứng đã lược bí mật vào `specs/005-mobile-booking/quickstart.md`. Cập nhật mục theo dõi `docs/mvp-roadmap.md` khi tiêu chí nghiệm thu đạt.
+- [x] T021 **Cục bộ** · Thực hiện ma trận từ [quickstart](quickstart.md) với Maven verify, Vitest, Vite build và Playwright trong `frontend/e2e/`. Thêm ca chung cho 360 px, focus bàn phím desktop và nhãn chữ. Qua SC-05.
+- [x] T022 **Supabase dev** · Dùng `frontend/e2e/supabase-web-acceptance.spec.ts` và quy trình 003 để kiểm V5 trên dữ liệu có từ V4, ACL của khách và đối chiếu đơn/vé theo từng ý định giữ. Ghi kết quả vào `specs/005-mobile-booking/quickstart.md`.
+- [x] T023 **Render demo** · Kiểm SHA đã merge, chạy nghiệm thu qua `frontend/e2e/render-demo.spec.ts` và `scripts/demo/Assert-RenderAcceptance.ps1` với manifest. Kiểm trang chủ công khai, hai lối đăng nhập, ba ca riêng và dọn dữ liệu. Nghiệm thu hai khách từ cùng URL.
+- [x] T024 **Bàn giao** · Ghi kết quả AC-01–18 và SC-01–06, SHA, môi trường và lưu bằng chứng đã lược bí mật vào `specs/005-mobile-booking/quickstart.md`. Cập nhật mục theo dõi `docs/mvp-roadmap.md` khi tiêu chí nghiệm thu đạt.
 
 ## Phụ thuộc
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 
 const id = '00000000-0000-4000-8000-000000000001'
 const email = 'lan@example.test'
@@ -47,6 +47,143 @@ async function stubCatalog(page: Page, earlyInventory = () => inventory('early')
     if (path.endsWith('/events/workshop')) return route.fulfill({json: {...cards[0], sessions}})
     if (path.endsWith('/events/talk')) return route.fulfill({json: {...cards[2], sessions: []}})
     return route.fulfill({json: path.includes('/early/') ? earlyInventory() : inventory('late', 'SOLD')})
+  })
+}
+
+async function stubPurchase(page: Page) {
+  await stubAuth(page)
+  await stubCatalog(page, () => {
+    const open = inventory('early')
+    return {...open, seats: [
+      open.seats[0],
+      {...open.seats[0], seatId:'s2', seatNumber:'A02', status:'HELD' as const},
+      {...open.seats[0], seatId:'s3', seatNumber:'A03', status:'SOLD' as const},
+    ]}
+  })
+  const bookingId = '00000000-0000-4000-8000-000000000101'
+  const ticketId = '00000000-0000-4000-8000-000000000102'
+  const expiresAt = '2027-01-20T10:03:00Z'
+  const order = { bookingId, sessionId:'early', seatId:'s1', seatNumber:'A01', eventName:cards[0].name,
+    startsAt, bookedPrice:'150000.00', currency:'VND', expiresAt, serverNow:'2027-01-20T10:00:00Z' }
+  let paid = false
+  const details = () => ({...order, status: paid ? 'CONFIRMED' : 'PENDING_PAYMENT', ticketCount: paid ? 1 : 0})
+  await page.route('**/api/v1/sessions/early/holds', route => {
+    expect(route.request().postDataJSON()).toEqual({seatId:'s1', expectedPrice:'150000.00'})
+    return route.fulfill({status:201, json:details()})
+  })
+  const path = '**/api/v1/bookings/' + bookingId
+  await page.route('**/api/v1/bookings', route => route.fulfill({json:[details()]}))
+  await page.route(path, route => route.fulfill({json:details()}))
+  await page.route(path + '/payment-summary', route => route.fulfill({json:{
+    bookingId, bookingStatus:details().status, expiresAt, canRetry:!paid, reviews:[],
+    attempts:paid ? [{attemptId:'first-payment', status:'SUCCESS'}] : [],
+    tickets:paid ? [{ticketId, seatNumber:'A01'}] : [],
+  }}))
+  await page.route(path + '/payments', route =>
+    route.fulfill({status:201, json:{attemptId:'first-payment', status:'PENDING'}}))
+  await page.route(path + '/payments/first-payment/simulate', route => {
+    paid = true
+    return route.fulfill({status:204})
+  })
+  return {bookingId, ticketId}
+}
+
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible()
+  await expect(target).toBeEnabled()
+  for (let step = 0; step < 24; step++) {
+    if (await target.evaluate(element => element === document.activeElement && element.matches(':focus-visible'))) {
+      await expect(target).not.toHaveCSS('outline-style', 'none')
+      return
+    }
+    await page.keyboard.press('Tab')
+  }
+  await expect(target).toBeFocused()
+  await expect(target).not.toHaveCSS('outline-style', 'none')
+}
+
+for (const [layout, viewport] of [
+  ['mobile', {width:360, height:820}],
+  ['desktop keyboard', {width:1280, height:800}],
+] as const) {
+  test('six booking screens fit and are operable at ' + layout, async ({page}) => {
+    const mobile = layout === 'mobile'
+    await page.setViewportSize(viewport)
+    const {bookingId, ticketId} = await stubPurchase(page)
+    const activate = async (target: Locator, key = 'Enter') => {
+      if (mobile) await target.click()
+      else {
+        await tabTo(page, target)
+        await page.keyboard.press(key)
+      }
+    }
+    const screen = async (name: string, primary: Locator) => {
+      await expect(page.getByRole('heading', {level:1, name, exact:true})).toBeVisible()
+      await expect(primary).toBeVisible()
+      if (mobile) {
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+        const size = await primary.boundingBox()
+        expect(size?.width).toBeGreaterThanOrEqual(44)
+        expect(size?.height).toBeGreaterThanOrEqual(44)
+      }
+    }
+
+    await page.goto('/')
+    const event = page.getByRole('link', {name:/Workshop làm gốm/})
+    await screen('Sự kiện sắp tới', event)
+    await activate(event)
+    const session = page.getByRole('radio', {name:/19:00/})
+    await screen(cards[0].name, session.locator('..'))
+    await activate(session, 'Space')
+    const a01 = page.getByRole('radio', {name:/A01.*150\.000\s+VND.*Còn trống/})
+    await expect(page.getByRole('radio', {name:/A02.*Đang được giữ/})).toBeDisabled()
+    await expect(page.getByRole('radio', {name:/A03.*Đã bán/})).toBeDisabled()
+    await activate(a01, 'Space')
+    const hold = page.getByRole('button', {name:'Giữ ghế', exact:true})
+    await screen(cards[0].name, hold)
+    await activate(hold)
+
+    const emailField = page.getByLabel('Email', {exact:true})
+    const password = page.getByLabel('Mật khẩu', {exact:true})
+    const visibility = page.getByRole('button', {name:'Hiện mật khẩu', exact:true})
+    const submit = page.getByRole('button', {name:'Đăng nhập', exact:true})
+    await screen('Đăng nhập để giữ ghế', submit)
+    if (mobile) {
+      await page.setViewportSize({width:360, height:420})
+      await emailField.fill(email)
+      await password.fill('test-password')
+      await expect(password).toBeInViewport()
+    } else {
+      await tabTo(page, emailField)
+      await page.keyboard.insertText(email)
+      await tabTo(page, password)
+      await page.keyboard.insertText('test-password')
+    }
+    await activate(visibility, 'Space')
+    await expect(password).toHaveAttribute('type', 'text')
+    await activate(visibility, 'Space')
+    await expect(password).toHaveAttribute('type', 'password')
+    await activate(submit)
+    if (mobile) await page.setViewportSize(viewport)
+    await expect(a01).toBeChecked()
+    await activate(hold)
+
+    const pay = page.getByRole('button', {name:'Thanh toán thử', exact:true})
+    await screen('Thông tin giữ ghế', pay)
+    await expect(page.getByRole('timer')).toBeVisible()
+    await expect(page.getByText('Mã đơn', {exact:true})).toBeVisible()
+    await expect(page.getByText(bookingId, {exact:true})).toBeVisible()
+    await activate(pay)
+
+    const history = page.getByRole('link', {name:'Xem đơn của tôi', exact:true})
+    const ticket = page.getByRole('region', {name:'Vé của bạn'}).getByText(ticketId, {exact:true})
+    await screen('Kết quả đặt vé', history)
+    await expect(ticket).toBeVisible()
+    await activate(history)
+    const reopen = page.getByRole('link', {name:/^Xem vé.*Workshop làm gốm.*A01/})
+    await screen('Đơn của tôi', reopen)
+    await activate(reopen)
+    await expect(ticket).toBeVisible()
   })
 }
 

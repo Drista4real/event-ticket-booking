@@ -176,6 +176,45 @@ async function history(page: Page): Promise<Order[]> {
   return response.json()
 }
 
+test('005 · Hai khách mở trang chủ và đăng nhập qua hai lối trên cùng URL', async ({browser}) => {
+  const manifest = loadManifest()
+  const contexts: BrowserContext[] = []
+  try {
+    const lan = await openDemo(browser, contexts, manifest)
+    const minh = await openDemo(browser, contexts, manifest)
+    for (const page of [lan, minh]) {
+      for (const name of ['Workshop làm gốm', 'Đêm nhạc Ánh Dương', 'Hội thảo Thiết kế đô thị']) {
+        await expect(page.getByRole('heading', {name, exact:true})).toBeVisible()
+      }
+      for (const event of manifest.events) await expect(label(page, event.name)).toHaveCount(0)
+    }
+    await signInPage(lan, manifest, 'LAN')
+
+    const name = 'Workshop làm gốm'
+    await minh.getByRole('link').filter({has:minh.getByRole('heading', {name, exact:true})}).click()
+    await slot(minh, '19:00').check()
+    await seat(minh, 'A01').check()
+    const attemptedHolds: string[] = []
+    minh.on('request', request => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/holds')) {
+        attemptedHolds.push(request.url())
+      }
+    })
+    await button(minh, 'Giữ ghế').click()
+    await expect(minh.getByRole('heading', {name:'Đăng nhập để giữ ghế'})).toBeVisible()
+    await expect(label(minh, name)).toBeVisible()
+    await submitSignIn(minh, 'MINH')
+    await expect(minh.getByRole('heading', {name, exact:true})).toBeVisible()
+    await expect(slot(minh, '19:00')).toBeChecked()
+    await expect(seat(minh, 'A01')).toBeChecked()
+    await expect(button(minh, 'Giữ ghế')).toBeEnabled()
+    expect(attemptedHolds).toHaveLength(0)
+    await expect(minh.getByRole('timer')).toHaveCount(0)
+  } finally {
+    await Promise.all(contexts.map(context => context.close()))
+  }
+})
+
 async function expectNoPurchase(page: Page, purchase: Purchase) {
   await expect(page.getByText(purchase.eventName)).toHaveCount(0)
   await expect(label(page, purchase.ticketId)).toHaveCount(0)
@@ -354,7 +393,7 @@ test('AC-01–AC-03, AC-08, AC-10 · Mua A01, kiểm quyền xem và khôi phụ
     await expect(label(lan, '1 vé')).toBeVisible()
     const codes = lan.getByRole('region', { name: 'Vé của bạn' }).getByRole('listitem')
     await expect(codes).toHaveCount(1)
-    await expect(codes).toContainText('Ghế A01')
+    await expect(codes.getByText('A01', {exact:true})).toBeVisible()
     const ticketId = await codes.locator('code').innerText()
     await lan.context().close()
 
