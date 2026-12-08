@@ -1,12 +1,22 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { showTime } from '../bookings/format'
+import type { HoldConfirmation } from '../bookings/bookingLinks'
 
-export function SignIn({ client, notice }: { client: SupabaseClient, notice: string }) {
+export function SignIn({ client, notice, returnTo, choice }: {
+  client: SupabaseClient, notice: string, returnTo: string, choice?: HoldConfirmation
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const submitting = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [visiblePassword, setVisiblePassword] = useState(false)
+  useEffect(() => { heading.current?.focus() }, [])
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (submitting.current) return
+    submitting.current = true
     const fields = new FormData(event.currentTarget)
     setBusy(true)
     setError('')
@@ -14,24 +24,39 @@ export function SignIn({ client, notice }: { client: SupabaseClient, notice: str
       const { error } = await client.auth.signInWithPassword({
         email: String(fields.get('email')).trim(), password: String(fields.get('password'))
       })
-      if (error) setError(error.code === 'invalid_credentials' || error.status === 400
-        ? 'Email hoặc mật khẩu chưa đúng.' : 'Không thể đăng nhập. Vui lòng thử lại.')
+      if (!error) return
+      if (error.name === 'AuthRetryableFetchError') setError('Không thể kết nối. Vui lòng thử lại.')
+      else if (error.code === 'invalid_credentials' || error.status === 400) setError('Email hoặc mật khẩu chưa đúng.')
+      else setError('Không thể đăng nhập. Vui lòng thử lại.')
     } catch {
       setError('Không thể kết nối. Vui lòng thử lại.')
     } finally {
+      submitting.current = false
       setBusy(false)
     }
   }
   return <section className="login">
-    <h1>Đăng nhập</h1>
-    <p>Dùng tài khoản khách của bạn để chọn sự kiện và suất diễn.</p>
+    <a className="catalog-back" href={returnTo}>{choice ? 'Quay lại chọn ghế' : 'Quay lại'}</a>
+    <h1 ref={heading} tabIndex={-1}>{choice ? 'Đăng nhập để giữ ghế' : 'Đăng nhập'}</h1>
+    {choice && <div className="sign-in-choice">
+      <div><strong>{choice.eventName}</strong>
+        <time dateTime={choice.startsAt}>{showTime.format(new Date(choice.startsAt))}</time>
+      </div>
+      <div><span>Ghế đang chọn</span><strong>{choice.seatNumber}</strong></div>
+    </div>}
     {notice && <p role="status">{notice}</p>}
-    <form onSubmit={submit}>
+    <form onSubmit={submit} aria-busy={busy} aria-describedby={error ? 'signin-error' : undefined}>
       <label htmlFor="email">Email</label>
-      <input id="email" type="email" name="email" autoComplete="username" autoCapitalize="none" required />
+      <input id="email" type="email" name="email" autoComplete="username" autoCapitalize="none"
+        spellCheck={false} enterKeyHint="next" required />
       <label htmlFor="password">Mật khẩu</label>
-      <input id="password" type="password" name="password" autoComplete="current-password" required />
-      {error && <p role="alert">{error}</p>}
+      <div className="password-field">
+        <input id="password" type={visiblePassword ? 'text' : 'password'} name="password"
+          autoComplete="current-password" enterKeyHint="go" required />
+        <button className="password-toggle" type="button" aria-label="Hiện mật khẩu" aria-pressed={visiblePassword}
+          onClick={() => setVisiblePassword(value => !value)}>{visiblePassword ? 'Ẩn' : 'Hiện'}</button>
+      </div>
+      {error && <p id="signin-error" role="alert">{error}</p>}
       <button type="submit" className="primary" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
     </form>
   </section>

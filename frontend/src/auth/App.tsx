@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { BookingArea } from '../bookings/BookingArea'
-import { eventsHref, myBookingsHref, needsSignIn, signInHref, useBookingHash } from '../bookings/bookingLinks'
+import { eventsHref, myBookingsHref, needsSignIn, signInHref, signInReturnHref, useBookingHash,
+  type HoldConfirmation, type SignInToHold } from '../bookings/bookingLinks'
 import { SignIn } from './SignIn'
 
 export function App({client}: { client: SupabaseClient }) {
@@ -12,8 +13,11 @@ export function App({client}: { client: SupabaseClient }) {
   const leaving = useRef(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [resume, setResume] = useState<{href: string; choice: HoldConfirmation} | null>(null)
   useEffect(() => {
     const { data } = client.auth.onAuthStateChange((_event, next) => {
+      const previous = current.current
+      if (previous && next && previous.user.id !== next.user.id) setResume(null)
       current.current = next
       setSession(next)
       if (next) setNotice('')
@@ -47,12 +51,21 @@ export function App({client}: { client: SupabaseClient }) {
   }, [token, leave])
 
   useEffect(() => {
-    if (session && hash === signInHref) window.location.replace(returnTo.current)
-  }, [session, hash])
+    if (session && !busy && hash === signInHref) window.location.replace(returnTo.current)
+  }, [session, busy, hash])
 
-  function requestSignIn() {
-    returnTo.current = hash || eventsHref
+  useEffect(() => {
+    if (resume && hash !== signInHref && hash !== resume.href) setResume(null)
+  }, [hash, resume])
+
+  const clearResume = useCallback(() => setResume(null), [])
+
+  const requestSignIn: SignInToHold = (choice, rejectedToken) => {
+    if (hash !== window.location.hash || (rejectedToken && rejectedToken !== current.current?.access_token)) return
+    returnTo.current = signInReturnHref(hash)
+    setResume({href: returnTo.current, choice})
     window.location.hash = signInHref
+    if (rejectedToken) void leave(true)
   }
 
   const signingIn = hash === signInHref || needsSignIn(hash)
@@ -65,11 +78,14 @@ export function App({client}: { client: SupabaseClient }) {
       <button className="secondary" onClick={() => void leave(false)}>Đăng xuất</button>
     </nav>}
     {session === null && !signingIn && <a className="secondary route-link" href={signInHref}
-      onClick={() => { returnTo.current = hash || eventsHref }}>Đăng nhập</a>}
+      onClick={() => { returnTo.current = signInReturnHref(hash); clearResume() }}>Đăng nhập</a>}
   </div></header><main>
     {waitingForSession ? <p role="status">Đang xử lý phiên đăng nhập…</p> :
-      !session && signingIn ? <SignIn client={client} notice={notice} /> :
+      !session && signingIn ? <SignIn client={client} notice={notice}
+        returnTo={hash === signInHref ? returnTo.current : eventsHref}
+        choice={hash === signInHref ? resume?.choice : undefined} /> :
         <>{notice && <p role="alert">{notice}</p>}
-          <BookingArea key={access?.userId ?? 'guest'} access={access} onSignIn={requestSignIn} /></>}
+          <BookingArea key={access?.userId ?? 'guest'} access={access} onSignIn={requestSignIn}
+            resume={hash === resume?.href ? resume.choice : undefined} onResumeHandled={clearResume} /></>}
   </main></>
 }

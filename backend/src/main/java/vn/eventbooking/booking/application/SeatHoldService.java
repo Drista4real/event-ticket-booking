@@ -1,5 +1,6 @@
 package vn.eventbooking.booking.application;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -48,6 +49,11 @@ public class SeatHoldService {
 
     @Transactional
     public SeatHoldReceipt hold(UUID customerId, UUID sessionId, UUID seatId) {
+        return hold(customerId, sessionId, seatId, null);
+    }
+
+    @Transactional
+    public SeatHoldReceipt hold(UUID customerId, UUID sessionId, UUID seatId, BigDecimal expectedPrice) {
         var sale = inventory.lockSessionSale(sessionId)
                 .orElseThrow(() -> new SeatHoldException(Reason.SESSION_NOT_FOUND));
         if (!sale.getSaleStatus().equals("OPEN") || !sale.getStartsAt().isAfter(clock.instant())) {
@@ -65,6 +71,9 @@ public class SeatHoldService {
         }
         if ("HELD".equals(seat.status()) && !expiry.expireIfDue(seat, seat.currentBookingId(), heldAt)) {
             throw new SeatHoldException(Reason.SEAT_HELD);
+        }
+        if (expectedPrice != null && expectedPrice.compareTo(seat.price()) != 0) {
+            throw new SeatHoldException(Reason.PRICE_CHANGED);
         }
         Instant expiresAt = heldAt.plus(holdDuration);
         String seatNumber = inventory.seatNumber(seatId);

@@ -4,13 +4,13 @@ import { Checkout } from '../payments/Checkout'
 import type { BookingStatus } from '../payments/checkoutApi'
 import { money, showTime } from './format'
 import { bookingStatusLabels } from './bookingList'
-import { eventsHref } from './bookingLinks'
+import { eventSessionHref, eventsHref } from './bookingLinks'
 
 interface Detail {
   eventName: string, startsAt: string, seatNumber: string, bookedPrice: string, currency: string,
-  status: BookingStatus, expiresAt: string, serverNow: string
+  status: BookingStatus, expiresAt: string, serverNow: string, sessionId: string,
+  eventId?: string | null, eventVisibility?: string | null
 }
-
 
 export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bookingId: string, userId: string}) {
   const [detail, setDetail] = useState<Detail | null>(null)
@@ -82,20 +82,26 @@ export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bo
 
   const status = paymentStatus === 'PENDING_PAYMENT' ? detail?.status : paymentStatus
   const clock = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
+  const returnToSession = status === 'EXPIRED' && detail?.eventId &&
+    (detail.eventVisibility === 'PUBLIC' || detail.eventVisibility === 'DEMO_ONLY')
+    ? eventSessionHref(detail.eventId, detail.sessionId, detail.eventVisibility === 'DEMO_ONLY') : null
   return <section><h1 tabIndex={-1}>Thông tin giữ ghế</h1>
     {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => reload.current()}>Thử lại</button></>}
     {!error && !detail && <p role="status">Đang tải đơn giữ ghế…</p>}
     {detail && <><h2>{detail.eventName}</h2><p role="status">{status && bookingStatusLabels[status]}</p>
+      {status === 'PENDING_PAYMENT' && <div className="hold-clock">
+        <span>Còn lại để thanh toán</span><strong role="timer">{clock}</strong>
+      </div>}
       <dl className="receipt">
         <dt>Suất diễn · Giờ Việt Nam</dt><dd><time dateTime={detail.startsAt}>{showTime.format(new Date(detail.startsAt))}</time></dd>
         <dt>Ghế</dt><dd>{detail.seatNumber}</dd>
         <dt>Giá đã chốt</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>
         <dt>Hạn giữ ghế · Giờ Việt Nam</dt><dd><time dateTime={detail.expiresAt}>{showTime.format(new Date(detail.expiresAt))}</time></dd>
-        {status === 'PENDING_PAYMENT' && <><dt>Thời gian còn lại</dt><dd role="timer">{clock}</dd></>}
       </dl>
       <Checkout bookingId={bookingId} userId={userId} token={token} onUnauthorized={onUnauthorized}
         snapshot={detail} canPay={status === 'PENDING_PAYMENT' && seconds > 0 && !error} onStatus={setPaymentStatus} />
     </>}
-    <a className="secondary route-link" href={eventsHref}>Quay lại chọn sự kiện</a>
+    <a className="secondary route-link" href={returnToSession ?? eventsHref}>
+      {returnToSession ? 'Quay lại chọn ghế' : 'Quay lại chọn sự kiện'}</a>
   </section>
 }

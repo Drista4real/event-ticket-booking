@@ -1,18 +1,22 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Access } from '../api/CatalogList'
 import { Catalog, EventDetails } from '../catalog/Catalog'
 import { Booking } from './Booking'
 import { MyBookings } from './MyBookings'
-import { bookingHref, bookingIdFromHash, eventRouteFromHash, myBookingsHref, useBookingHash } from './bookingLinks'
+import { bookingHref, bookingIdFromHash, eventRouteFromHash, myBookingsHref, useBookingHash,
+  type HoldConfirmation, type SignInToHold, type UnresolvedHold } from './bookingLinks'
 
 export type CustomerAccess = Access & { userId: string }
 
-export function BookingArea({ access, onSignIn }: { access?: CustomerAccess, onSignIn: () => void }) {
+export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
+  access?: CustomerAccess, onSignIn: SignInToHold, resume?: HoldConfirmation, onResumeHandled?: () => void
+}) {
   const hash = useBookingHash()
   const bookingId = bookingIdFromHash(hash)
   const event = eventRouteFromHash(hash)
   const previousRoute = useRef(hash)
   const view = useRef<HTMLDivElement>(null)
+  const [unresolvedHolds, setUnresolvedHolds] = useState<UnresolvedHold[]>([])
 
   useEffect(() => {
     if (previousRoute.current === hash) return
@@ -24,10 +28,19 @@ export function BookingArea({ access, onSignIn }: { access?: CustomerAccess, onS
     window.location.hash = bookingHref(id)
   }
 
+  function setHoldUnresolved(hold: UnresolvedHold, unresolved: boolean) {
+    setUnresolvedHolds(current => {
+      const remaining = current.filter(item => item.sessionId !== hold.sessionId || item.seatId !== hold.seatId)
+      return unresolved ? [...remaining, hold] : remaining
+    })
+  }
+
   return <div ref={view}>
     {access && bookingId ? <Booking key={bookingId} {...access} bookingId={bookingId} />
       : access && hash === myBookingsHref ? <MyBookings {...access} />
-        : event ? <EventDetails key={hash} {...event} access={access} onSignIn={onSignIn} onHeld={openNewBooking} />
+        : event ? <EventDetails key={hash} {...event} access={access} onSignIn={onSignIn} onHeld={openNewBooking}
+          resume={resume} onResumeHandled={onResumeHandled}
+          unresolvedHolds={unresolvedHolds} setHoldUnresolved={setHoldUnresolved} />
           : <Catalog />}
   </div>
 }

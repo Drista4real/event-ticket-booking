@@ -35,10 +35,37 @@ button { min-height: 44px }
 button, .login input, .slot { border-radius: .55rem }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
 .secondary { background: transparent; border: 1px solid #b5a4bb; color: var(--accent); padding: .45rem .85rem }
-.login { max-width: 30rem }
-.login form { margin-top: 2rem; display: grid }
+.login { max-width: 30rem; margin-inline: auto }
+.login form { margin-top: 1.5rem; display: grid }
 .login label { font-weight: 600; margin-bottom: .35rem }
 .login input { width: 100%; padding: .7rem; margin-bottom: 1.25rem; border: 1px solid #b5a4bb; background: var(--card) }
+.sign-in-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding: .85rem 1rem;
+  color: var(--ink);
+  background: var(--accent-light);
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+}
+.sign-in-choice > div { min-width: 0; display: grid; overflow-wrap: anywhere }
+.sign-in-choice :is(time, span) { color: var(--muted); font-size: .9rem }
+.sign-in-choice > div:last-child strong { color: var(--accent) }
+.password-field { position: relative; margin-bottom: 1.25rem }
+.password-field input { padding-inline-end: 4.4rem; margin: 0 }
+.password-toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: .3rem;
+  min-width: 44px;
+  padding-inline: .7rem;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+}
 .primary { color: #fff; background: var(--accent); border: 0; padding: .65rem 1.2rem }
 [role=alert] { color: #91391f }
 .event-grid, .session-grid { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-width)), 1fr)) }
@@ -85,6 +112,16 @@ legend { margin-bottom: .6rem; font-weight: 700 }
 .receipt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem 1.4rem; margin-block: 1rem 2rem }
 .receipt dt { color: var(--muted) }
 .receipt dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums }
+.hold-clock {
+  display: grid;
+  gap: .25rem;
+  width: min(100%, 27rem);
+  padding: .85rem 1.1rem;
+  border-radius: .75rem;
+  background: var(--accent);
+  color: var(--card);
+}
+.hold-clock strong { font-size: 2.5rem; font-variant-numeric: tabular-nums; color: #ffd1ad }
 .checkout { max-width: 40rem; margin-block: 2rem; padding-block-start: 1.5rem; border-top: 1px solid var(--line) }
 .checkout h2 { margin-bottom: 1rem }
 .checkout button { margin-inline-end: .6rem; margin-block-end: .6rem }

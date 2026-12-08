@@ -31,16 +31,16 @@ Mỗi mốc có thể làm trên một nhánh `feature/*` từ `develop` và có
 
 ### Backend
 
-- [ ] T009 [US2] **Kiểm thử trước** · Mở rộng `backend/src/test/java/vn/eventbooking/SeatHoldApiTest.java` và `backend/src/test/java/vn/eventbooking/SeatHoldIntegrationTest.java` cho 401, giá sai định dạng, giá đổi dưới khóa với 0 đơn, client cũ thiếu giá và hai phiên tranh A01. Bao phủ AC-04–05, AC-15.
-- [ ] T010 [US2] **Backend** · Thực hiện [HoldConfirmation.expectedPrice](data-model.md) trong `backend/src/main/java/vn/eventbooking/booking/api/SeatHoldController.java`, `backend/src/main/java/vn/eventbooking/booking/application/SeatHoldService.java` và `backend/src/main/java/vn/eventbooking/booking/application/SeatHoldException.java`. Tái sử dụng transaction, chuẩn hóa giá VND và trả `PRICE_CHANGED` trước khi tạo đơn.
+- [x] T009 [US2] **Kiểm thử trước** · Mở rộng `backend/src/test/java/vn/eventbooking/SeatHoldApiTest.java` trên PostgreSQL cho 401, giá sai định dạng, giá đổi dưới khóa với 0 đơn, client cũ thiếu giá và hai phiên tranh A01. Chạy lại `backend/src/test/java/vn/eventbooking/SeatHoldIntegrationTest.java` trong bộ hồi quy. Bao phủ AC-04–05, AC-15.
+- [x] T010 [US2] **Backend** · Thực hiện [HoldConfirmation.expectedPrice](data-model.md) trong `backend/src/main/java/vn/eventbooking/booking/api/SeatHoldController.java`, `backend/src/main/java/vn/eventbooking/booking/application/SeatHoldService.java` và `backend/src/main/java/vn/eventbooking/booking/application/SeatHoldException.java`. Tái sử dụng transaction, chuẩn hóa giá VND và trả `PRICE_CHANGED` trước khi tạo đơn.
 
 ### Frontend
 
-- [ ] T011 [P] [US2] **Kiểm thử trước** · Cập nhật `frontend/src/auth/App.test.tsx` và `frontend/src/catalog/HoldFlow.test.tsx` cho đăng nhập từ hai lối, hủy, hết phiên, hiện mật khẩu, lỗi hoặc mất mạng, bấm lặp, giá và ghế đổi, mất phản hồi và phục hồi theo đúng đơn. Có thể viết theo hợp đồng trong lúc làm T009–T010. Bao phủ AC-04–07, AC-13–17.
-- [ ] T012 [US2] **Frontend** · Chỉnh `frontend/src/auth/SignIn.tsx` cho form, autofill, hiện/ẩn, thông báo và trạng thái gửi. Nối đích quay về nội bộ và hủy trong `frontend/src/auth/App.tsx`, `frontend/src/bookings/bookingLinks.ts`.
-- [ ] T013 [US2] **Frontend** · Dùng [HoldConfirmation](data-model.md) tại `frontend/src/catalog/Seats.tsx` và `frontend/src/auth/App.tsx`. Khi cần đăng nhập, giữ lựa chọn tạm, làm mới tồn ghế sau xác thực rồi chờ bấm xác nhận. Hiển thị giá mới hoặc mời chọn ghế khác, xử lý `PRICE_CHANGED` với tồn ghế mới.
-- [ ] T014 [US2] **Frontend** · Hoàn thiện giữ ghế và đồng hồ trong `frontend/src/catalog/Seats.tsx` và `frontend/src/bookings/Booking.tsx`. Phục hồi đơn khi mất phản hồi, ngăn gửi lại khi kết quả chưa rõ, chuyển sang hết hạn và bỏ hành động thanh toán khi cần.
-- [ ] T015 [US2] **Kiểm thử mốc** · Thêm hành trình từ lúc chọn ghế vào `frontend/e2e/catalog.spec.ts`. Qua đăng nhập sớm, đăng nhập lúc giữ, hủy và quay lại. Dùng hai context giữ cùng A01 và đối chiếu đúng một đơn, kiểm SC-06.
+- [x] T011 [P] [US2] **Kiểm thử trước** · Cập nhật `frontend/src/auth/App.test.tsx` và `frontend/src/catalog/HoldFlow.test.tsx` cho đăng nhập từ hai lối, hủy, hết phiên, hiện mật khẩu, lỗi hoặc mất mạng, bấm lặp, giá và ghế đổi, mất phản hồi và phục hồi theo đúng đơn. Có thể viết theo hợp đồng trong lúc làm T009–T010. Bao phủ AC-04–07, AC-13–17.
+- [x] T012 [US2] **Frontend** · Chỉnh `frontend/src/auth/SignIn.tsx` cho form, autofill, hiện/ẩn, thông báo và trạng thái gửi. Nối đích quay về nội bộ và hủy trong `frontend/src/auth/App.tsx`, `frontend/src/bookings/bookingLinks.ts`.
+- [x] T013 [US2] **Frontend** · Dùng [HoldConfirmation](data-model.md) tại `frontend/src/catalog/Seats.tsx` và `frontend/src/auth/App.tsx`. Khi cần đăng nhập, giữ lựa chọn tạm, làm mới tồn ghế sau xác thực rồi chờ bấm xác nhận. Hiển thị giá mới hoặc mời chọn ghế khác, xử lý `PRICE_CHANGED` với tồn ghế mới.
+- [x] T014 [US2] **Frontend** · Hoàn thiện giữ ghế và đồng hồ trong `frontend/src/catalog/Seats.tsx` và `frontend/src/bookings/Booking.tsx`. Phục hồi đơn khi mất phản hồi, ngăn gửi lại khi kết quả chưa rõ, chuyển sang hết hạn và bỏ hành động thanh toán khi cần.
+- [x] T015 [US2] **Kiểm thử mốc** · Thêm hành trình từ lúc chọn ghế vào `frontend/e2e/catalog.spec.ts`. Qua đăng nhập sớm, đăng nhập lúc giữ, hủy và quay lại. Dùng hai context giữ cùng A01 và đối chiếu đúng một đơn, kiểm SC-06.
 
 ## Mốc 3 · US3 · Kết quả thanh toán, vé và lịch sử
 
