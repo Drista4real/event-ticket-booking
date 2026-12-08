@@ -1,0 +1,36 @@
+# 005 · Hướng dẫn nghiệm thu sau triển khai
+
+## Chuẩn bị
+
+1. Cục bộ dùng Java 25, Docker chạy PostgreSQL Testcontainers, Node 24 và Chromium hoặc Edge cho Playwright. Dùng hai tài khoản thử Lan và Minh và dữ liệu riêng để thao tác.
+2. Cho Flyway chạy qua V5 trên database thử. Giữ một đơn có từ V4 để kiểm lịch sử sau migration. Seed ba sự kiện công khai có suất tương lai, ít nhất hai ghế cho ca tranh ghế và hai suất cùng có A01. Tạo bộ mua, tranh ghế, hết hạn qua manifest kiểu 004. Dùng một fixture riêng cho lỗi ảnh và một lần thử thanh toán còn chờ khi đơn hết hạn.
+3. Chạy lần lượt trong thư mục tương ứng. Chọn `PLAYWRIGHT_CHANNEL=msedge` nếu dùng Edge sẵn có. Mặc định cài Chromium bằng `npx playwright install chromium` trong frontend.
+
+```powershell
+# backend/
+.\mvnw.cmd verify
+# frontend/
+npm ci
+npm run test:unit
+npm run build
+npm run test:e2e
+```
+
+## Ma trận sáu màn hình
+
+| Màn hình | Cách kiểm và điều kiện đạt | Tiêu chí |
+|---|---|---|
+| **Trang chủ** | Hai người dùng mới ở các context sạch tự vào trang chủ, chọn đúng sự kiện và tìm được giờ được giao. Thẻ có tên/ngày, chỉ hiện giá và ảnh khi có. Thử thiếu ảnh, ảnh lỗi, danh sách tải lỗi và retry. Kiểm API không trả fixture riêng, kể cả đi thẳng bằng ID. | AC-01, AC-03, AC-12 · SC-01 |
+| **Chọn giờ và ghế** | Trước đăng nhập, đổi 19:00 sang 21:00 đều có A01. Nút giữ chỉ hợp lệ sau khi chọn ghế còn trống. Hiển thị đúng giá, chữ trạng thái, suất không mở bán và suất kín chỗ. Cá biệt kiểm A01 vừa bị giữ và giá thay đổi trong lúc đăng nhập. | AC-02–03, AC-04–05, AC-15 · SC-06 |
+| **Đăng nhập** | Đăng nhập từ trang chủ và từ nút Giữ ghế. Thử hiện/ẩn mật khẩu bằng bàn phím, email điền tự động bằng trình quản lý mật khẩu của trình duyệt, sai mật khẩu, mất mạng, hủy và hai lần bấm khi đang gửi. Sau đăng nhập phải quay lại đúng ngữ cảnh. Trước khi xác nhận có 0 đơn, đồng hồ chưa chạy. | AC-13–17 · SC-06 |
+| **Ghế đã giữ** | Sau 201 thấy mã đơn, thông tin ghế, hạn và đồng hồ. Hai context đồng thời giữ A01 chỉ có một thắng, người thua chọn tiếp trong cùng suất. Mất phản hồi thì tra lại đơn. Kiểm hết hạn dừng thanh toán và Minh có thể giữ A01 của đúng suất nếu trống. | AC-04–07 · SC-02, SC-03 |
+| **Kết quả và vé** | Đúng hạn thấy riêng đã thanh toán, đơn xác nhận, 1 vé. Khi hết hạn mà lần thử còn chờ, thấy đơn hết hạn, chưa có kết quả, mã lần thử, 0 vé. Thử lại lỗi trong hạn, kết quả trùng và thu muộn theo 002. Thu muộn giữ kết quả đối soát và 0 vé. | AC-08–10 · SC-02–04 |
+| **Đơn của tôi** | Đọc được đơn có từ V4. Tắt trình duyệt, đăng nhập lại và mở đúng vé. Xem vé ở đơn xác nhận, xem chi tiết ở đơn hết hạn. Đổi Lan sang Minh, thử Back, link cũ và response chậm của Lan, kiểm không thấy dữ liệu Lan. | AC-08, AC-11, AC-18 · SC-02, SC-04 |
+
+Ở bề rộng 360 px, dùng Playwright kiểm sáu màn hình không tràn ngang, vùng chạm chính tối thiểu 44 × 44 px và các nhãn trạng thái còn nghĩa khi bỏ màu. Trên desktop đi hết các thao tác chính bằng bàn phím với focus thấy được. Thử khi bàn phím mobile đang mở ở form đăng nhập và ghi lại lỗi cản nút nếu có. Đây là tiêu chí SC-05.
+
+## Nghiệm thu với Supabase và Render
+
+- Chạy bộ Supabase dev dựa trên [quickstart 003](../003-web-booking/quickstart.md). Áp V5 lên dữ liệu V4 thử, đối chiếu đơn/vé trước và sau. Dùng database dev đã nhận diện, không dùng credential trong repo. Dùng đồng hồ kiểm soát ở test cục bộ cho nhánh hết hạn hoặc thu muộn.
+- Khi đến mốc triển khai được duyệt, áp V5 và seed dữ liệu bằng đúng project demo, chọn SHA đã merge và đưa lên Render. Chạy Playwright bằng cấu hình demo hiện có với đường dẫn riêng theo manifest. Hồi quy vòng đời 004 theo [quickstart 004](../004-shared-demo/quickstart.md). Client cũ dùng API cũ vẫn tương thích với V5 nếu cần khôi phục image trước đó.
+- Ghi SHA, môi trường, viewport, AC/SC đạt và số đơn/vé sau từng ca. Ghi riêng kết quả chạy tự động và quan sát của hai người dùng. Dọn dữ liệu phát sinh theo manifest đã chọn. Kiểm rằng dữ liệu công khai, đơn cũ và lượt khác vẫn còn nguyên sau dọn.
