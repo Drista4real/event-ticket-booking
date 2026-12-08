@@ -31,16 +31,16 @@ Căn cứ [đặc tả đã duyệt](spec.md), [kế hoạch](plan.md), [mô hì
 
 Kiểm độc lập với hai phiên trình duyệt mới và bộ dữ liệu **Mua vé**.
 
-- [ ] T011 [US1] Tạo `frontend/integration/render-demo.config.ts` và khung `frontend/e2e/render-demo.spec.ts` chạy opt-in trên URL HTTPS đã triển khai. Đọc tên sự kiện từ manifest, tách hai browser context, cấu hình thời gian chờ cold start, che thông tin đăng nhập trong đầu ra. Loại spec này khỏi suite mặc định tại `frontend/playwright.config.ts`.
-- [ ] T012 [US1] Trong `frontend/e2e/render-demo.spec.ts` kiểm AC-01 và AC-02. Hai khách đăng nhập từ cùng URL, xem hai suất và giá. Lan giữ rồi trả mô phỏng trước hạn, thấy trạng thái tiền, đơn xác nhận và đúng 1 vé. Đối chiếu chủ đơn, ghế SOLD, tiền VND và chứng từ bằng `scripts/demo/verify.sql`.
-- [ ] T013 [US1] Trong `frontend/e2e/render-demo.spec.ts` kiểm AC-03. Mở hồ sơ mới, Lan tìm đúng mã vé từ URL gốc. Minh thấy 0 đơn/vé của Lan. Kiểm tải lại chi tiết và đối chiếu mã vé theo `specs/004-shared-demo/quickstart.md`.
+- [x] T011 [US1] Tạo `frontend/integration/render-demo.config.ts` và khung `frontend/e2e/render-demo.spec.ts` chạy opt-in trên URL HTTPS đã triển khai. Đọc tên sự kiện từ manifest, tách hai browser context, cấu hình thời gian chờ cold start, che thông tin đăng nhập trong đầu ra. Loại spec này khỏi suite mặc định tại `frontend/playwright.config.ts`.
+- [x] T012 [US1] Trong `frontend/e2e/render-demo.spec.ts` kiểm AC-01 và AC-02. Hai khách đăng nhập từ cùng URL, xem hai suất và giá. Lan giữ rồi trả mô phỏng trước hạn, thấy trạng thái tiền, đơn xác nhận và đúng 1 vé. Đối chiếu chủ đơn, ghế SOLD, tiền VND và chứng từ bằng `scripts/demo/verify.sql`.
+- [x] T013 [US1] Trong `frontend/e2e/render-demo.spec.ts` kiểm AC-03. Mở hồ sơ mới, Lan tìm đúng mã vé từ URL gốc. Minh thấy 0 đơn/vé của Lan. Kiểm tải lại chi tiết và đối chiếu mã vé theo `specs/004-shared-demo/quickstart.md`.
 
 ### Giai đoạn 4 · US2 · Hai khách tranh một ghế
 
 Kiểm độc lập với bộ dữ liệu **Tranh ghế**, kể cả khi ca mua chưa chạy.
 
-- [ ] T014 [US2] Trong `frontend/e2e/render-demo.spec.ts`, cho Lan và Minh đọc cùng ảnh chụp A01 còn trống ở suất 19:00 rồi bấm giữ gần đồng thời. Kiểm một 201, một 409 `SEAT_HELD`, tên ghế và thông báo trên web theo AC-04.
-- [ ] T015 [US2] Kiểm AC-05 trong `frontend/e2e/render-demo.spec.ts`. Người thua chuyển sang suất 21:00 thấy A01 độc lập, quay lại chọn A02. Chạy `scripts/demo/verify.sql` để đối chiếu một chủ A01 đúng suất và 0 đơn từ yêu cầu thua, giới hạn theo manifest.
+- [x] T014 [US2] Trong `frontend/e2e/render-demo.spec.ts`, cho Lan và Minh đọc cùng ảnh chụp A01 còn trống ở suất 19:00 rồi bấm giữ gần đồng thời. Kiểm một 201, một 409 `SEAT_HELD`, tên ghế và thông báo trên web theo AC-04.
+- [x] T015 [US2] Kiểm AC-05 trong `frontend/e2e/render-demo.spec.ts`. Người thua chuyển sang suất 21:00 thấy A01 độc lập, quay lại chọn A02. Chạy `scripts/demo/verify.sql` để đối chiếu một chủ A01 đúng suất và 0 đơn từ yêu cầu thua, giới hạn theo manifest.
 
 ## Mốc 4 · Hết hạn, quyền riêng tư và lượt thứ hai
 
