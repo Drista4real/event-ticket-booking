@@ -294,10 +294,10 @@ Manifest bàn giao `682890ee-fb77-4ba1-8b0b-7e8fd9ca8237` có các suất **19:0
 | Ca A01 · Suất 19:00 | Bằng chứng trên Supabase | Trạng thái |
 |---|---|---|
 | Mua vé | Một đơn Lan `CONFIRMED`, ghế `SOLD`, đúng 1 vé và 1 chứng từ VND áp dụng vào đơn. | Kết quả mua khớp. Việc tìm lại cùng mã vé đã có bằng chứng Playwright ở T013 và T020. |
-| Tranh ghế | Một đơn Lan `CONFIRMED`, ghế `SOLD`, 1 vé và 1 chứng từ. Có 0 đơn của Minh. A02 suất 19:00 và A01 suất 21:00 vẫn trống. | SQL xác nhận một người mua. Phản hồi mà người thứ hai thấy trong lượt tự thử chưa được ghi nhận. T014 và T020 đã kiểm thông báo xung đột qua Playwright. |
-| Hết hạn | Một đơn Lan `EXPIRED`, 0 vé, A01 đã về `AVAILABLE`. Có 0 đơn giữ lại của Minh. | Đã xác nhận hết hạn và nhả ghế. Còn bước Minh giữ lại A01 ở đúng suất. |
+| Tranh ghế | Một đơn Lan `CONFIRMED`, ghế `SOLD`, 1 vé và 1 chứng từ. Có 0 đơn của Minh. A02 suất 19:00 và A01 suất 21:00 vẫn trống. | Người thử xác nhận Minh thấy thông báo ghế vừa được giữ. SQL xác nhận chỉ một người mua. Kết quả khớp với Playwright ở T014 và T020. |
+| Hết hạn | Một đơn Lan `EXPIRED`, 0 vé, A01 đã về `AVAILABLE`. Có 0 đơn giữ lại của Minh. | Lượt tự thử xác nhận hết hạn và nhả ghế qua SQL. T016 và T020 xác nhận Minh giữ lại A01 ở đúng suất. |
 
-T023 chờ xác nhận phản hồi của người thua ở ca tranh và kết quả Minh giữ lại ghế ở ca hết hạn.
+Người thử báo đã thao tác giữ lại bằng tài khoản Minh. Verify lại lúc 03:36 (UTC+7) ghi A01 suất 19:00 đang trống và chỉ có đơn hết hạn của Lan trong manifest tự thử. Người phụ trách đồng ý chốt T023 với bằng chứng Playwright của T016 và T020 cho bước giữ lại. Báo cáo SQL của cả hai lượt đó xác nhận A01 suất 19:00 thuộc đơn mới `PENDING_PAYMENT` của Minh sau khi đơn Lan `EXPIRED` với 0 vé.
 
 Ghi URL HTTPS, SHA trên Render, phiên bản Flyway/PostgreSQL, gói đang dùng, giờ thử và thời gian trở lại trang login sau idle. Lưu tên ca, kết quả web/HTTP, số đơn, vé, chứng từ và chủ ghế theo vai. Với mỗi AC-01–AC-11 và SC-01–SC-06, ghi **Đạt**, **Không đạt** hoặc **Chưa chạy**, đính kèm số liệu kiểm tra và kết quả dọn. File công khai chỉ chứa dữ liệu cần cho bằng chứng, còn thông tin đăng nhập được gửi riêng.
 

@@ -65,7 +65,7 @@ Kiểm độc lập bằng hai khách và một bộ dữ liệu có đơn đã 
 ### Giai đoạn 7 · Kiểm chéo và hoàn tất
 
 - [x] T022 Chốt bảng bằng chứng AC-01–AC-11 và SC-01–SC-06 tại `specs/004-shared-demo/quickstart.md`. Ghi URL HTTPS, SHA, Flyway, Free, số đơn/vé/chứng từ, kết quả dọn. Đối chiếu lượt Playwright với buổi hai khách tự thử, và ghi rõ ca nào còn thiếu bằng chứng.
-- [ ] T023 Bàn giao URL và hướng dẫn cho người phụ trách tại `specs/004-shared-demo/quickstart.md`. Giữ một manifest sẵn sàng để mời bạn bè, cấp thông tin đăng nhập riêng. Cập nhật `docs/mvp-roadmap.md` sang hoàn thành khi mọi tiêu chí đạt và mở PR nghiệm thu vào `develop`.
+- [x] T023 Bàn giao URL và hướng dẫn cho người phụ trách tại `specs/004-shared-demo/quickstart.md`. Giữ một manifest sẵn sàng để mời bạn bè, cấp thông tin đăng nhập riêng. Cập nhật `docs/mvp-roadmap.md` sang hoàn thành khi mọi tiêu chí đạt và mở PR nghiệm thu vào `develop`.
 
 ## Phụ thuộc và thứ tự
 
