@@ -213,16 +213,19 @@ Playwright đạt 3/3. Preview ghi nhận 4 đơn, 1 vé và 1 chứng từ, r�
 
 Trước seed, sau seed và sau dọn, kết quả Verify của lượt đầu vẫn giống nhau, gồm 2 đơn và 0 vé. Giá trị băm của toàn bộ 24 dòng nghiệp vụ ngoài manifest mới và bản ghi đối chứng Flyway V4 cũng trùng ở cả ba mốc. AC-09 và SC-06 đạt.
 
-### Quan sát T021 · 09/12/2026
+### Kết quả T021 · Chưa đạt · 09/12/2026
 
 | Khoảng chờ (UTC+7) | Trạng thái ở mốc thăm dò |
 |---|---|
 | 00:20:17–00:36:17, 16 phút | `GET /robots.txt` trả HTTP 401, giống khi dịch vụ đang chạy. |
 | 00:36:17–00:56:18, 20 phút | Cùng đường dẫn vẫn trả HTTP 401 với `CF-Cache-Status: DYNAMIC`. |
+| 00:56:18–01:12:18, 16 phút | `GET /robots.txt` trả HTTP 200 với `Disallow: /`, xác nhận dịch vụ đã ngủ. |
 
-Chưa quan sát được dấu hiệu Render đã ngủ, nên chưa có số đo cold start để chấm mục tiêu 120 giây. Project Supabase demo báo `ACTIVE_HEALTHY`. Cần đối chiếu biểu đồ HTTP Requests của Render với hai khoảng trên để tìm lượt truy cập phát sinh trước khi đo lại. [Cơ chế idle của Render Free](https://render.com/docs/free#spinning-down-on-idle) · [Render Service Metrics](https://render.com/docs/service-metrics#http-requests)
+Phiên Edge mới mở URL lúc 01:12:19. Trong 120 giây, cả 10 phản hồi điều hướng đều là HTTP 503 và biểu mẫu đăng nhập chưa sẵn sàng. T021 chưa đạt mục tiêu 120 giây. [Cơ chế idle của Render Free](https://render.com/docs/free#spinning-down-on-idle)
 
-SHA ứng viên khôi phục `8c5dfff3da19e9959c1ed1cc53ecce969c585197` liền trước bản deploy đã ghi nhận ở T010 và có cùng đầu vào runtime, migrations. Smoke Docker cục bộ xác minh Flyway V1–V4 trên PostgreSQL 17.12, cấp đúng 1 vé ở ca tranh ghế và dùng đỉnh 262,3/512 MiB. Phiên điều khiển trình duyệt gặp lỗi khi mở Dashboard, nên chưa xác nhận được build artifact có thể rollback trên Render.
+Render ghi nhận instance thoát với mã 1 lúc 01:13:25. Nhật ký cho thấy lần Spring Boot khởi động đó gặp `PSQLException: The connection attempt failed` với nguyên nhân socket `Broken pipe`, rồi Hibernate không đọc được metadata PostgreSQL. Supabase demo báo `ACTIVE_HEALTHY` khi kiểm tra lại. Lúc 01:16:02, `/healthz` đã trả HTTP 200, trạng thái `UP`, và Lan, Minh đăng nhập được rồi đọc đủ 3 sự kiện của manifest bàn giao. [Sự kiện Render](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/events)
+
+Dashboard ghi nhận đúng một bản deploy thành công ở `46e02a9`. SHA liền trước `8c5dfff3da19e9959c1ed1cc53ecce969c585197` có cùng đầu vào runtime và migrations. Smoke Docker cục bộ xác minh Flyway V1–V4 trên PostgreSQL 17.12, cấp đúng 1 vé ở ca tranh ghế và dùng đỉnh 262,3/512 MiB. SHA này đã được kiểm cục bộ để có thể build lại nếu cần khôi phục. [Lịch deploy Render](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/deploys)
 
 ## 5. Bằng chứng và điều kiện bàn giao
 
