@@ -134,13 +134,29 @@ Kiểm riêng AC-11 theo [hồi quy 003](../003-web-booking/quickstart.md#kết-
 
 ## 4. Playwright và lượt thử thứ hai
 
-Trong shell có biến đã cấp theo [hợp đồng](contracts/demo-deployment.md#các-nhóm-cấu-hình-dự-kiến), đặt `BOOKING_WEB_BASE_URL` thành chính URL HTTPS Render và `BOOKING_DEMO_MANIFEST_PATH` thành file của lượt thử. Từ `frontend/`, sau T011 chạy:
+Trong PowerShell đã cấu hình kết nối Supabase demo như ở mục 2, seed một manifest mới dành riêng cho lượt Playwright. Cấp bốn biến `BOOKING_WEB_LAN_EMAIL`, `BOOKING_WEB_LAN_PASSWORD`, `BOOKING_WEB_MINH_EMAIL` và `BOOKING_WEB_MINH_PASSWORD` trong phiên chạy. Suite dùng hai phiên trình duyệt độc lập, chờ Render khởi động khi ngủ và tắt trace, ảnh chụp, video. Giữ manifest và báo cáo JSON ở thư mục cục bộ ngoài repo.
 
 ```powershell
-npx playwright test --config integration/render-demo.config.ts
+$env:BOOKING_WEB_BASE_URL = 'https://event-ticket-booking-demo.onrender.com'
+$env:BOOKING_DEMO_MANIFEST_PATH = '<duong-dan-tuyet-doi>/render-run.demo-manifest.json'
+$env:PLAYWRIGHT_JSON_OUTPUT_FILE = '<duong-dan-tuyet-doi>/render-run.playwright.json'
+
+.\scripts\demo\Invoke-DemoData.ps1 -Mode Seed -ProjectRef $env:BOOKING_DEMO_PROJECT_REF `
+    -ManifestPath $env:BOOKING_DEMO_MANIFEST_PATH -LanUserId '<lan-uuid>' -MinhUserId '<minh-uuid>'
+
+Push-Location frontend
+try {
+    npx playwright test --config integration/render-demo.config.ts
+    if ($LASTEXITCODE -ne 0) { throw 'Render acceptance failed' }
+} finally {
+    Pop-Location
+}
+
+.\scripts\demo\Assert-RenderAcceptance.ps1 -ProjectRef $env:BOOKING_DEMO_PROJECT_REF `
+    -ManifestPath $env:BOOKING_DEMO_MANIFEST_PATH -PlaywrightReportPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE
 ```
 
-Suite dùng ca thật, mỗi ca ghi đơn vào đúng fixture của lượt đang chọn. Chuẩn bị manifest mới cho lần chạy lặp hoặc cho buổi thử thủ công. Hai lượt đều dùng cùng URL và kiểm đủ ba ca. Lưu số liệu lượt trước và một đối chứng ngoài manifest trước/sau khi seed lượt mới và khi dọn lượt cũ. Lệnh dọn thực hiện sau khi lưu kết quả:
+Đối soát ngay sau Playwright để đơn thắng ca tranh ghế vẫn trong hạn. Script gọi `Verify` và so khớp mã đơn, mã vé và vai khách từ trình duyệt với đúng manifest trên SQL. Khi thử lại, dùng tên file manifest và báo cáo mới. Lưu số liệu lượt trước và một đối chứng ngoài manifest trước/sau khi seed lượt mới và khi dọn lượt cũ. Xem trước phạm vi dọn rồi chạy với `-Apply` sau khi lưu bằng chứng.
 
 ```powershell
 .\scripts\demo\Invoke-DemoData.ps1 -Mode Verify -ProjectRef '<demo-ref>' -ManifestPath '<file-luot-1.json>'
@@ -149,6 +165,19 @@ Suite dùng ca thật, mỗi ca ghi đơn vào đúng fixture của lượt đan
 ```
 
 Giữ một bộ dữ liệu sẵn sàng khi gửi link. Sau khi kiểm xong bộ thứ hai, có thể seed bộ bàn giao mới để khách mở URL và thử ngay.
+
+### Kết quả T011–T015 · 08/12/2026
+
+Playwright chạy trên URL HTTPS ở T010, với Microsoft Edge và tài khoản Supabase demo. Cả 2 ca đạt trong 23,8 giây. Cấu hình mặc định chạy 3 ca cục bộ, cấu hình Render thu thập riêng 2 ca. Bộ unit test frontend đạt 18/18 và bản build thành công.
+
+| Tiêu chí | Kết quả |
+|---|---|
+| AC-01 | Lan và Minh đăng nhập từ cùng URL trong hai browser context riêng. Cả hai thấy sự kiện mua vé, A01 ở 19:00 và 21:00 và giá 150.000,50 VND. |
+| AC-02 | Lan giữ A01 19:00 (HTTP 201), thấy giá chốt và hạn giữ, rồi thanh toán mô phỏng trong hạn (HTTP 204). Web hiện **Đã thu tiền**, **Đã xác nhận** và đúng 1 vé. SQL cho thấy ghế SOLD, một lần thanh toán thành công và một chứng từ VND áp dụng đúng đơn. |
+| AC-03 | Lan đăng nhập từ hồ sơ mới và tìm lại cùng mã vé, kể cả sau khi tải lại chi tiết. Minh thấy 0 đơn/vé của Lan. |
+| AC-04–AC-05 | Lan thắng lần chạy này (201). Minh nhận 409 `SEAT_HELD` và thấy thông báo ghế vừa được giữ. Minh chọn được A01 ở 21:00 và A02 ở 19:00. SQL xác nhận ca tranh có đúng một đơn của Lan, 0 đơn của Minh và cả hai ghế thay thế vẫn trống. |
+
+Đối soát cả manifest ghi nhận 2 đơn, 1 vé, 1 lần thanh toán, 1 chứng từ và 0 mục đối soát. Sau khi dọn, cả 10 bộ đếm của lượt này về 0. Các bộ đếm của manifest bàn giao ban đầu giữ nguyên.
 
 ## 5. Bằng chứng và điều kiện bàn giao
 
