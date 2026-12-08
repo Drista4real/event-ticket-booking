@@ -17,6 +17,8 @@ Lan mở một đường dẫn, đăng nhập, chọn suất 19:00 của một s
 
 **005 · Đặt vé dễ dùng trên điện thoại** đã nghiệm thu sáu màn hình trên máy, Supabase dev và Render. Khách xem sự kiện trước khi đăng nhập, xác nhận giữ ghế với giá mới nhất, rồi đọc kết quả thanh toán và tìm lại vé trong **Đơn của tôi**. [Kết quả nghiệm thu 005](../specs/005-mobile-booking/quickstart.md#nghiệm-thu-mốc-4--09122026)
 
+**006 · Người tổ chức tự xuất bản sự kiện** đang chờ duyệt đặc tả. Người tổ chức dùng tài khoản được cấp sẵn để chuẩn bị lịch, ghế và giá vé, rồi tự mở bán trên trang chủ. Sau khi xuất bản, họ xem được số ghế còn trống, đang giữ và đã bán theo từng suất. [Đặc tả 006](../specs/006-organizer-publishing/spec.md)
+
 ## Cách theo dõi tiến độ
 
 001 và 002 là mã tính năng. Mỗi tính năng có đặc tả, kế hoạch và các task riêng. Các chặng trên mô tả kết quả khách nhận được. Khi lên lịch sprint, chọn một kết quả có thể demo, ghi điều kiện đạt và ghép các task cần thiết vào sprint đó. Khi một chặng đạt, cập nhật trạng thái tại đây và gắn đường dẫn đến bằng chứng nghiệm thu.
