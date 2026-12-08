@@ -15,10 +15,12 @@ Ngày 09/12/2026 · [Đặc tả 005](../spec.md) · [Phác thảo mobile](../mo
 - [x] Kết quả thanh toán, trạng thái đơn và số vé có tiêu chí riêng cho từng trường hợp.
 - [x] Có tiêu chí tìm lại vé, cách ly tài khoản, vùng chạm, bàn phím và nhận biết trạng thái bằng chữ.
 - [x] Ba bản phác thảo dùng dữ liệu minh họa và bám theo luồng trong đặc tả.
+- [x] Nhận diện, nhãn và ca nghiệm thu dùng được cho buổi hòa nhạc, workshop và hội thảo có ghế đánh số.
+- [x] Các câu trên giao diện gọi đúng thao tác và chỉ rõ bước tiếp theo khi khách cần xử lý sự cố.
 
 ## Sẵn sàng lập kế hoạch
 
-- [x] FR-01–FR-07 đều có ca kiểm hoặc tiêu chí thành công tham chiếu.
+- [x] FR-01–FR-08 đều có ca kiểm hoặc tiêu chí thành công tham chiếu.
 - [x] SC-01–SC-05 có thể kiểm bằng thao tác người dùng và kết quả quan sát được.
 - [x] Các giả định và ranh giới với tính năng đã có được ghi rõ.
 
