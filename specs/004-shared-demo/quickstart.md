@@ -213,7 +213,7 @@ Playwright đạt 3/3. Preview ghi nhận 4 đơn, 1 vé và 1 chứng từ, r�
 
 Trước seed, sau seed và sau dọn, kết quả Verify của lượt đầu vẫn giống nhau, gồm 2 đơn và 0 vé. Giá trị băm của toàn bộ 24 dòng nghiệp vụ ngoài manifest mới và bản ghi đối chứng Flyway V4 cũng trùng ở cả ba mốc. AC-09 và SC-06 đạt.
 
-### Kết quả T021 · Chưa đạt · 09/12/2026
+### T021 · Lần đo trước bản sửa · Chưa đạt · 09/12/2026
 
 | Khoảng chờ (UTC+7) | Trạng thái ở mốc thăm dò |
 |---|---|
@@ -229,11 +229,23 @@ Dashboard ghi nhận đúng một bản deploy thành công ở `46e02a9`. SHA l
 
 ### Sửa khởi động sau idle · 09/12/2026
 
-Ở lần đo trên, pgJDBC gặp `Broken pipe` khi gửi gói khởi tạo kết nối PostgreSQL. Hikari dùng cơ chế dừng sớm khi lần kết nối đầu thất bại. Hibernate không lấy được metadata và tiến trình Spring Boot thoát, nên Render phải khởi động lại instance. [Nhật ký Render](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/logs)
+Ở lần đo trên, pgJDBC gặp `Broken pipe` khi gửi gói khởi tạo kết nối PostgreSQL. Hikari dùng cơ chế dừng sớm khi lần kết nối đầu thất bại. Hibernate không lấy được metadata và tiến trình Spring Boot thoát, nên Render phải khởi động lại instance. Phía đóng socket chưa xác định được qua log Supavisor và PostgreSQL của phút 01:13. [Nhật ký Render](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/logs)
 
 Profile demo đặt `spring.datasource.hikari.initialization-fail-timeout=-1` để pool thử lại trong thời gian chờ kết nối. Hibernate vẫn lấy metadata và kiểm schema trước khi ứng dụng sẵn sàng. Bộ test tái hiện lỗi socket ở lần kết nối đầu với PostgreSQL 17.12 qua Testcontainers, kiểm `/healthz` sau khi tự kết nối lại và kiểm ứng dụng dừng khởi động khi thiếu schema.
 
 Maven verify đạt 66/66. Smoke Docker qua đăng nhập, tranh ghế và cấp đúng một vé trong giới hạn 512 MiB, với RAM đỉnh 264,7 MiB.
+
+### T021 · Đo lại sau bản sửa · Đạt · 09/12/2026
+
+Render Free dùng lại build đã merge `46e02a9`. Thao tác **Save and deploy** áp dụng biến runtime `SPRING_DATASOURCE_HIKARI_INITIALIZATIONFAILTIMEOUT=-1` cho build này. Hai test khởi động cũng đạt khi chạy cấu hình cũ với biến runtime tương đương. [Lượt redeploy trên Render](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/deploys/dep-dcc4ukuk1f9s73bjvntg)
+
+| Mốc (UTC+7) | Kết quả |
+|---|---|
+| 01:43:26 | `GET /robots.txt` trên dịch vụ đang chạy trả HTTP 401. |
+| 01:59:26 | Sau 16 phút, `GET /robots.txt` trả HTTP 200 với `Disallow: /`, xác nhận Render đã ngủ. |
+| 01:59:27–02:01:08 | Phiên Edge mới mở URL HTTPS. Biểu mẫu đăng nhập dùng được sau **101,04 giây**, trong giới hạn **120 giây**. Điều hướng ghi nhận 8 HTTP 503, 1 HTTP 200. |
+
+Hikari hoàn tất khởi tạo lúc 02:00:26 và Spring Boot ghi nhận đã khởi động lúc 02:01:02. Sau phép đo, `/healthz` trả HTTP 200 với `UP`, API danh mục thiếu JWT trả HTTP 401 và Supabase demo báo `ACTIVE_HEALTHY`. Lan và Minh đăng nhập trong hai phiên riêng, mỗi người đọc được đủ ba sự kiện của manifest bàn giao. [Nhật ký Render](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/logs) · [Cách Render phản hồi khi idle](https://render.com/docs/free#automatic-robotstxt-responses)
 
 ## 5. Bằng chứng và điều kiện bàn giao
 

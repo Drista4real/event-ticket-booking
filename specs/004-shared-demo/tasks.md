@@ -58,7 +58,7 @@ Kiểm độc lập bằng hai khách và một bộ dữ liệu có đơn đã 
 - [x] T018 [US4] Trong `frontend/e2e/render-demo.spec.ts` kiểm AC-08 ở phiên chưa đăng nhập, link cũ và Back sau Lan đăng xuất rồi Minh đăng nhập. Xác nhận 0 thông tin đơn/vé/thanh toán của Lan, và link cũ trả 404 ở API chi tiết.
 - [x] T019 [US4] Trong `frontend/e2e/render-demo.spec.ts` kiểm riêng các ca AC-10 gồm sai mật khẩu, phiên bị từ chối và lỗi mạng. Khôi phục rồi so sánh mã đơn và số vé với trước gián đoạn. Dùng `scripts/demo/verify.sql` xác nhận không phát sinh đơn/vé do tải lại.
 - [x] T020 [US4] Chạy thử AC-09 bằng manifest thứ hai trên cùng URL sau khi kết thúc lượt đầu. So sánh bản ghi đối chứng và lượt đầu trước/sau seed lần hai. Chạy lại ba ca, xem preview rồi dọn fixture được chọn bằng `scripts/demo/Invoke-DemoData.ps1`. Kiểm đối chứng ngoài fixture và 0 hàng còn lại của lượt dọn. Ghi vào `specs/004-shared-demo/quickstart.md`.
-- [ ] T021 [US4] Đo một lần quay lại URL sau khi Render idle và xác nhận đạt mục tiêu 120 giây để tới trang login. Ghi lỗi nếu Supabase không active hoặc Render vượt giới hạn. Kiểm khả năng khôi phục theo SHA trước nếu đã có bản tương thích và ghi quy trình ở `specs/004-shared-demo/quickstart.md`.
+- [x] T021 [US4] Đo một lần quay lại URL sau khi Render idle và xác nhận đạt mục tiêu 120 giây để tới trang login. Ghi lỗi nếu Supabase không active hoặc Render vượt giới hạn. Kiểm khả năng khôi phục theo SHA trước nếu đã có bản tương thích và ghi quy trình ở `specs/004-shared-demo/quickstart.md`.
 
 ## Mốc 5 · Tổng hợp và bàn giao
 
