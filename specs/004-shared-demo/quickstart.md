@@ -249,6 +249,56 @@ Hikari hoàn tất khởi tạo lúc 02:00:26 và Spring Boot ghi nhận đã kh
 
 ## 5. Bằng chứng và điều kiện bàn giao
 
+### Tổng hợp nghiệm thu T022
+
+Từng dòng ghi kết quả theo bằng chứng đã lưu. Playwright dùng hai phiên và hai tài khoản demo trên Internet. Báo cáo này chưa có kết quả của một buổi mà hai người tự thao tác cả ba ca theo mục 3. Người phụ trách có thể dùng bảng bên dưới để đối chiếu trong buổi thử.
+
+| Môi trường | Bằng chứng |
+|---|---|
+| [URL HTTPS dùng thử](https://event-ticket-booking-demo.onrender.com) | Render Free Docker ở Singapore, build `46e02a946caf81269baa7e7ceb234e8e1fa6f63c`, auto-deploy tắt. Phép đo T021 dùng build này với tham số Hikari tương đương bản sửa. [Lượt redeploy](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/deploys/dep-dcc4ukuk1f9s73bjvntg) |
+| Supabase demo | Free, PostgreSQL 17.12 qua Session pooler với TLS `verify-full`. Flyway V1–V4 đã xác minh ở T009. |
+| Lượt kiểm ba ca | Sau T016 và T020, mỗi manifest kiểm thử có 4 đơn, 1 vé và 1 chứng từ trước dọn. Preview giữ nguyên số liệu. Sau dọn, cả 10 bộ đếm theo manifest về 0. T020 kiểm thêm 24 dòng ngoài manifest và bản ghi Flyway V4 giữ nguyên. [Kết quả T020 và T021](https://github.com/Drista4real/event-ticket-booking/pull/36) |
+
+| Mã | Kết quả và bằng chứng |
+|---|---|
+| AC-01 | **Đạt** ở T012. Hai phiên vào cùng URL, thấy cùng sự kiện, hai suất 19:00 và 21:00, ghế A01 và giá VND. |
+| AC-02 | **Đạt** ở T012 và chạy lại ở T020. Giữ ghế trả 201, thanh toán mô phỏng trả 204. Web hiện **Đã thu tiền**, **Đã xác nhận** và 1 vé A01 suất 19:00. SQL ghi 1 chứng từ áp dụng. |
+| AC-03 | **Đạt** ở T013 và chạy lại ở T020. Lan đăng nhập từ phiên mới và tìm lại cùng mã vé. Minh thấy 0 đơn, 0 vé của Lan. |
+| AC-04 | **Đạt** ở T014 và chạy lại ở T020. Một yêu cầu giữ A01 trả 201, yêu cầu còn lại trả 409 `SEAT_HELD`. SQL xác nhận một đơn giữ ghế và 0 đơn từ yêu cầu thua. |
+| AC-05 | **Đạt** ở T015 và chạy lại ở T020. Người thua vẫn xem và chọn được A01 suất 21:00 và A02 suất 19:00. |
+| AC-06 | **Đạt** ở T016. Tải lại giữ đúng hạn gốc của đơn Lan. Yêu cầu của Minh trước hạn trả 409 và tạo 0 đơn. |
+| AC-07 | **Đạt** ở T016 và chạy lại ở T020. Lịch sử Lan hiện đơn hết hạn, 0 vé và thao tác mở thanh toán bị từ chối. Minh giữ lại A01 cùng suất bằng 1 đơn mới. |
+| AC-08 | **Đạt** ở T018. Phiên chưa đăng nhập chỉ thấy trang đăng nhập. Khi đổi sang Minh, link cũ và nút Back không làm lộ đơn, vé hay thanh toán của Lan. API chi tiết trả 404. |
+| AC-09 | **Đạt** ở T020. Manifest mới trên cùng URL có A01 trống ở cả ba ca. Đối chứng dữ liệu ngoài manifest khớp xuyên suốt seed, chạy thử và dọn. |
+| AC-10 | **Đạt** ở T019. Kiểm sai mật khẩu, phiên bị từ chối và mất mạng. Khôi phục thấy đúng đơn và vé. SQL ghi 0 đơn và 0 vé phát sinh. |
+| AC-11 | **Đạt** ở T017 trên Supabase dev. Lan thấy mã lần thử đang chờ và 0 vé. Khoản thu đến muộn vào đối soát, đơn vẫn hết hạn và Minh vẫn giữ A01. |
+| SC-01 | **Đạt qua Playwright** ở T012 và smoke sau idle ở T021. Hai phiên đăng nhập độc lập trên cùng HTTPS và thấy cùng dữ liệu. |
+| SC-02 | **Đạt** ở T012–T013 và T020. Lan mua đúng 1 vé A01 suất 19:00, đăng nhập lại vẫn thấy cùng mã vé. |
+| SC-03 | **Đạt** ở T014–T015 và T020. Đúng một người thắng, 0 đơn cho người thua và hai lựa chọn ghế thay thế vẫn dùng được. |
+| SC-04 | **Đạt** ở T016 và T020. Lan hết hạn theo đồng hồ giữ ghế và có 0 vé. Minh giữ lại đúng ghế, đúng suất bằng 1 đơn mới. |
+| SC-05 | **Đạt** ở T018. Danh sách, link cũ và Back để lộ 0 đơn, 0 vé, 0 kết quả thanh toán của Lan. Phiên chưa đăng nhập thấy 0 dữ liệu cá nhân. |
+| SC-06 | **Đạt** ở T020. Người phụ trách tạo được lượt mới trên cùng URL, chạy đủ ba ca và đối chứng 0 thay đổi ngoài manifest được chọn. |
+
+### Chuẩn bị bàn giao T023
+
+Manifest bàn giao `682890ee-fb77-4ba1-8b0b-7e8fd9ca8237` có các suất **19:00 và 21:00 ngày 10/12/2026** theo giờ Việt Nam. Trước buổi thử, Verify xác nhận 3 sự kiện, 6 suất, cả 7 ghế theo suất còn trống, 0 đơn, 0 vé và 0 chứng từ. Số liệu manifest cũ khớp trước và sau seed. Hai tài khoản đã đăng nhập trên Render trong hai phiên riêng và mỗi tài khoản thấy đủ ba sự kiện mới.
+
+1. Trước buổi thử, lấy một manifest có hai suất còn mở cho ngày đã hẹn. Kiểm ba ca có A01 trống ở 19:00 và 21:00, cùng A02 ở ca Tranh ghế suất 19:00. Dùng manifest mới nếu lượt trước đã có giao dịch hoặc qua giờ chiếu. Giữ file manifest và báo cáo Verify trong thư mục vận hành.
+2. Gửi cùng URL, ba tên sự kiện trong manifest, giờ Việt Nam và [hướng dẫn tự thử](#3-lan-và-minh-tự-thử-trên-cùng-url) cho hai người. Cấp tài khoản Lan, Minh qua kênh riêng từng người. Người phụ trách kiểm trang đăng nhập và `/healthz` trước buổi thử.
+3. Ghi ngày thử, mã lượt và kết quả người thử thấy sau từng ca. Đối chiếu SQL ngay sau lượt thử. Ca mua cần đúng 1 vé và 1 chứng từ. Ca tranh cần 1 người giữ và 0 đơn mới từ yêu cầu thua. Ca hết hạn cần 0 vé cho Lan và 1 đơn giữ lại ghế cho Minh.
+
+#### Đối chiếu lượt tự thử · 09/12/2026
+
+Ảnh danh mục từ người thử xác nhận cả ba sự kiện mang mã lượt `682890ee-fb77-4ba1-8b0b-7e8fd9ca8237`. Verify chỉ đọc lúc 03:33 (UTC+7) ghi nhận 3 đơn, 2 vé, 2 lần thanh toán thành công và 2 chứng từ trong đúng manifest này.
+
+| Ca A01 · Suất 19:00 | Bằng chứng trên Supabase | Trạng thái |
+|---|---|---|
+| Mua vé | Một đơn Lan `CONFIRMED`, ghế `SOLD`, đúng 1 vé và 1 chứng từ VND áp dụng vào đơn. | Kết quả mua khớp. Việc tìm lại cùng mã vé đã có bằng chứng Playwright ở T013 và T020. |
+| Tranh ghế | Một đơn Lan `CONFIRMED`, ghế `SOLD`, 1 vé và 1 chứng từ. Có 0 đơn của Minh. A02 suất 19:00 và A01 suất 21:00 vẫn trống. | Người thử xác nhận Minh thấy thông báo ghế vừa được giữ. SQL xác nhận chỉ một người mua. Kết quả khớp với Playwright ở T014 và T020. |
+| Hết hạn | Một đơn Lan `EXPIRED`, 0 vé, A01 đã về `AVAILABLE`. Có 0 đơn giữ lại của Minh. | Lượt tự thử xác nhận hết hạn và nhả ghế qua SQL. T016 và T020 xác nhận Minh giữ lại A01 ở đúng suất. |
+
+Người thử báo đã thao tác giữ lại bằng tài khoản Minh. Verify lại lúc 03:36 (UTC+7) ghi A01 suất 19:00 đang trống và chỉ có đơn hết hạn của Lan trong manifest tự thử. Người phụ trách đồng ý chốt T023 với bằng chứng Playwright của T016 và T020 cho bước giữ lại. Báo cáo SQL của cả hai lượt đó xác nhận A01 suất 19:00 thuộc đơn mới `PENDING_PAYMENT` của Minh sau khi đơn Lan `EXPIRED` với 0 vé.
+
 Ghi URL HTTPS, SHA trên Render, phiên bản Flyway/PostgreSQL, gói đang dùng, giờ thử và thời gian trở lại trang login sau idle. Lưu tên ca, kết quả web/HTTP, số đơn, vé, chứng từ và chủ ghế theo vai. Với mỗi AC-01–AC-11 và SC-01–SC-06, ghi **Đạt**, **Không đạt** hoặc **Chưa chạy**, đính kèm số liệu kiểm tra và kết quả dọn. File công khai chỉ chứa dữ liệu cần cho bằng chứng, còn thông tin đăng nhập được gửi riêng.
 
 Nếu dịch vụ khó truy cập sau idle, xem sự kiện deploy, giới hạn RAM, quota Render và trạng thái Supabase. Giữ URL khi khôi phục được cùng dịch vụ. Khi cần rollback, dùng phiên bản trước đã tương thích schema, rồi kiểm trang login, API và vé đã có. Sau khi các tiêu chí đều đạt, ghi kết quả tại đây và cập nhật [lộ trình MVP](../../docs/mvp-roadmap.md).
