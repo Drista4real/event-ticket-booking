@@ -227,6 +227,14 @@ Render ghi nhận instance thoát với mã 1 lúc 01:13:25. Nhật ký cho th�
 
 Dashboard ghi nhận đúng một bản deploy thành công ở `46e02a9`. SHA liền trước `8c5dfff3da19e9959c1ed1cc53ecce969c585197` có cùng đầu vào runtime và migrations. Smoke Docker cục bộ xác minh Flyway V1–V4 trên PostgreSQL 17.12, cấp đúng 1 vé ở ca tranh ghế và dùng đỉnh 262,3/512 MiB. SHA này đã được kiểm cục bộ để có thể build lại nếu cần khôi phục. [Lịch deploy Render](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/deploys)
 
+### Sửa khởi động sau idle · 09/12/2026
+
+Ở lần đo trên, pgJDBC gặp `Broken pipe` khi gửi gói khởi tạo kết nối PostgreSQL. Hikari dùng cơ chế dừng sớm khi lần kết nối đầu thất bại. Hibernate không lấy được metadata và tiến trình Spring Boot thoát, nên Render phải khởi động lại instance. [Nhật ký Render](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/logs)
+
+Profile demo đặt `spring.datasource.hikari.initialization-fail-timeout=-1` để pool thử lại trong thời gian chờ kết nối. Hibernate vẫn lấy metadata và kiểm schema trước khi ứng dụng sẵn sàng. Bộ test tái hiện lỗi socket ở lần kết nối đầu với PostgreSQL 17.12 qua Testcontainers, kiểm `/healthz` sau khi tự kết nối lại và kiểm ứng dụng dừng khởi động khi thiếu schema.
+
+Maven verify đạt 66/66. Smoke Docker qua đăng nhập, tranh ghế và cấp đúng một vé trong giới hạn 512 MiB, với RAM đỉnh 264,7 MiB.
+
 ## 5. Bằng chứng và điều kiện bàn giao
 
 Ghi URL HTTPS, SHA trên Render, phiên bản Flyway/PostgreSQL, gói đang dùng, giờ thử và thời gian trở lại trang login sau idle. Lưu tên ca, kết quả web/HTTP, số đơn, vé, chứng từ và chủ ghế theo vai. Với mỗi AC-01–AC-11 và SC-01–SC-06, ghi **Đạt**, **Không đạt** hoặc **Chưa chạy**, đính kèm số liệu kiểm tra và kết quả dọn. File công khai chỉ chứa dữ liệu cần cho bằng chứng, còn thông tin đăng nhập được gửi riêng.
