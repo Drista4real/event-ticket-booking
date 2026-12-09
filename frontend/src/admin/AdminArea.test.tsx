@@ -12,7 +12,7 @@ const detailHash = '#/admin/events/' + maiEvent
 const mai = { eventId: maiEvent, name: workshop, organizer: { subject: 'mai-id', displayName: 'Mai' }, saleStatus: 'OPEN' }
 const an = { ...mai, eventId: anEvent, organizer: { subject: 'an-id', displayName: null } }
 
-const stats = (expired = false) => ({ ...mai, stop: null, revision: 0, asOf: '2027-01-20T11:40:00Z', sessions: [
+const stats = (expired = false) => ({ ...mai, stop: null, revision: 0, history: [], asOf: '2027-01-20T11:40:00Z', sessions: [
   { sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', saleStatus: 'OPEN', eligibleIfReopened: true,
     available: expired ? 19 : 18, held: expired ? 0 : 1, sold: 1 },
   { sessionId: 'late', startsAt: '2027-01-20T14:00:00Z', saleStatus: 'CLOSED', eligibleIfReopened: false,
@@ -90,6 +90,38 @@ it('signs in from an old admin link and loads the requested event', async () => 
   expect(window.location.hash).toBe(detailHash)
   expect(screen.getByRole('code').textContent).toBe(maiEvent)
   expect((await screen.findByRole('link', { name: 'Quản trị sự kiện' })).getAttribute('href')).toBe('#/admin')
+})
+
+it('shows the migrated stop and the new reopen in order after signing in from the same link', async () => {
+  const history = [
+    { eventId: maiEvent, revision: 1, kind: 'STOP', adminSubject: 'former-admin',
+      decidedAt: '2027-01-20T11:20:00Z', reason: 'Chờ xác nhận địa điểm' },
+    { eventId: maiEvent, revision: 2, kind: 'REOPEN', adminSubject: 'second-admin',
+      decidedAt: '2027-01-20T11:30:00Z', reason: 'Địa điểm đã sẵn sàng' },
+  ]
+  const { switchTo } = start(null, detailHash, (path, token) => {
+    expect(path).toBe(detail)
+    expect(token).toBe('Bearer admin')
+    return Response.json({ ...stats(), revision: 2, history })
+  })
+  await screen.findByRole('heading', { name: 'Đăng nhập' })
+  act(() => switchTo('admin'))
+  await screen.findByRole('heading', { name: 'Lịch sử bán vé' })
+  const rows = within(screen.getByRole('list', { name: 'Lịch sử bán vé' })).getAllByRole('listitem')
+  expect(rows).toHaveLength(2)
+  expect(within(rows[0]).getByText('Ngừng bán')).toBeDefined()
+  expect(within(rows[1]).getByText('Mở bán lại')).toBeDefined()
+  for (const [index, row] of rows.entries()) {
+    expect(within(row).getByText(history[index].adminSubject)).toBeDefined()
+    expect(within(row).getByText(history[index].reason)).toBeDefined()
+    expect(row.querySelector('time')?.dateTime).toBe(history[index].decidedAt)
+  }
+  expect(within(rows[0]).getByText(/18:20/)).toBeDefined()
+  expect(within(rows[1]).getByText(/18:30/)).toBeDefined()
+
+  act(() => switchTo('lan'))
+  await waitFor(() => expect(screen.queryByText(history[0].reason)).toBeNull())
+  expect(screen.queryByRole('list', { name: 'Lịch sử bán vé' })).toBeNull()
 })
 
 it('finds both same-name events, then only the exact code and refreshes per-session counts', async () => {

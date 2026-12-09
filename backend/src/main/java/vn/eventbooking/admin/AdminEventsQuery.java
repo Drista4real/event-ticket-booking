@@ -14,6 +14,9 @@ import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import vn.eventbooking.admin.AdminStopSalesService.Decision;
 import vn.eventbooking.booking.api.ApiIds;
 import vn.eventbooking.inventory.SessionSeatCounts;
 
@@ -24,7 +27,7 @@ class AdminEventsQuery {
     record Organizer(UUID subject, String displayName) {}
     record Event(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus) {}
     record Detail(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus, Instant asOf,
-                  List<Session> sessions, Stop stop, long revision) {}
+                  List<Session> sessions, Stop stop, long revision, List<Decision> history) {}
     record Session(UUID sessionId, Instant startsAt, SaleStatus saleStatus, long available, long held, long sold,
                    boolean eligibleIfReopened) {}
     record Stop(UUID eventId, UUID adminSubject, Instant stoppedAt, String reason) {
@@ -73,7 +76,9 @@ class AdminEventsQuery {
                 SaleStatus.valueOf(row.getString("sale_status"))), args.toArray());
     }
 
-    Optional<Detail> detail(UUID eventId) {
+    // Read both queries on the same snapshot without joining every decision to every session.
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<Detail> detail(UUID eventId) {
         Instant asOf = now();
         return jdbc.query("""
                 SELECT e.id AS event_id, e.name, o.owner_subject, a.display_name,
@@ -85,11 +90,18 @@ class AdminEventsQuery {
                 """ + SessionSeatCounts.JOIN + """
                 WHERE e.visibility='PUBLIC' AND e.id=?
                 ORDER BY s.starts_at, s.id
-                """, rows -> rows.next() ? Optional.of(readDetail(rows, asOf)) : Optional.empty(),
+                """, rows -> rows.next() ? Optional.of(readDetail(rows, asOf, history(eventId))) : Optional.empty(),
                 OffsetDateTime.ofInstant(asOf, ZoneOffset.UTC), eventId);
     }
 
-    private static Detail readDetail(ResultSet rows, Instant asOf) throws SQLException {
+    private List<Decision> history(UUID eventId) {
+        return jdbc.query("""
+                SELECT revision, kind, admin_subject, decided_at, reason
+                FROM booking_app.event_sales_decisions WHERE event_id=? ORDER BY revision
+                """, (row, index) -> Decision.read(eventId, row), eventId);
+    }
+
+    private static Detail readDetail(ResultSet rows, Instant asOf, List<Decision> history) throws SQLException {
         UUID eventId = rows.getObject("event_id", UUID.class);
         String name = rows.getString("name");
         Organizer organizer = organizer(rows);
@@ -108,7 +120,7 @@ class AdminEventsQuery {
             var seats = SessionSeatCounts.read(rows);
             sessions.add(new Session(id, startsAt, sessionStatus, seats.available(), seats.held(), seats.sold(), eligible));
         } while (rows.next());
-        return new Detail(eventId, name, organizer, eventStatus, asOf, List.copyOf(sessions), stop, revision);
+        return new Detail(eventId, name, organizer, eventStatus, asOf, List.copyOf(sessions), stop, revision, List.copyOf(history));
     }
 
     private static Organizer organizer(ResultSet row) throws SQLException {

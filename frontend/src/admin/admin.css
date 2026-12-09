@@ -100,6 +100,10 @@
 .admin-table-scroll td { font-variant-numeric: tabular-nums }
 .admin-history { margin-block-start: 1.4rem; padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--card) }
 .admin-history h2 { font-size: 1.45rem; margin-block-end: .8rem }
+.admin-history ol { margin: 0; padding-inline-start: 1.45rem }
+.admin-history p { margin: 0 }
+.admin-history li p { margin-block-end: .45rem }
+.admin-history li + li { margin-block-start: .85rem; padding-block-start: .85rem; border-block-start: 1px solid var(--line) }
 .admin-history dd:last-child { white-space: pre-wrap }
 .admin-sales-action { margin-block-start: 1.4rem }
 .admin-sales-dialog {
