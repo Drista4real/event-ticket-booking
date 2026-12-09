@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { adminRouteFromHash } from '../admin/adminRoutes'
 import type { Access } from '../api/CatalogList'
 import { Catalog, EventDetails } from '../catalog/Catalog'
 import { OrganizerArea } from '../organizer/OrganizerArea'
@@ -11,6 +12,7 @@ import { bookingHref, bookingIdFromHash, eventRouteFromHash, myBookingsHref, use
 export type CustomerAccess = Access & { userId: string }
 
 const SeatStats = lazy(() => import('../organizer/SeatStats'))
+const AdminArea = lazy(() => import('../admin/AdminArea'))
 
 export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
   access?: CustomerAccess, onSignIn: SignInToHold, resume?: HoldConfirmation, onResumeHandled?: () => void
@@ -19,6 +21,7 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
   const bookingId = bookingIdFromHash(hash)
   const event = eventRouteFromHash(hash)
   const organizer = organizerRouteFromHash(hash)
+  const admin = adminRouteFromHash(hash)
   const previousRoute = useRef(hash)
   const view = useRef<HTMLDivElement>(null)
   const [unresolvedHolds, setUnresolvedHolds] = useState<UnresolvedHold[]>([])
@@ -38,6 +41,12 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
       const remaining = current.filter(item => item.sessionId !== hold.sessionId || item.seatId !== hold.seatId)
       return unresolved ? [...remaining, hold] : remaining
     })
+  }
+
+  if (access && admin) {
+    return <Suspense fallback={<p role="status">Đang mở trang quản trị…</p>}>
+      <AdminArea key={hash} access={access} eventId={admin.eventId} />
+    </Suspense>
   }
 
   if (access && organizer) {

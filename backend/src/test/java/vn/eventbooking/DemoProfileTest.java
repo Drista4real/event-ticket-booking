@@ -56,6 +56,9 @@ class DemoProfileTest extends PaymentHttpTest {
     @Test
     void browserCanLoadTheEntryAndAssetsWithoutOpeningTheApi() throws Exception {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("index.html"));
+        mvc.perform(get("/admin")).andExpect(status().isFound()).andExpect(redirectedUrl("/#/admin"));
+        mvc.perform(post("/admin")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/admin/events")).andExpect(status().isUnauthorized());
         mvc.perform(get("/index.html")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("/assets/entry.js")));
         mvc.perform(get("/assets/entry.js")).andExpect(status().isOk())

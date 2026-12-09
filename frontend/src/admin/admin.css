@@ -1,0 +1,103 @@
+.admin-area { max-width: 58rem }
+.admin-search {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  margin-block-end: 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+}
+.admin-search label { display: block; font-weight: 650; margin-block-end: .35rem }
+.admin-search > div { display: flex; flex-wrap: wrap; gap: .55rem }
+.admin-search input {
+  flex: 1 1 17rem;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: .55rem .7rem;
+  border: 1px solid #b5a4bb;
+  border-radius: .55rem;
+  background: var(--card);
+  color: var(--ink);
+}
+.admin-results {
+  display: grid;
+  gap: .55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin-results li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  background: var(--card);
+}
+.admin-results li > div { min-inline-size: 0 }
+.admin-results a {
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.admin-event-meta, .admin-result-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: .35rem .85rem;
+  margin: 0;
+}
+.admin-result-meta { font-size: .9rem }
+.admin-area :is(dt, .admin-muted) { color: var(--muted) }
+.admin-area dd { margin: 0; overflow-wrap: anywhere }
+.admin-area code { font-size: .92em }
+.admin-sale-status {
+  display: inline-block;
+  border-radius: .35rem;
+  padding: .16rem .48rem;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: .88rem;
+  font-weight: 650;
+}
+.admin-sale-status[data-status="OPEN"] { color: #205340; background: #e4f2ea }
+.admin-sale-status[data-status="CLOSED"] { color: #514658; background: #efe9ef }
+.admin-stats-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block: 1.4rem .5rem;
+}
+.admin-stats-tools p { margin: 0 }
+.admin-stats-tools p:empty { display: none }
+.admin-stats-tools [aria-disabled="true"] { opacity: .7; cursor: default }
+.admin-table-scroll {
+  overflow: auto;
+  max-inline-size: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+}
+.admin-table-scroll table { border-collapse: separate; border-spacing: 0; inline-size: 100%; min-inline-size: 34rem }
+.admin-table-scroll caption { text-align: start; font-weight: 700; padding: .8rem 1rem }
+.admin-table-scroll :is(th, td) { border-block-start: 1px solid var(--line); padding: .55rem .85rem; text-align: end }
+.admin-table-scroll :is(th, td):is(:first-child, :nth-child(2)) { text-align: start }
+.admin-table-scroll th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--card);
+  border-inline-end: 1px solid var(--line);
+  white-space: nowrap;
+}
+.admin-table-scroll td { font-variant-numeric: tabular-nums }
+.admin-history { margin-block-start: 1.4rem; padding: 1rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--card) }
+.admin-history h2 { font-size: 1.45rem; margin-block-end: .8rem }
+.admin-history dd:last-child { white-space: pre-wrap }

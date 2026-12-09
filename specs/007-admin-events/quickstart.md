@@ -45,8 +45,44 @@ Maven kiểm giao dịch và đồng hồ trên PostgreSQL. Playwright mặc đ�
 
 ## Chạy với Supabase dev
 
+### Cấp quyền tra cứu cho mốc 1
+
+Sau khi Flyway áp dụng V7 trên project dev, người vận hành lấy User UID ở **Authentication → Users**. Chạy câu lệnh dưới đây bằng tài khoản vận hành và thay giá trị mẫu bằng đúng UUID của admin thử. Có thể gán tên hiển thị cho người tổ chức đã được cấp quyền từ 006 để phân biệt hai workshop trùng tên.
+
+```sql
+INSERT INTO booking_app.admin_accounts (subject)
+SELECT id FROM auth.users WHERE id = '<UUID admin thử>'::uuid
+ON CONFLICT DO NOTHING;
+
+UPDATE booking_app.organizer_accounts SET display_name = 'Mai'
+WHERE subject = '<UUID Mai>'::uuid;
+```
+
+Nếu backend dùng role JDBC riêng, thay `booking_runtime` bằng đúng role của ứng dụng và cấp quyền đọc hai bảng mới. Role tiếp tục đọc các bảng sự kiện, suất, ghế, đơn và người tổ chức theo cấu hình hiện có. Kiểm tra quyền và đăng nhập bằng admin, Mai, Lan trên cùng backend để đối chiếu kết quả API.
+
+```sql
+GRANT SELECT ON booking_app.admin_accounts, booking_app.event_sales_stops TO booking_runtime;
+```
+
+Khi triển khai lệnh ngừng bán ở mốc 2, role JDBC cần thêm `INSERT` trên `booking_app.event_sales_stops`. Khóa hàng sự kiện trong PostgreSQL yêu cầu quyền `UPDATE` trên ít nhất một cột của `booking_app.events`. Role 006 đã dùng `UPDATE (image_url)` khi thay ảnh. Kiểm tra quyền này bằng đúng role kết nối, kể cả khi thử trên một database có cấu hình khác. [Cấp quyền cho bản 006](../006-organizer-publishing/quickstart.md#quyền-database-để-thử-mốc-3)
+
+### Nghiệm thu tích hợp
+
 1. Ghi SHA và project ref dev. Đối chiếu JDBC URL, issuer/JWKS của backend và URL Supabase Auth của frontend với cùng project. Ghi một sự kiện, mã đơn và vé đối chứng trước khi nâng V6 lên V7. Dùng Flyway của bản đang thử để nâng schema bằng tài khoản migration. [Cấu hình backend](../../backend/README.md) · [Cấu hình web](../../frontend/README.md)
 2. Người vận hành lấy User UID của tài khoản thử đã cấp, gán quyền bằng đúng UID trong bảng admin hoặc người tổ chức. Ghi lại quyền nào vừa được thêm. Chuẩn bị tên hiển thị Mai và An cho dữ liệu thử. Role chạy ứng dụng cần đọc danh sách quyền và có quyền đọc/thêm lịch sử. Kiểm quyền khóa hàng sự kiện với chính role JDBC dùng để thử. [Phạm vi dữ liệu và quyền](data-model.md) · [Quyền vận hành từ 006](../006-organizer-publishing/quickstart.md)
 3. Chạy backend ở profile `dev` với cổng mô phỏng, đặt `VITE_ENABLE_MOCK_CHECKOUT=true` cho Vite. Ở hai cửa sổ PowerShell, chạy `.\mvnw.cmd spring-boot:run` trong `backend/` và `npm run dev` trong `frontend/`. Mở đường dẫn Vite cấp, thêm `/admin` để đăng nhập admin. [Cách cấu hình kết quả mô phỏng](../003-web-booking/quickstart.md#mốc-3--thanh-toán-mô-phỏng-và-nhận-vé)
 4. Chạy các lượt dev trong bảng. Dùng hạn trả về trên đơn cho ca hết hạn thật. Ranh giới đúng giây và hai thứ tự giao dịch kiểm bằng PostgreSQL cục bộ. Với mỗi lượt, đối chiếu số quyết định, đơn mới, vé và chủ đơn theo đúng mã sự kiện/suất. Ghi môi trường, SHA, ca, mã đối chứng và kết quả mong đợi/thực tế, gồm lỗi nếu có.
 5. Dọn bằng danh sách UUID của lượt thử theo thứ tự quan hệ phụ thuộc. Rút các quyền và xóa các tài khoản tạm do chính lượt này tạo. Đối chiếu lại vé cũ, sự kiện ngoài lượt và số bản ghi thử còn sót. Ghi kết quả vào tài liệu này trước khi duyệt mốc 4.
+
+## Kết quả mốc 1 · T001–T008
+
+Kiểm thử ngày 09/12/2026 trên máy phát triển. PostgreSQL chạy qua Testcontainers. Playwright chạy Edge với phản hồi Auth và API mô phỏng.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Maven verify | 113 bài đạt. Flyway nâng V6 lên V7 và giữ đúng mã vé cũ, giá đã chốt và ba phạm vi hiển thị. Suất cũ chưa gắn sự kiện vẫn giữ được ghế. |
+| PostgreSQL 17.12 | 15 bài đạt ở các nhóm migration V7, API admin, cấu hình web đóng gói và thống kê 006. |
+| AC-01 và quyền đọc trong AC-03 | Tìm theo tên cho đúng hai workshop trùng tên. Tìm mã đầy đủ cho đúng một sự kiện. Admin xem được sự kiện công khai cũ thiếu chủ, còn mã nháp, demo và nội bộ trả 404. Phiên thiếu hoặc hết hạn nhận 401. Lan và Mai nhận 403. |
+| AC-02 | Ở 19:00, số ghế trống / đang giữ / đã bán chuyển từ **18 / 1 / 1** sang **19 / 0 / 1** đúng hạn A01. 21:00 giữ **12 / 0 / 0**. Thống kê của Mai trong khu vực tổ chức vẫn khớp. |
+| Vitest và build | 50 bài đạt, build thành công. Giao diện mở đúng trang sau đăng nhập, xử lý lỗi tải và không hiển thị dữ liệu quản trị khi Lan dùng lại trình duyệt hoặc phản hồi cũ về muộn. |
+| Playwright | 10 ca đạt. Trên màn hình 360 px, mở `/admin` dẫn tới đăng nhập, tìm theo mã sự kiện và đọc đúng số ghế sau khi tải lại. Có thể cuộn bảng bằng bàn phím. |

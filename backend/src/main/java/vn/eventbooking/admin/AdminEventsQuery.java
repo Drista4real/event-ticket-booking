@@ -1,0 +1,114 @@
+package vn.eventbooking.admin;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import vn.eventbooking.booking.api.ApiIds;
+import vn.eventbooking.inventory.SessionSeatCounts;
+
+@Repository
+class AdminEventsQuery {
+    enum SaleStatus { OPEN, CLOSED, STOPPED }
+
+    record Organizer(UUID subject, String displayName) {}
+    record Event(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus) {}
+    record Detail(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus, Instant asOf,
+                  List<Session> sessions, Stop stop) {}
+    record Session(UUID sessionId, Instant startsAt, SaleStatus saleStatus, long available, long held, long sold) {}
+    record Stop(UUID eventId, UUID adminSubject, Instant stoppedAt, String reason) {}
+
+    private static final String EVENT_SOURCE = """
+            FROM booking_app.events e
+            LEFT JOIN booking_app.organizer_events o ON o.id=e.id AND o.state='PUBLISHED'
+            LEFT JOIN booking_app.organizer_accounts a ON a.subject=o.owner_subject
+            LEFT JOIN booking_app.event_sales_stops st ON st.event_id=e.id
+            """;
+
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
+
+    AdminEventsQuery(JdbcTemplate jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    List<Event> search(String query) {
+        String sql = """
+                SELECT e.id AS event_id, e.name, o.owner_subject, a.display_name,
+                    CASE WHEN st.event_id IS NOT NULL THEN 'STOPPED'
+                         WHEN EXISTS (SELECT 1 FROM booking_app.event_sessions s
+                                      WHERE s.event_id=e.id AND s.sale_status='OPEN' AND s.starts_at>?)
+                         THEN 'OPEN' ELSE 'CLOSED' END AS sale_status
+                """ + EVENT_SOURCE + "WHERE e.visibility='PUBLIC'\n";
+        var args = new ArrayList<Object>();
+        args.add(OffsetDateTime.ofInstant(now(), ZoneOffset.UTC));
+        if (ApiIds.isUuid(query)) {
+            sql += "AND e.id=?\n";
+            args.add(UUID.fromString(query));
+        } else if (!query.isEmpty()) {
+            sql += "AND strpos(lower(e.name), lower(?)) > 0\n";
+            args.add(query);
+        }
+
+        return jdbc.query(sql + "ORDER BY e.name, e.id", (row, index) -> new Event(
+                row.getObject("event_id", UUID.class), row.getString("name"), organizer(row),
+                SaleStatus.valueOf(row.getString("sale_status"))), args.toArray());
+    }
+
+    Optional<Detail> detail(UUID eventId) {
+        Instant asOf = now();
+        return jdbc.query("""
+                SELECT e.id AS event_id, e.name, o.owner_subject, a.display_name,
+                    st.admin_subject, st.stopped_at, st.reason, s.id AS session_id, s.starts_at, s.sale_status,
+                    counts.capacity, counts.held, counts.sold
+                """ + EVENT_SOURCE + """
+                LEFT JOIN booking_app.event_sessions s ON s.event_id=e.id
+                """ + SessionSeatCounts.JOIN + """
+                WHERE e.visibility='PUBLIC' AND e.id=?
+                ORDER BY s.starts_at, s.id
+                """, rows -> rows.next() ? Optional.of(readDetail(rows, asOf)) : Optional.empty(),
+                OffsetDateTime.ofInstant(asOf, ZoneOffset.UTC), eventId);
+    }
+
+    private static Detail readDetail(ResultSet rows, Instant asOf) throws SQLException {
+        UUID eventId = rows.getObject("event_id", UUID.class);
+        String name = rows.getString("name");
+        Organizer organizer = organizer(rows);
+        UUID actor = rows.getObject("admin_subject", UUID.class);
+        Stop stop = actor == null ? null : new Stop(eventId, actor,
+                rows.getObject("stopped_at", OffsetDateTime.class).toInstant(), rows.getString("reason"));
+        SaleStatus eventStatus = stop == null ? SaleStatus.CLOSED : SaleStatus.STOPPED;
+        var sessions = new ArrayList<Session>();
+        do {
+            UUID id = rows.getObject("session_id", UUID.class);
+            if (id == null) break;
+            Instant startsAt = rows.getObject("starts_at", OffsetDateTime.class).toInstant();
+            boolean open = stop == null && "OPEN".equals(rows.getString("sale_status")) && startsAt.isAfter(asOf);
+            SaleStatus sessionStatus = open ? SaleStatus.OPEN : SaleStatus.CLOSED;
+            if (open) eventStatus = SaleStatus.OPEN;
+            var seats = SessionSeatCounts.read(rows);
+            sessions.add(new Session(id, startsAt, sessionStatus, seats.available(), seats.held(), seats.sold()));
+        } while (rows.next());
+        return new Detail(eventId, name, organizer, eventStatus, asOf, List.copyOf(sessions), stop);
+    }
+
+    private static Organizer organizer(ResultSet row) throws SQLException {
+        UUID subject = row.getObject("owner_subject", UUID.class);
+        return subject == null ? null : new Organizer(subject, row.getString("display_name"));
+    }
+
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+    }
+}

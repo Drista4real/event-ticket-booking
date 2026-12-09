@@ -18,27 +18,32 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import vn.eventbooking.admin.AdminAccess;
 
 @RestController
 @RequestMapping("/api/v1")
 class OrganizerEventsController {
-    record Capabilities(boolean canOrganize) {}
+    record Capabilities(boolean canOrganize, boolean canAdmin) {}
     record NewEvent(JsonNode name) {}
     record PublishErrors(List<OrganizerPublishingService.Issue> errors) {}
 
     private final OrganizerEvents events;
     private final OrganizerPublishingService publishing;
     private final OrganizerStatsQuery stats;
+    private final AdminAccess adminAccess;
 
-    OrganizerEventsController(OrganizerEvents events, OrganizerPublishingService publishing, OrganizerStatsQuery stats) {
+    OrganizerEventsController(OrganizerEvents events, OrganizerPublishingService publishing, OrganizerStatsQuery stats,
+                              AdminAccess adminAccess) {
         this.events = events;
         this.publishing = publishing;
         this.stats = stats;
+        this.adminAccess = adminAccess;
     }
 
     @GetMapping("/me/capabilities")
     Capabilities capabilities(Principal principal) {
-        return new Capabilities(events.canOrganize(subject(principal)));
+        UUID subject = subject(principal);
+        return new Capabilities(events.canOrganize(subject), adminAccess.canAdmin(subject));
     }
 
     @GetMapping("/organizer/events")
