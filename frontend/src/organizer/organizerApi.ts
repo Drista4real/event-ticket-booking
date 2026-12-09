@@ -1,6 +1,3 @@
-import { useEffect, useState } from 'react'
-import { readResource } from '../api/CatalogList'
-
 export const organizerEventsPath = '/organizer/events'
 export const organizerEventsHref = '#' + organizerEventsPath
 
@@ -60,24 +57,4 @@ export async function organizerRequest<T>(path: string, token: string, signal: A
   } : undefined
   const response = await organizerFetch(path, token, signal, options)
   return response.json()
-}
-
-export function useOrganizerCapability(token?: string) {
-  const [allowedToken, setAllowedToken] = useState<string>()
-  useEffect(() => {
-    if (!token) {
-      setAllowedToken(undefined)
-      return
-    }
-    const request = new AbortController()
-    void readResource<{ canOrganize: boolean }>('/me/capabilities', { token }, request.signal)
-      .then(value => {
-        if (!request.signal.aborted) setAllowedToken(value?.canOrganize === true ? token : undefined)
-      })
-      .catch(() => {
-        if (!request.signal.aborted) setAllowedToken(undefined)
-      })
-    return () => request.abort()
-  }, [token])
-  return token !== undefined && token === allowedToken
 }

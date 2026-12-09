@@ -8,6 +8,12 @@ export interface Access {
 type ReadAccess = Partial<Access>
 type Read<T> = (path: string, access: ReadAccess, signal: AbortSignal) => Promise<T | undefined>
 
+export class ResourceRequestError extends Error {
+  constructor(readonly status: number) {
+    super('Resource unavailable')
+  }
+}
+
 export async function readResource<T>(path: string, { token, onUnauthorized }: ReadAccess, signal: AbortSignal) {
   const headers = token ? { Authorization: 'Bearer ' + token } : undefined
   const response = await fetch('/api/v1' + path, { headers, signal, cache: 'no-store' })
@@ -16,7 +22,7 @@ export async function readResource<T>(path: string, { token, onUnauthorized }: R
     onUnauthorized()
     return
   }
-  if (!response.ok) throw new Error('Resource unavailable')
+  if (!response.ok) throw new ResourceRequestError(response.status)
   const data: T = await response.json()
   if (!signal.aborted) return data
 }

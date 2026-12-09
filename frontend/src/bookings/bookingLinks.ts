@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { adminRouteFromHash } from '../admin/adminRoutes'
 
 export const eventsHref = '#/'
 export const signInHref = '#/sign-in'
@@ -49,6 +50,7 @@ export function eventRouteFromHash(hash: string) {
 
 export function needsSignIn(hash: string) {
   return hash === myBookingsHref || bookingIdFromHash(hash) !== null || eventRouteFromHash(hash)?.demo === true
+    || adminRouteFromHash(hash) !== null
 }
 
 export function signInReturnHref(hash: string) {

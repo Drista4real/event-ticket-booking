@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { adminHref } from '../admin/adminRoutes'
 import { BookingArea } from '../bookings/BookingArea'
 import { eventsHref, myBookingsHref, needsSignIn, signInHref, signInReturnHref, useBookingHash,
   type HoldConfirmation, type SignInToHold } from '../bookings/bookingLinks'
-import { organizerEventsHref, organizerRouteFromHash, useOrganizerCapability } from '../organizer/organizerApi'
+import { organizerEventsHref, organizerRouteFromHash } from '../organizer/organizerApi'
 import { SignIn } from './SignIn'
+import { useCapabilities } from './useCapabilities'
 
 export function App({client}: { client: SupabaseClient }) {
   const hash = useBookingHash()
@@ -73,12 +75,14 @@ export function App({client}: { client: SupabaseClient }) {
   const signingIn = hash === signInHref || needsSignIn(hash) || organizerRoute !== null
   const waitingForSession = signingIn && (busy || session === undefined || (session && hash === signInHref))
   const access = session && !busy ? { userId: session.user.id, token: session.access_token, onUnauthorized: unauthorized } : undefined
-  const canOrganize = useOrganizerCapability(access?.token)
+  const capabilities = useCapabilities(access?.token)
 
   return <><header><div className="bar"><a className="brand" href={eventsHref}>Đặt vé</a>
     {session && !busy && <nav className="bar-actions" aria-label="Tài khoản">
-      {canOrganize && <a className="account-link" href={organizerEventsHref}
+      {capabilities?.canOrganize && <a className="account-link" href={organizerEventsHref}
         aria-current={hash === organizerEventsHref ? 'page' : undefined}>Sự kiện của tôi</a>}
+      {capabilities?.canAdmin && <a className="account-link" href={adminHref}
+        aria-current={hash === adminHref ? 'page' : undefined}>Quản trị sự kiện</a>}
       <a className="account-link" href={myBookingsHref} aria-current={hash === myBookingsHref ? 'page' : undefined}>Đơn của tôi</a>
       <button className="secondary" onClick={() => void leave(false)}>Đăng xuất</button>
     </nav>}

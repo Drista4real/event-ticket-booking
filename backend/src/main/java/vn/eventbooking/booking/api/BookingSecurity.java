@@ -24,7 +24,7 @@ class BookingSecurity {
                 .authorizeHttpRequests(auth -> {
                     auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
                     if (demo) {
-                        auth.requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/healthz").permitAll()
+                        auth.requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/healthz", "/admin").permitAll()
                                 .requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/assets/**").permitAll();
                     }
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/catalog/events", "/api/v1/catalog/events/{eventId}",
