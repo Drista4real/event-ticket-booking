@@ -17,7 +17,9 @@ Lan mở một đường dẫn, đăng nhập, chọn suất 19:00 của một s
 
 **005 · Đặt vé dễ dùng trên điện thoại** đã nghiệm thu sáu màn hình trên máy, Supabase dev và Render. Khách xem sự kiện trước khi đăng nhập, xác nhận giữ ghế với giá mới nhất, rồi đọc kết quả thanh toán và tìm lại vé trong **Đơn của tôi**. [Kết quả nghiệm thu 005](../specs/005-mobile-booking/quickstart.md#nghiệm-thu-mốc-4--09122026)
 
-**006 · Người tổ chức tự xuất bản sự kiện** đang chờ duyệt đặc tả. Người tổ chức dùng tài khoản được cấp sẵn để chuẩn bị lịch, ghế và giá vé, rồi tự mở bán trên trang chủ. Sau khi xuất bản, họ xem được số ghế còn trống, đang giữ và đã bán theo từng suất. [Đặc tả 006](../specs/006-organizer-publishing/spec.md)
+**006 · Người tổ chức tự xuất bản sự kiện** đã hoàn thành và chạy trên Render. Mai có thể tự mở bán một workshop, Lan mua A01 lúc 19:00 và số ghế đã bán tăng ở đúng suất đó. Người tổ chức xem được số ghế trống, đang giữ và đã bán theo từng suất. [Kết quả nghiệm thu 006 trên Supabase dev](../specs/006-organizer-publishing/quickstart.md#nghiệm-thu-t025-trên-supabase-dev)
+
+**007 · Quản trị sự kiện đã xuất bản** đang chờ duyệt đặc tả. Admin tìm sự kiện theo tên hoặc mã, xem số ghế theo suất và ngừng bán toàn bộ sự kiện khi cần. Khách đã giữ ghế vẫn có thể thanh toán trong hạn ban đầu. [Đặc tả 007](../specs/007-admin-events/spec.md)
 
 ## Cách theo dõi tiến độ
 
