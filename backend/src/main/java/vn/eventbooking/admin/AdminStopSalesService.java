@@ -36,7 +36,8 @@ class AdminStopSalesService {
 
         // Use a new statement so a decision committed while this transaction waited is visible.
         var prior = jdbc.query("""
-                SELECT admin_subject, stopped_at, reason FROM booking_app.event_sales_stops WHERE event_id=?
+                SELECT admin_subject, decided_at, reason FROM booking_app.current_event_sales_decisions
+                WHERE event_id=? AND kind='STOP'
                 """, row -> row.next() ? AdminEventsQuery.Stop.read(eventId, row) : null, eventId);
         if (prior != null) {
             return new Result(false, prior);
@@ -44,9 +45,10 @@ class AdminStopSalesService {
 
         var stoppedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
         jdbc.update("""
-                INSERT INTO booking_app.event_sales_stops (event_id, admin_subject, stopped_at, reason)
-                VALUES (?, ?, ?, ?)
-                """, eventId, admin, OffsetDateTime.ofInstant(stoppedAt, ZoneOffset.UTC), reason);
+                INSERT INTO booking_app.event_sales_decisions (event_id, revision, kind, admin_subject, decided_at, reason)
+                VALUES (?, COALESCE((SELECT revision FROM booking_app.current_event_sales_decisions WHERE event_id=?), 0)
+                           + 1, 'STOP', ?, ?, ?)
+                """, eventId, eventId, admin, OffsetDateTime.ofInstant(stoppedAt, ZoneOffset.UTC), reason);
         return new Result(true, new AdminEventsQuery.Stop(eventId, admin, stoppedAt, reason));
     }
 }

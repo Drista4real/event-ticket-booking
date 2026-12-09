@@ -1,6 +1,8 @@
 package vn.eventbooking;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +40,7 @@ abstract class AdminEventsFixture extends OrganizerPublishFixture {
     @BeforeEach
     void publishedEventsAndAccounts() throws Exception {
         // The base fixture already resets sessions and orders before each test.
-        jdbc.execute("TRUNCATE booking_app.event_sales_stops, booking_app.admin_accounts");
+        jdbc.execute("TRUNCATE booking_app.event_sales_decisions, booking_app.admin_accounts");
         jdbc.update("DELETE FROM booking_app.events");
         when(clock.instant()).thenReturn(NOW);
         session("admin", admin);
@@ -87,7 +89,15 @@ abstract class AdminEventsFixture extends OrganizerPublishFixture {
     }
 
     int stopCount() {
-        return jdbc.queryForObject("SELECT count(*) FROM booking_app.event_sales_stops", Integer.class);
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM booking_app.event_sales_decisions WHERE kind='STOP'", Integer.class);
+    }
+
+    void seedSaleDecision(String eventId, long revision, String kind, UUID actor, Instant at, String reason) {
+        jdbc.update("""
+                INSERT INTO booking_app.event_sales_decisions (event_id, revision, kind, admin_subject, decided_at, reason)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, UUID.fromString(eventId), revision, kind, actor, OffsetDateTime.ofInstant(at, ZoneOffset.UTC), reason);
     }
 
     int bookingCount(UUID sessionId) {
