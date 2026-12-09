@@ -17,7 +17,6 @@
 }
 
 .organizer-panel h2 { font-size: 1.45rem; margin-block-end: .85rem }
-.organizer-detail { max-inline-size: 42rem }
 .organizer-state, .organizer-events span { color: var(--muted); font-size: .9rem }
 .organizer-events { list-style: none; margin: 0; padding: 0 }
 .organizer-events li {
@@ -50,3 +49,30 @@
 .organizer-field textarea { resize: vertical }
 .organizer-form button { min-block-size: 3rem; justify-self: start }
 .organizer-form p { margin: 0 }
+.organizer-sections, .organizer-slot-list { display: grid; gap: .8rem }
+.organizer-section-heading, .organizer-actions { display: flex; flex-wrap: wrap; gap: .5rem }
+.organizer-section-heading { align-items: center; justify-content: space-between; margin-block-end: .85rem }
+.organizer-section-heading h2 { margin: 0 }
+.organizer-cover {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 15rem;
+  object-fit: contain;
+  border-radius: .55rem;
+  background: var(--paper);
+  margin-block-end: 1rem;
+}
+.organizer-slot {
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  overflow-wrap: anywhere;
+}
+.organizer-slot h3, .organizer-slot-form h3 { font-size: 1rem; margin: 0 }
+.organizer-slot p { margin: .25rem 0 }
+.organizer-slot .organizer-actions { margin-block-start: .7rem }
+.organizer-slot-form { border-block-start: 1px solid var(--line); padding-block-start: 1rem; margin-block-start: 1rem }
+.organizer-hint { color: var(--muted); font-size: .875rem }
+.organizer-field-error { color: #91391f }
+.organizer-field input[aria-invalid=true] { border-color: #91391f }
+.organizer-feedback { margin: .85rem 0 0 }

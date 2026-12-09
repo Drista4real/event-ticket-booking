@@ -20,22 +20,40 @@ export interface OrganizerEvent extends EventSummary {
   location: string | null
 }
 
+export interface OrganizerSlot {
+  id: string
+  startsAt: string | null
+  seatCount: number | null
+  priceVnd: string | null
+}
+
+export interface OrganizerEventDetails extends OrganizerEvent {
+  slots: OrganizerSlot[]
+  coverVersion: string | null
+}
+
 export class OrganizerRequestError extends Error {
-  constructor(readonly status: number) {
+  constructor(readonly status: number, readonly field?: string) {
     super('Organizer request failed')
   }
+}
+
+export async function organizerFetch(path: string, token: string, signal: AbortSignal, options?: RequestInit) {
+  const headers = new Headers(options?.headers)
+  headers.set('Authorization', 'Bearer ' + token)
+  const response = await fetch('/api/v1' + path, { ...options, headers, signal, cache: 'no-store' })
+  if (response.ok) return response
+  const problem = response.status === 400 ? await response.json().catch(() => null) : null
+  throw new OrganizerRequestError(response.status, typeof problem?.field === 'string' ? problem.field : undefined)
 }
 
 export async function organizerRequest<T>(path: string, token: string, signal: AbortSignal, write?: {
   method: 'POST' | 'PATCH', data: object
 }): Promise<T> {
-  const headers = new Headers({ Authorization: 'Bearer ' + token })
-  if (write) headers.set('Content-Type', 'application/json')
-  const response = await fetch('/api/v1' + path, {
-    headers, signal, cache: 'no-store', method: write?.method,
-    body: write ? JSON.stringify(write.data) : undefined
-  })
-  if (!response.ok) throw new OrganizerRequestError(response.status)
+  const options = write ? {
+    method: write.method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(write.data)
+  } : undefined
+  const response = await organizerFetch(path, token, signal, options)
   return response.json()
 }
 
