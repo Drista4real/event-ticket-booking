@@ -106,3 +106,47 @@ Kiểm ngày 09/12/2026 trên PostgreSQL 17.12 qua Testcontainers và trên Edge
 | Maven verify với `-Dtest.postgres.image=postgres:17.12-alpine` | 147/147 đạt. |
 | Vitest và Vite build | 73/73 đạt và đóng gói thành công. |
 | Playwright với Edge, 2 workers | 15/15 đạt, gồm hai hành trình Lan và Minh kiểm trạng thái, mã đơn, giá, hạn giữ và vé trên web. |
+
+## Kết quả mốc 4 · T018–T024
+
+### Hồi quy cục bộ T022
+
+Kiểm commit `7a2f6ec84e7d6347826085f89e538919fc17c944`. Ba ca backend mới ban đầu thất bại vì API thiếu `history`. Bốn ca giao diện thất bại vì chưa hiển thị danh sách quyết định. Sau khi triển khai, cả hai bộ đều đạt.
+
+| Kiểm thử | Kết quả |
+|---|---|
+| Maven verify trên PostgreSQL 17.12 qua Testcontainers | 150/150 đạt. |
+| Vitest và Vite build | 74/74 đạt và đóng gói thành công. |
+| Playwright trên Edge với API và xác thực mô phỏng | 16/16 đạt. Ca hai chu kỳ kiểm lịch sử 2, 3, 4 dòng, mở lại chi tiết sau khi đăng nhập và yêu cầu xác nhận mới ở lần dừng thứ hai. |
+
+| Hồi quy | Bằng chứng cục bộ |
+|---|---|
+| 001 · Giữ ghế và hết hạn | `SeatHoldServiceTest`, `SeatExpiryTest`, `SeatContentionTest` giữ đúng một ghế mỗi suất, giải phóng lượt hết hạn và kiểm tranh ghế. |
+| 002 · Thanh toán và đối soát | `PaymentCheckoutTest`, `PaymentDeliveryTest`, `LatePaymentTest`, `StoppedEventPaymentTest` bảo toàn hạn và giá của đơn. Kết quả gửi lại chỉ cấp một vé hoặc ghi một khoản đối soát tùy thời điểm xác minh. |
+| 005 · Web khách và link cũ | Playwright kiểm sáu màn hình, chọn A01, đăng nhập để giữ ghế, tra vé sau đổi tài khoản và mở link cũ trước/sau khi admin mở lại. |
+| 006 · Xuất bản và thống kê | Ca Mai xuất bản và Lan mua A01 qua Playwright đạt. `OrganizerStatsTest` đối chiếu 18 trống, 1 giữ, 1 bán ở suất 19:00 và 12 trống ở suất 21:00 tại cùng thời điểm nghiệp vụ. |
+| 007 · Ngừng bán | `AdminStopSalesTest`, `StoppedEventCatalogTest` và Playwright kiểm đúng workshop, chặn giữ mới từ link mở sẵn và cho Lan thanh toán lượt giữ còn hạn. |
+| 008 · AC-06 và các ca biên | Hai giao dịch PostgreSQL có quan sát chờ khóa, cho 0 đơn nếu giữ được xét trước và 1 đơn nếu mở có hiệu lực trước. Chờ đến đúng giờ bắt đầu bị chặn. Suất đủ điều kiện nhưng toàn ghế đang giữ hoặc đã bán vẫn cho mở sự kiện, khách nhận đúng tình trạng ghế. |
+
+### Nghiệm thu Supabase dev T023
+
+Lượt `9db7a02dd3a042c7955caec83562037c` ngày 10/12/2026 chạy cùng commit `7a2f6ec` trên PostgreSQL 17.12 của project dev `pzlqguzjoeqpnhmzsynn`. Bản web và backend chạy cùng địa chỉ cục bộ. Hai admin, Mai, Lan và Minh đăng nhập trên Edge bằng Supabase Auth thật. Lượt này đặt thời hạn giữ ghế 35 giây và dùng cổng thanh toán mô phỏng.
+
+Dev bắt đầu ở V7 với 0 sự kiện và 0 vé. Trên ứng dụng V7, tạo ba quyết định ngừng bán và mua một vé đối chứng. Đã lưu bản sao lưu của schema `booking_app` trước khi nâng và đọc lại được cả ba quyết định cùng đúng vé đối chứng từ bản sao. Flyway áp dụng V8 và giữ nguyên mã sự kiện, người thực hiện, lý do và thời điểm đến micro giây của cả ba quyết định. Chúng trở thành các dòng STOP có revision 1. Lan mở lại đơn `472c113d-c81f-40db-b853-5e2edcf4c4f0` và thấy đúng vé `441013bf-8778-4181-837c-9bdfbe12f3a6`, giá 150.000,50 đ và hạn giữ cũ.
+
+Backend 008 chạy qua role JDBC tạm riêng. Role đọc được bảng lịch sử, view hiện tại và thêm quyết định, với quyền sửa và xóa lịch sử bị từ chối. Hai role `anon` và `authenticated` bị từ chối khi thử đọc trực tiếp bảng và view.
+
+| Ca | Kết quả quan sát |
+|---|---|
+| AC-01 · SC-01 | Trang xác nhận cho đúng một suất có thể nhận khách. Workshop của Mai `d85392fc-493d-444f-b5b8-f3b443025a5e` xuất hiện một lần với mã cũ và ảnh trả `200`. Workshop trùng tên của An `4c65dc97-2598-42ee-8b0d-b70bb5595e42` vẫn ẩn. Minh giữ A01 ở suất 19:00 `15a02557-bf0b-423b-a72d-18f27907085e`, có đúng một đơn `9c56615e-7d55-4baf-9646-b50793b118c0`. Suất đã bắt đầu `a5127f75-6ddd-4a40-ad2c-b474d87e0a5c` và suất đã đóng `71629bf4-898e-466e-a6f4-ef9b8cbf0969` trả `SESSION_CLOSED` và có 0 đơn của Minh. |
+| AC-02 · SC-01 | Hủy hoặc để trống lý do trên Edge giữ nguyên một dòng STOP. API trả `400` cho lý do rỗng hay toàn khoảng trắng, `401` khi thiếu phiên và `403` cho Lan hoặc Mai. Tạo 0 quyết định mở bán. |
+| AC-03 · SC-01 | Sự kiện chỉ có suất đã đóng vẫn ẩn. Yêu cầu mở trả `NO_ELIGIBLE_SESSION` và tạo 0 quyết định. Ranh giới xác nhận đúng giờ bắt đầu được kiểm riêng với đồng hồ cố định cục bộ. |
+| AC-04 · SC-02 | Lan thanh toán đơn `b6f0b465-b649-4fc2-bc3c-f19d78489c2b` giá 150.000 đ trong hạn sau khi mở lại. Cùng lần thanh toán gửi lại vẫn có đúng một vé A01 `8b2728d6-3fad-4f44-839a-e587b9bf64c8`. Minh nhận `SEAT_HELD` rồi `SEAT_SOLD` và có 0 đơn mới. |
+| AC-05 · SC-02 | Đơn Lan `e8402751-ed09-4648-95c9-c8d7410a4109` hết hạn trong lúc dừng. Sau khi mở, Minh có đúng một đơn mới `70bd1fd2-05ac-4f29-b112-a63b14921e15`. Khoản thu muộn của lần thử `bbf4e38f-6e1b-4510-bc1b-ae6b269aa4f1` ghi đúng một đối soát `HOLD_EXPIRED` và 0 vé. A01 vẫn do Minh giữ. |
+| AC-06 · SC-02 | Testcontainers kiểm hai thứ tự giao dịch trên PostgreSQL thật. Kết quả lần lượt là 0 và 1 đơn mới. |
+| AC-07 · SC-03 | Hai admin dùng hai lý do nhận `201` và `200` cho cùng quyết định. Gửi lại nhận `200`. Admin đăng nhập trên Edge thấy đúng hai dòng. Lần REOPEN ghi đúng người thắng, lý do **Địa điểm đã sẵn sàng** và thời điểm 00:01:14 giờ Việt Nam. |
+| AC-08 · SC-03 | Sau STOP số 3, xác nhận gắn với STOP số 1 trả `409 SALES_STATE_CHANGED`, lịch sử vẫn có ba dòng. Xác nhận mới trả `201`. Đăng nhập lại thấy đúng bốn quyết định `STOP → REOPEN → STOP → REOPEN`, gắn với cùng mã sự kiện và có đủ người, giờ, lý do. Trang vẫn có đúng ba suất. |
+
+### Đối chiếu sau dọn T024
+
+Đã dọn dữ liệu theo mã của lượt thử và thu hồi role JDBC tạm. Còn **0** quyết định, đơn, vé hoặc tài khoản tạm thuộc lượt này. Đã xóa bốn tài khoản tạm và đối chiếu số bản ghi ngoài lượt với mốc ban đầu, gồm hai tài khoản khách có sẵn. Sau khi dọn, Flyway validate đạt, schema `booking_app` ở V8 và đã áp dụng hết migration trong bản nghiệm thu.
