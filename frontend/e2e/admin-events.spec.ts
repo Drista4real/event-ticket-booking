@@ -48,9 +48,9 @@ test('opens /admin from a phone, signs in and reads seat counts for the exact ev
     }
     expect(url.pathname).toBe(path + '/' + eventId)
     return route.fulfill({ json: {
-      ...event, asOf: '2027-01-20T11:30:00Z', stop: null,
+      ...event, asOf: '2027-01-20T11:30:00Z', stop: null, revision: 0,
       sessions: [{ sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', saleStatus: 'OPEN',
-        available: 18, held: 1, sold: 1 }],
+        available: 18, held: 1, sold: 1, eligibleIfReopened: true }],
     } })
   })
 
@@ -91,16 +91,16 @@ test('cancels safely, stops the exact event and rejects the seat page Minh alrea
     if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
     if (pathname === detailPath + '/stop-sales') {
       expect(request.method()).toBe('POST')
-      expect(request.postDataJSON()).toEqual({ reason: decision.reason })
+      expect(request.postDataJSON()).toEqual({ reason: decision.reason, expectedRevision: 0 })
       posts++
       return route.fulfill({ status: 201, json: decision })
     }
     expect(pathname).toBe(detailPath)
     return route.fulfill({ json: {
-      ...event, asOf: decision.stoppedAt, stop: posts ? decision : null,
+      ...event, asOf: decision.stoppedAt, stop: posts ? decision : null, revision: posts ? 1 : 0,
       saleStatus: posts ? 'STOPPED' : 'OPEN',
       sessions: [{ sessionId: 'early', startsAt, saleStatus: posts ? 'CLOSED' : 'OPEN',
-        available: 20, held: 0, sold: 0 }],
+        available: 20, held: 0, sold: 0, eligibleIfReopened: true }],
     } })
   })
 
@@ -185,16 +185,16 @@ test('Lan pays for a hold after sales stop and finds both tickets after signing 
     if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
     if (pathname === detailPath + '/stop-sales') {
       expect(request.method()).toBe('POST')
-      expect(request.postDataJSON()).toEqual({ reason: decision.reason })
+      expect(request.postDataJSON()).toEqual({ reason: decision.reason, expectedRevision: 0 })
       stopped = true
       return route.fulfill({ status: 201, json: decision })
     }
     expect(pathname).toBe(detailPath)
     return route.fulfill({ json: {
-      ...event, asOf: decision.stoppedAt, stop: stopped ? decision : null,
+      ...event, asOf: decision.stoppedAt, stop: stopped ? decision : null, revision: stopped ? 1 : 0,
       saleStatus: stopped ? 'STOPPED' : 'OPEN',
       sessions: [hold, old].map(order => ({ sessionId: order.sessionId, startsAt: order.startsAt,
-        saleStatus: stopped ? 'CLOSED' : 'OPEN', available: 19,
+        saleStatus: stopped ? 'CLOSED' : 'OPEN', available: 19, eligibleIfReopened: true,
         held: order === hold && payment !== 'PAID' ? 1 : 0, sold: order === old || payment === 'PAID' ? 1 : 0 })),
     } })
   })
@@ -294,5 +294,167 @@ test('Lan pays for a hold after sales stop and finds both tickets after signing 
   } finally {
     await lan.close()
     await minh.close()
+  }
+})
+
+test('reopens only Mai’s workshop and accepts A01 only at 19:00 on an old link', async ({ page, browser, baseURL }) => {
+  const otherId = '6ac57c04-1717-4570-9451-fa21838ee0ee'
+  const other = { ...event, eventId: otherId, organizer: { subject: 'an', displayName: 'An' } }
+  const adminPath = path + '/' + eventId
+  const publicPath = '/api/v1/catalog/events'
+  const asOf = '2027-01-20T11:30:00Z'
+  const previousTime = '2027-01-20T09:30:00Z'
+  const sessions = [
+    { sessionId: 'past', startsAt: '2027-01-20T10:00:00Z', eligibleIfReopened: false },
+    { sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', eligibleIfReopened: true },
+    { sessionId: 'late', startsAt: '2027-01-20T14:00:00Z', eligibleIfReopened: false },
+  ]
+  const stop = { eventId, adminSubject: subject, stoppedAt: asOf, reason: 'Chờ xác nhận địa điểm' }
+  const decision = { eventId, revision: 2, kind: 'REOPEN', adminSubject: subject, decidedAt: asOf,
+    reason: 'Địa điểm đã sẵn sàng' }
+  const bookingId = 'minh-19-a01'
+  const expiresAt = '2027-01-20T11:40:00Z'
+  const attempted: string[] = []
+  const accepted: string[] = []
+  let phase: 'before' | 'stopped' | 'reopened' = 'before'
+  let reopenCount = 0
+
+  await page.setViewportSize({ width: 360, height: 760 })
+  const adminToken = await mockLogin(page, 'admin', subject)
+  await page.route('**/api/v1/**', async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    expect(request.headers().authorization).toBe('Bearer ' + adminToken)
+    if (url.pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
+    if (url.pathname === path) {
+      const query = url.searchParams.get('q')
+      const results = query === eventId ? [event] : [event, other]
+      return route.fulfill({ json: results.map(item => ({ ...item, saleStatus: 'STOPPED' })) })
+    }
+    if (url.pathname === adminPath + '/reopen-sales') {
+      expect(request.method()).toBe('POST')
+      expect(request.postDataJSON()).toEqual({ reason: decision.reason, expectedRevision: 1 })
+      expect(phase).toBe('stopped')
+      phase = 'reopened'
+      reopenCount++
+      return route.fulfill({ status: 201, json: decision })
+    }
+    expect(url.pathname).toBe(adminPath)
+    return route.fulfill({ json: { ...event, asOf,
+      revision: phase === 'reopened' ? 2 : 1, stop: phase === 'reopened' ? null : stop,
+      saleStatus: phase === 'reopened' ? 'OPEN' : 'STOPPED',
+      sessions: sessions.map(slot => ({ ...slot, available: 1, held: 0, sold: 0,
+        saleStatus: phase === 'reopened' && slot.eligibleIfReopened ? 'OPEN' : 'CLOSED' })),
+    } })
+  })
+
+  const context = await browser.newContext({ baseURL })
+  try {
+    const minh = await context.newPage()
+    const minhToken = await mockLogin(minh, 'minh', '6ac57c04-1717-4570-9451-fa21838ee0cc')
+    const oldUrl = (slot: string) => '/#/events/' + eventId + '/sessions/' + slot
+    const gone = { code: 'EVENT_SALES_STOPPED' }
+    const a01 = { seatId: 'a01', seatNumber: 'A01', price: '150000', currency: 'VND', status: 'AVAILABLE' }
+    const card = { ...event, nextStartsAt: sessions[1].startsAt, priceFrom: '150000', imageUrl: null }
+    await context.route('**/api/v1/**', async route => {
+      const request = route.request()
+      const { pathname } = new URL(request.url())
+      if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: false, canOrganize: false } })
+      if (pathname === publicPath) {
+        if (phase === 'before') return route.fulfill({ json: [card, { ...card, eventId: otherId }] })
+        return route.fulfill({ json: phase === 'reopened' ? [card] : [] })
+      }
+      if (pathname === publicPath + '/' + otherId) return route.fulfill({ status: 410, json: gone })
+      if (pathname === publicPath + '/' + eventId) {
+        if (phase === 'stopped') return route.fulfill({ status: 410, json: gone })
+        const visible = phase === 'before' ? sessions : sessions.filter(slot => slot.eligibleIfReopened)
+        return route.fulfill({ json: { ...card, sessions: visible } })
+      }
+      const [, slotId, resource] = pathname.match(/\/sessions\/([^/]+)\/(seats|holds)$/) ?? []
+      if (resource === 'seats') {
+        const open = phase === 'before' || (phase === 'reopened' && slotId === 'early')
+        return route.fulfill({ json: { sessionId: slotId, saleStatus: open ? 'OPEN' : 'CLOSED',
+          serverNow: phase === 'before' ? previousTime : asOf, seats: open ? [a01] : [] } })
+      }
+      if (resource === 'holds') {
+        expect(request.method()).toBe('POST')
+        expect(request.headers().authorization).toBe('Bearer ' + minhToken)
+        expect(request.postDataJSON()).toEqual({ seatId: a01.seatId, expectedPrice: a01.price })
+        attempted.push(slotId)
+        if (phase !== 'reopened' || slotId !== 'early') {
+          return route.fulfill({ status: 409, json: { code: 'SESSION_CLOSED' } })
+        }
+        accepted.push(slotId)
+        return route.fulfill({ status: 201, json: { bookingId } })
+      }
+      const bookingPath = '/api/v1/bookings/' + bookingId
+      if (pathname === bookingPath + '/payment-summary') return route.fulfill({ json: { bookingId,
+        bookingStatus: 'PENDING_PAYMENT', canRetry: true, attempts: [], tickets: [], reviews: [] } })
+      expect(pathname).toBe(bookingPath)
+      return route.fulfill({ json: { bookingId, eventId, eventName: workshop, eventVisibility: 'PUBLIC',
+        eventSalesStopped: false, sessionId: 'early', startsAt: sessions[1].startsAt, seatId: a01.seatId,
+        seatNumber: 'A01', bookedPrice: a01.price, currency: 'VND', expiresAt, serverNow: asOf, status: 'PENDING_PAYMENT' } })
+    })
+
+    await minh.goto('/#/sign-in')
+    await signIn(minh, 'minh')
+    await expect(minh.getByRole('button', { name: 'Đăng xuất' })).toBeVisible()
+    await expect(minh).toHaveURL(/\/#\/$/)
+    const staleTabs = await Promise.all(['past', 'late'].map(async slotId => {
+      const tab = await context.newPage()
+      await tab.goto(oldUrl(slotId))
+      await tab.getByRole('radio', { name: /A01/ }).check()
+      return tab
+    }))
+
+    phase = 'stopped'
+    await minh.reload()
+    await expect(minh.getByText('Chưa có sự kiện sắp tới.')).toBeVisible()
+    await page.goto('/admin')
+    await signIn(page, 'admin')
+    await expect(page.getByRole('link', { name: workshop })).toHaveCount(2)
+    const search = page.getByRole('searchbox', { name: 'Tên hoặc mã sự kiện' })
+    await search.fill(eventId)
+    await search.press('Enter')
+    await expect(page.getByRole('link', { name: workshop })).toHaveCount(1)
+    await page.getByRole('link', { name: workshop }).click()
+    await page.getByRole('button', { name: 'Mở bán lại', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Xác nhận mở bán lại' })
+    await expect(dialog.getByText(eventId, { exact: true })).toBeVisible()
+    await expect(dialog.getByText('Mai', { exact: true })).toBeVisible()
+    await expect(dialog.getByText(/19:00/)).toBeVisible()
+    await expect(dialog.getByText('Có thể nhận khách')).toHaveCount(1)
+    await expect(dialog.getByText('Đã đến giờ bắt đầu')).toBeVisible()
+    await expect(dialog.getByText('Suất đã đóng bán')).toBeVisible()
+    expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+    await dialog.getByLabel('Lý do mở bán lại').fill(decision.reason)
+    await dialog.getByRole('button', { name: 'Xác nhận mở bán lại' }).click()
+    await expect(page.getByText('Đã mở bán lại sự kiện.')).toBeVisible()
+    expect(reopenCount).toBe(1)
+
+    await minh.reload()
+    await expect(minh.getByRole('link', { name: new RegExp(workshop) })).toHaveAttribute('href', '#/events/' + eventId)
+    await minh.goto(oldUrl('early'))
+    const sessionChoices = minh.getByRole('group', { name: /Chọn giờ tham dự/ }).getByRole('radio')
+    await expect(sessionChoices).toHaveCount(1)
+    await expect(sessionChoices).toBeChecked()
+    await expect(sessionChoices).toHaveAccessibleName(/19:00/)
+    await minh.getByRole('radio', { name: /A01/ }).check()
+    await minh.getByRole('button', { name: 'Giữ ghế', exact: true }).click()
+    await expect(minh.getByText(bookingId, { exact: true })).toBeVisible()
+
+    for (const tab of staleTabs) {
+      await tab.getByRole('button', { name: 'Giữ ghế', exact: true }).click()
+      await expect(tab.getByText('Suất diễn đã đóng bán. Vui lòng chọn suất khác.')).toBeVisible()
+      await tab.reload()
+      await expect(tab.getByText('Suất đã chọn không còn mở bán.')).toBeVisible()
+      await expect(tab.getByRole('button', { name: 'Giữ ghế', exact: true })).toHaveCount(0)
+    }
+    await minh.goto('/#/events/' + otherId)
+    await expect(minh.getByRole('heading', { name: 'Sự kiện đã ngừng bán' })).toBeVisible()
+    expect(attempted).toEqual(['early', 'past', 'late'])
+    expect(accepted).toEqual(['early'])
+  } finally {
+    await context.close()
   }
 })

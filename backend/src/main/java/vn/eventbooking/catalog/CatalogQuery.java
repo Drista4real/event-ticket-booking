@@ -54,7 +54,8 @@ class CatalogQuery {
             EXISTS (SELECT 1 FROM booking_app.current_event_sales_decisions st
                     WHERE st.event_id=e.id AND st.kind='STOP')""";
     private static final String CARD_QUERY = """
-            SELECT e.id, e.name, e.image_url, min(s.starts_at) AS next_start,
+            SELECT e.id, e.name, e.image_url,
+                COALESCE(min(s.starts_at) FILTER (WHERE s.sale_status='OPEN'), min(s.starts_at)) AS next_start,
                 min(ss.price) FILTER (WHERE s.sale_status='OPEN') AS price_from,
             """ + IS_STOPPED + """
              AS stopped

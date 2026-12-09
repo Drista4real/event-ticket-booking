@@ -8,11 +8,13 @@ const name = 'Workshop in tranh nổi'
 const decision = { eventId, adminSubject: '61ef4574-524b-4ab4-8292-bc7bcbb2bbe3',
   stoppedAt: '2027-01-20T11:41:00Z', reason: 'Workshop trùng' }
 const event = { eventId, name, organizer: { subject: 'mai', displayName: 'Mai' }, saleStatus: 'OPEN',
-  asOf: '2027-01-20T11:40:00Z', stop: null, sessions: [
-    { sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', available: 20, held: 0, sold: 0, saleStatus: 'OPEN' },
-    { sessionId: 'late', startsAt: '2027-01-20T14:00:00Z', available: 12, held: 0, sold: 0, saleStatus: 'OPEN' },
+  asOf: '2027-01-20T11:40:00Z', stop: null, revision: 0, sessions: [
+    { sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', available: 20, held: 0, sold: 0,
+      saleStatus: 'OPEN', eligibleIfReopened: true },
+    { sessionId: 'late', startsAt: '2027-01-20T14:00:00Z', available: 12, held: 0, sold: 0,
+      saleStatus: 'OPEN', eligibleIfReopened: true },
   ] }
-const stopped = { ...event, saleStatus: 'STOPPED', stop: decision,
+const stopped = { ...event, saleStatus: 'STOPPED', stop: decision, revision: 1,
   sessions: event.sessions.map(session => ({ ...session, saleStatus: 'CLOSED' })) }
 
 const dialogPrototype = HTMLDialogElement.prototype
@@ -74,12 +76,16 @@ it.each([
   [200, 'Sự kiện đã được ngừng bán trước đó.'],
 ])('renders the committed decision when the endpoint returns %i', async (httpStatus, notice) => {
   let complete!: () => void
+  let applied = false
   const { fetcher } = start((url, init) => {
-    if (url === path) return Response.json(event)
+    if (url === path) return Response.json(applied ? stopped : event)
     expect(url).toBe(path + '/stop-sales')
-    expect(JSON.parse(String(init.body))).toEqual({ reason: 'Lý do vừa nhập' })
+    expect(JSON.parse(String(init.body))).toEqual({ reason: 'Lý do vừa nhập', expectedRevision: 0 })
     return new Promise(resolve => {
-      complete = () => resolve(Response.json(decision, { status: httpStatus }))
+      complete = () => {
+        applied = true
+        resolve(Response.json(decision, { status: httpStatus }))
+      }
     })
   })
   const dialog = await open()
@@ -124,7 +130,7 @@ it('checks an unknown decision before allowing another submission', async () => 
     }
     expect(url).toBe(path)
     if (++reads === 2) throw Error('still offline')
-    return Response.json(event)
+    return Response.json(posts === 2 ? stopped : event)
   })
   const dialog = await open()
   confirm(dialog, 'Thử ngừng bán')

@@ -19,13 +19,13 @@ Thực hiện theo bốn mốc của [kế hoạch](plan.md). Mỗi task kiểm 
 
 ## Mốc 2 · Admin mở lại workshop và chỉ các suất hợp lệ nhận khách (US1)
 
-- [ ] T006 [P] [US1] Viết ca API trong `test/AdminReopenSalesApiTest.java` cho AC-01–03. Kiểm mã đầy đủ, hai workshop, xem trước ba suất, quyền 401/403/404, lý do trắng, hủy, xác nhận đúng giờ bắt đầu và sự kiện chỉ có suất đóng.
-- [ ] T007 [P] [US1] Viết ca form trong `frontend/src/admin/ReopenSales.test.tsx` theo [hợp đồng](contracts/event-sales.md). Đối chiếu mã, chủ, lịch, lý do, nút hủy, gửi revision, xử lý 409 và đọc lại khi mất phản hồi hoặc đổi phiên.
-- [ ] T008 [US1] Trong `main/admin/AdminStopSalesService.java` thực hiện lệnh mở và dừng theo revision, kể cả lệnh dừng 007 chỉ có lý do. Lấy khóa sự kiện, đọc phiên bản ở câu lệnh mới, kiểm đồng hồ và trạng thái suất tại lúc quyết định. Chỉ ghi khi có chuyển trạng thái. Kiểm ca gửi lại, lệnh cũ và dừng lần hai theo hợp đồng.
-- [ ] T009 [US1] Mở rộng `main/admin/AdminEventsQuery.java` và `main/admin/AdminEventsController.java` để trả revision, điều kiện riêng từng suất tại cùng thời điểm, bảo vệ lệnh mở qua AdminAccess và trả đúng 201/200/400/409. Tính theo trạng thái suất và giờ bắt đầu kể cả khi trống 0 ghế.
-- [ ] T010 [US1] Thêm form trong `frontend/src/admin/ReopenSales.tsx`, tích hợp `frontend/src/admin/AdminArea.tsx` và `frontend/src/admin/StopSales.tsx`. Cả hai thao tác dùng đúng phiên bản đã xem, hiển thị giờ Việt Nam, lỗi trường và kết quả đọc lại. Xóa trạng thái form khi đổi sự kiện hoặc tài khoản.
-- [ ] T011 [US1] Trong `test/StoppedEventCatalogTest.java` kiểm danh sách, chi tiết, ảnh, danh mục cũ, suất và ghế trước/sau mở, cả sự kiện trùng tên, phạm vi demo và hai suất bị loại. Đối chiếu `main/catalog/CatalogQuery.java` để danh sách giờ khách có thể chọn phản ánh suất đủ điều kiện.
-- [ ] T012 [US1] Tích hợp `frontend/e2e/admin-events.spec.ts` với trang chủ và link ghế đã mở sẵn. Kiểm admin thấy đúng suất, Minh giữ được ở 19:00 và nhận từ chối ở hai suất khác sau khi làm mới hoặc gửi từ trang cũ.
+- [x] T006 [P] [US1] Viết ca API trong `test/AdminReopenSalesApiTest.java` cho AC-01–03. Kiểm mã đầy đủ, hai workshop, xem trước ba suất, quyền 401/403/404, lý do trắng, hủy, xác nhận đúng giờ bắt đầu và sự kiện chỉ có suất đóng.
+- [x] T007 [P] [US1] Viết ca form trong `frontend/src/admin/ReopenSales.test.tsx` theo [hợp đồng](contracts/event-sales.md). Đối chiếu mã, chủ, lịch, lý do, nút hủy, gửi revision, xử lý 409 và đọc lại khi mất phản hồi hoặc đổi phiên.
+- [x] T008 [US1] Trong `main/admin/AdminStopSalesService.java` thực hiện lệnh mở và dừng theo revision, kể cả lệnh dừng 007 chỉ có lý do. Lấy khóa sự kiện, đọc phiên bản ở câu lệnh mới, kiểm đồng hồ và trạng thái suất tại lúc quyết định. Chỉ ghi khi có chuyển trạng thái. Kiểm ca gửi lại, lệnh cũ và dừng lần hai theo hợp đồng.
+- [x] T009 [US1] Mở rộng `main/admin/AdminEventsQuery.java` và `main/admin/AdminEventsController.java` để trả revision, điều kiện riêng từng suất tại cùng thời điểm, bảo vệ lệnh mở qua AdminAccess và trả đúng 201/200/400/409. Tính theo trạng thái suất và giờ bắt đầu kể cả khi trống 0 ghế.
+- [x] T010 [US1] Thêm form trong `frontend/src/admin/ReopenSales.tsx`, tích hợp `frontend/src/admin/AdminArea.tsx` và `frontend/src/admin/StopSales.tsx`. Cả hai thao tác dùng đúng phiên bản đã xem, hiển thị giờ Việt Nam, lỗi trường và kết quả đọc lại. Xóa trạng thái form khi đổi sự kiện hoặc tài khoản.
+- [x] T011 [US1] Trong `test/StoppedEventCatalogTest.java` kiểm danh sách, chi tiết, ảnh, danh mục cũ, suất và ghế trước/sau mở, cả sự kiện trùng tên, phạm vi demo và hai suất bị loại. Đối chiếu `main/catalog/CatalogQuery.java` để danh sách giờ khách có thể chọn phản ánh suất đủ điều kiện.
+- [x] T012 [US1] Tích hợp `frontend/e2e/admin-events.spec.ts` với trang chủ và link ghế đã mở sẵn. Kiểm admin thấy đúng suất, Minh giữ được ở 19:00 và nhận từ chối ở hai suất khác sau khi làm mới hoặc gửi từ trang cũ.
 
 **Đạt mốc** khi AC-01–03 và SC-01 qua. Kiểm riêng một suất toàn ghế đang giữ và một suất đã bán hết, cả hai sự kiện vẫn có thể mở lại nếu suất còn đủ điều kiện.
 
