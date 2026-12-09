@@ -119,3 +119,44 @@ Kiểm thử ngày 09/12/2026 trên máy phát triển. Maven dùng PostgreSQL 1
 | AC-08 · Hết hạn hoặc thu muộn | Tại **18:43:00**, lượt còn PENDING hiện mã lần thử, đơn hết hạn và 0 vé. Xác minh khoản thu đúng **18:43:00** hoặc lúc **18:43:12** cho 0 vé và đúng một bản ghi đối soát `HOLD_EXPIRED` mỗi lượt. A01 được đếm là trống và giữ mới vẫn bị chặn. Web đưa khách về danh sách sự kiện từ đơn hết hạn. |
 | AC-09 · Tra cứu vé | Lan tìm lại đúng mã vé đã cấp trước khi ngừng bán và vé của đơn thanh toán sau đó trong **Đơn của tôi**. API trả `404` khi Minh yêu cầu đơn hoặc kết quả thanh toán của Lan. |
 | Hồi quy | Maven verify đạt **127** bài. Vitest đạt **62** bài. Frontend build thành công. Playwright đạt **12** ca. |
+
+## Kết quả mốc 4 · T021–T023
+
+Ngày 09/12/2026, kiểm commit `5c7e90f93aec1df9db34c0aa24c4b80c142d7345` trên Windows. Các lần thử Supabase dùng project `event-ticket-booking-dev` (`pzlqguzjoeqpnhmzsynn`), PostgreSQL 17.12 và Session pooler với `verify-full`.
+
+### Hồi quy T021
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Maven verify | **127 bài đạt** với PostgreSQL 18.7 qua Testcontainers. Các luồng giữ ghế 001, thanh toán 002, danh mục và đơn khách 005, xuất bản và thống kê 006, phân quyền và ngừng bán 007 đều đạt. |
+| Vitest và Vite | **62 bài đạt**, TypeScript và Vite build thành công. Bản dùng cấu hình Auth dev có một gói 503,44 kB trước khi nén và Vite báo cảnh báo kích thước. |
+| Playwright | **12 ca đạt** trên Edge với Auth và API mô phỏng. Kiểm mở trực tiếp trang quản trị, tìm theo mã, xác nhận ngừng bán, giữ ghế qua trang mở sẵn, trả tiền và tra lại vé. |
+| Bản đóng gói | Edge mở trực tiếp `/admin` trên JAR Spring Boot phục vụ frontend đã build. App chuyển tới `/#/admin`, hiển thị đăng nhập sau khi tải lại và mở được quản trị bằng tài khoản Supabase Auth thật. |
+
+### Nâng Flyway và kiểm vé đối chứng
+
+- Lượt `527d862e06c54450b7eb5342f5cb1ab2` bắt đầu với V6, danh mục và kho vé trống. Lan mua vé đối chứng bằng bản 006 tại `572b7595f6d376294af4ab2d89b9c82f0128bb71`, giá 150.000,50 đ.
+- Sau khi Flyway nâng lên V7, đơn `0c9a7c40-5278-4d3b-8a70-cc0f069a2c43` trả đúng giá và mã vé `710f76b0-2c68-44ad-ab3c-6f79d422bf00`. Đã dọn sự kiện đối chứng `b8f5fd8e-8e21-4191-8b7a-e36c380fd79c` cùng đơn và vé của lượt này. Đối chiếu dữ liệu ngoài lượt khớp trước và sau.
+
+### Nghiệm thu dev T022
+
+Lượt `7713b4bc82504450b7e927e50749c0b0` chạy trên bản đóng gói với Supabase Auth thật và cổng thanh toán mô phỏng. Backend thử giữ ghế 35 giây để quan sát hết hạn theo đồng hồ thật. Các ca cần dịch đồng hồ tới đúng giây và quan sát khóa giao dịch dùng Testcontainers.
+
+| Ca | Kết quả quan sát | Môi trường |
+|---|---|---|
+| AC-01 | Tìm theo tên được đúng hai workshop của Mai và An. Tìm UUID của Mai được đúng một dòng, ghi đúng người tổ chức và hai suất. Mã lạ trả danh sách rỗng. Sự kiện công khai cũ thiếu chủ vẫn tra được. Nháp, demo và nội bộ trả `404` ở chi tiết quản trị. | Edge và API dev |
+| AC-02 | Khi A01 được giữ và A02 đã bán, suất 19:00 là **18 / 1 / 1**. Khi A01 hết hạn, số liệu là **19 / 0 / 1** ngay cả khi bản ghi đơn vẫn đang chờ thanh toán. Suất 21:00 giữ **12 / 0 / 0**. | API và PostgreSQL dev |
+| AC-03 | Mở `/admin` khi chưa có phiên dẫn tới đăng nhập. Danh sách, chi tiết và yêu cầu ngừng bán của khách chưa đăng nhập trả `401`, của Lan và Mai trả `403`. Quyết định vẫn rỗng. Hồi quy cục bộ kiểm thêm phiên hết hạn và phản hồi về muộn sau khi đổi tài khoản. | Edge và API dev, Vitest và MockMvc |
+| AC-04 | Hộp xác nhận hiện mã chính xác của Mai và số hai suất. Lý do trống hoặc toàn khoảng trắng hiện lỗi trên trình duyệt và trả `400` khi gửi bằng API. Hủy đóng hộp thoại. Trước lần xác nhận hợp lệ, danh mục vẫn thấy workshop, hai suất mở bán và lịch sử rỗng. | Edge và API dev |
+| AC-05 | Minh thử giữ A01 ở trang đã mở và thấy **Sự kiện đã ngừng bán**. Link cũ trả `410` và giữ mới ở cả hai suất trả `409 EVENT_SALES_STOPPED`. PostgreSQL đếm **0** đơn của Minh ở workshop Mai. Mai sửa mô tả, thay ảnh và xuất bản lại, sự kiện vẫn ẩn. Minh giữ được A01 ở workshop cùng tên của An. | Edge, API và PostgreSQL dev |
+| AC-06 | Hai admin gửi đồng thời nhận `201` và `200` với cùng mã sự kiện, admin, giờ và lý do đã lưu. Gửi lại và đăng nhập lại vẫn đọc đúng quyết định. PostgreSQL đếm đúng **1** bản ghi. Ca hủy giao dịch cho **0** quyết định trong hồi quy. | Edge, API và PostgreSQL dev, Testcontainers |
+| AC-07 | Lan giữ A01 trước khi ngừng bán, bấm **Thanh toán thử** sau khi admin xác nhận và nhận **1** vé, giữ giá 150.000 đ và hạn ban đầu. Đồng hồ kiểm thử xác minh riêng ba biến thể thu đủ lúc **18:42:59** với hạn **18:43:00**, mỗi đơn cấp đúng một vé kể cả khi phát lại kết quả. | Edge, API và PostgreSQL dev, Testcontainers |
+| AC-08 | Đơn hết hạn hiện mã lần thử đang PENDING và **0** vé. Mở lần trả mới trả `409`. Sau khi nhận kết quả muộn, web hiện **Đang đối soát** và **0** vé. PostgreSQL có đúng một khoản `HOLD_EXPIRED`. Hai ca xác minh khoản thu đúng mốc hết hạn **18:43:00** và sau đó lúc **18:43:12** đều cấp **0** vé trong hồi quy. | Edge, API và PostgreSQL dev, Testcontainers |
+| AC-09 | Lan đăng nhập lại và tìm được đúng vé A02 đã mua trước khi ngừng bán trong **Đơn của tôi**. Minh mở link đơn và gọi API kết quả thanh toán đều nhận `404`. Vé đối chứng từ bước nâng schema vẫn mở được sau các lượt bán vé. | Edge và API dev |
+| AC-10 | Khi giao dịch giữ ghế lấy khóa trước, Minh nhận một đơn còn hạn và mua được đúng một vé A01 sau ngừng bán. Khi admin lấy khóa trước, lần giữ nhận `409` và PostgreSQL có **0** đơn, **0** vé mới. Cả hai ca đều quan sát được giao dịch sau đang đợi khóa. | Testcontainers |
+
+### Đối chiếu và dọn dữ liệu T023
+
+- Hai workshop đối chứng là `8f4b9971-f598-43b3-8495-8bf13cb9080e` (Mai) và `968f1431-d676-4575-9b70-7da95a5510ac` (An). Hai suất của Mai có mã `8ebfdd04-5a82-4173-8a51-5a8cc6b606fa` (19:00) và `2d86de8f-9ca1-4320-9546-7a4fa3965bb9` (21:00).
+- Đơn trả trong hạn `76cb3797-14fa-4318-9e0f-9d52d5bda298` có vé `194138cc-daf3-467c-b0ba-3068d5c78ab9`. Đơn hết hạn `18db7baf-eb08-4977-80e1-4cf0f58d5530` có lần thử `d4045885-acba-433d-835e-ee141590ae6d`, 0 vé và một khoản đối soát. Lan mở lại vé cũ `fc4b767e-2637-4cb8-8304-34af52ca52b8`.
+- Cả lượt chạy lại và các lượt chuẩn bị đã dọn sự kiện, quyết định, đơn, vé và các bản ghi thanh toán theo UUID của lượt thử. Lượt nghiệm thu gỡ quyền và xóa đủ hai tài khoản admin, Mai và An tạm. Đối chiếu sau dọn còn **0** bản ghi của lượt thử, danh mục và số đơn/vé ngoài lượt khớp với ban đầu. Supabase dev đã ở Flyway V7 và còn hai tài khoản khách có sẵn.

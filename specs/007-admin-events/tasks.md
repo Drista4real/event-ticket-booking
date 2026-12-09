@@ -47,9 +47,9 @@ Dùng thứ tự T001–T023. Các đường dẫn tính từ gốc repo. Viết
 
 ## Mốc 4 · Hồi quy và nghiệm thu trên Supabase dev
 
-- [ ] T021 **Hồi quy backend và frontend.** Theo `specs/007-admin-events/quickstart.md`, chạy Maven verify, Vitest, build và Playwright. Kiểm thêm đường vào `/admin` của bản đóng gói và các luồng 001, 002, 005, 006. Ghi SHA và kết quả từng bộ.
-- [ ] T022 **Nghiệm thu dev.** Chạy các ca đánh dấu dev trong `specs/007-admin-events/quickstart.md` bằng web, backend, Supabase Auth và PostgreSQL dev. Dùng UUID của từng lượt để đối chiếu hai workshop, số ghế, quyết định, thanh toán trong hạn, đơn hết hạn và vé đã cấp.
-- [ ] T023 **Bàn giao.** Ghi kết quả thực tế AC-01 đến AC-10 vào `specs/007-admin-events/quickstart.md`, gồm điều kiện mong đợi, quan sát, môi trường và ca còn lỗi nếu có. Dọn dữ liệu và quyền tạm đúng lượt, đối chiếu lại bản ghi ngoài lượt và vé cũ. Chỉ đánh dấu ca đã có bằng chứng.
+- [x] T021 **Hồi quy backend và frontend.** Theo `specs/007-admin-events/quickstart.md`, chạy Maven verify, Vitest, build và Playwright. Kiểm thêm đường vào `/admin` của bản đóng gói và các luồng 001, 002, 005, 006. Ghi SHA và kết quả từng bộ.
+- [x] T022 **Nghiệm thu dev.** Chạy các ca đánh dấu dev trong `specs/007-admin-events/quickstart.md` bằng web, backend, Supabase Auth và PostgreSQL dev. Dùng UUID của từng lượt để đối chiếu hai workshop, số ghế, quyết định, thanh toán trong hạn, đơn hết hạn và vé đã cấp.
+- [x] T023 **Bàn giao.** Ghi kết quả thực tế AC-01 đến AC-10 vào `specs/007-admin-events/quickstart.md`, gồm điều kiện mong đợi, quan sát, môi trường và ca còn lỗi nếu có. Dọn dữ liệu và quyền tạm đúng lượt, đối chiếu lại bản ghi ngoài lượt và vé cũ. Chỉ đánh dấu ca đã có bằng chứng.
 
 **Duyệt mốc 4** khi đối chiếu đủ SC-01 đến SC-04 trên các môi trường ghi trong phiếu, bao gồm kết quả hai thứ tự tranh chấp và ba mốc xác minh thanh toán.
 
