@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -80,6 +81,40 @@ class StoppedEventCatalogTest extends AdminEventsFixture {
                 .andExpect(jsonPath("$.code").value("EVENT_SALES_STOPPED"));
         assertThat(stopCount()).isOne();
         assertThat(bookingCount(earlySession)).isZero();
+    }
+
+    @Test
+    void catalogAdminAndBookingReadersUseTheNewestRevisionAcrossAllDecisionKinds() throws Exception {
+        String cover = uploadCover();
+        UUID booking = holds.hold(LAN, earlySession, seat("A02")).bookingId();
+        String bookingPath = "/api/v1/bookings/" + booking;
+        seedSaleDecision(event, 1, "STOP", admin, NOW, "Tạm dừng");
+        assertGone(catalog());
+        read(bookingPath, "lan").andExpect(jsonPath("$.eventSalesStopped").value(true));
+
+        // The clock can be corrected between writes. Revision determines which decision is current.
+        seedSaleDecision(event, 2, "REOPEN", admin, NOW.minusSeconds(1), "Tiếp tục nhận khách");
+        mvc.perform(get(PUBLIC)).andExpect(jsonPath("$[*].eventId", hasItem(event)));
+        catalog().andExpect(status().isOk()).andExpect(jsonPath("$.sessions.length()").value(2));
+        mvc.perform(get(cover)).andExpect(status().isOk()).andExpect(content().bytes(PNG));
+        read(LEGACY_EVENTS, "minh").andExpect(jsonPath("$[*].eventId", hasItem(event)));
+        read(LEGACY_EVENTS + "/" + event + "/sessions", "minh").andExpect(status().isOk());
+        read("/api/v1/sessions/" + earlySession + "/seats", "minh").andExpect(status().isOk());
+        mvc.perform(get(publicSeatPath(earlySession.toString()))).andExpect(status().isOk());
+        read(ADMIN_EVENTS + "?q=" + event, "admin").andExpect(jsonPath("$[0].saleStatus").value("OPEN"));
+        read(ADMIN_EVENTS + "/" + event, "admin").andExpect(jsonPath("$.saleStatus").value("OPEN"))
+                .andExpect(jsonPath("$.stop").value(nullValue()))
+                .andExpect(jsonPath("$.sessions.length()").value(2))
+                .andExpect(jsonPath("$.sessions[0].held").value(1));
+        read(bookingPath, "lan").andExpect(jsonPath("$.eventSalesStopped").value(false));
+        requestHold(earlySession, seat("A01"), "minh").andExpect(status().isCreated());
+
+        seedSaleDecision(event, 3, "STOP", secondAdmin, NOW, "Dừng lần hai");
+        assertGone(catalog());
+        requestHold(earlySession, seat("A03"), "minh").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EVENT_SALES_STOPPED"));
+        read(ADMIN_EVENTS + "/" + event, "admin").andExpect(jsonPath("$.stop.reason").value("Dừng lần hai"));
+        read(bookingPath, "lan").andExpect(jsonPath("$.eventSalesStopped").value(true));
     }
 
     @Test

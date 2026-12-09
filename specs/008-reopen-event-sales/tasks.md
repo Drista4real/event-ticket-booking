@@ -6,14 +6,14 @@ Thực hiện theo bốn mốc của [kế hoạch](plan.md). Mỗi task kiểm 
 
 ### Chuẩn bị dữ liệu
 
-- [ ] T001 Chuẩn bị hai sự kiện trùng tên, dữ liệu dừng V7, một đơn/ vé cũ và các suất mở, đóng, qua giờ trong `test/AdminEventsFixture.java`. Tách ca cần ngày giờ cố định khỏi ca dùng đồng hồ thật.
+- [x] T001 Chuẩn bị hai sự kiện trùng tên, dữ liệu dừng V7, một đơn và vé cũ cùng các suất mở, đóng, qua giờ. Dùng `backend/src/test/resources/fixtures/event-sales-v7.sql` cho nâng cấp và `test/AdminEventsFixture.java` cho hồi quy ứng dụng.
 
 ### Nền tảng backend và hồi quy giao diện
 
-- [ ] T002 Viết ca nâng V7 có dữ liệu lên V8 trong `test/EventSalesDecisionSchemaTest.java`. So sánh từng dòng trước/sau, giữ nguyên vé đối chứng, kiểm khóa ghép, quyền đọc/thêm của runtime và quyền của role trình duyệt. Ghim ca riêng V6→V7 của `test/AdminSchemaTest.java` về đúng phiên bản cần kiểm.
-- [ ] T003 Tạo `backend/src/main/resources/db/migration/V8__version_event_sales_decisions.sql`. Chuyển V7, áp khóa, ràng buộc, thu quyền mặc định và ghi cách cấp quyền runtime trong `specs/008-reopen-event-sales/quickstart.md`. Thực hiện định nghĩa [data-model.md](data-model.md) cho `Decision.event_id`, `Decision.revision`, `Decision.kind`, `Decision.admin_subject`, `Decision.decided_at`, `Decision.reason`.
-- [ ] T004 Tại `main/admin/AdminStopSalesService.java`, `main/admin/AdminEventsQuery.java`, `main/catalog/CatalogQuery.java`, `main/inventory/SessionSeatRepository.java` và `main/booking/persistence/BookingWriter.java`, thống nhất đọc quyết định cuối, chuyển lệnh dừng sang ghi nhật ký trong giao dịch có khóa. Rà các truy vấn và fixture ghi trực tiếp bảng V7. Kiểm trạng thái không có lịch sử và một STOP từ V7 ở `test/StoppedEventCatalogTest.java`, kể cả ảnh bìa, danh mục cũ và cờ trên đơn.
-- [ ] T005 Chạy lại `test/AdminStopSalesTest.java`, `test/StopSalesHoldRaceTest.java`, `test/StoppedEventPaymentTest.java`, `frontend/src/admin/StopSales.test.tsx` và `frontend/e2e/admin-events.spec.ts`. Xác minh V8 vẫn trả đúng các phản hồi 007 và hiển thị đúng workshop đã dừng.
+- [x] T002 Viết ca nâng V7 có dữ liệu lên V8 trong `test/EventSalesDecisionSchemaTest.java`. So sánh từng dòng trước/sau, giữ nguyên vé đối chứng, kiểm khóa ghép, quyền đọc/thêm của runtime và quyền của role trình duyệt. Ghim ca riêng V6→V7 của `test/AdminSchemaTest.java` về đúng phiên bản cần kiểm.
+- [x] T003 Tạo `backend/src/main/resources/db/migration/V8__version_event_sales_decisions.sql`. Chuyển V7, áp khóa, ràng buộc, thu quyền mặc định và ghi cách cấp quyền runtime trong `specs/008-reopen-event-sales/quickstart.md`. Thực hiện định nghĩa [data-model.md](data-model.md) cho `Decision.event_id`, `Decision.revision`, `Decision.kind`, `Decision.admin_subject`, `Decision.decided_at`, `Decision.reason`.
+- [x] T004 Tại `main/admin/AdminStopSalesService.java`, `main/admin/AdminEventsQuery.java`, `main/catalog/CatalogQuery.java`, `main/inventory/SessionSeatRepository.java` và `main/booking/persistence/BookingWriter.java`, thống nhất đọc quyết định cuối, chuyển lệnh dừng sang ghi nhật ký trong giao dịch có khóa. Rà các truy vấn và fixture ghi trực tiếp bảng V7. Kiểm STOP từ V7 trong `test/EventSalesDecisionSchemaTest.java`. Kiểm danh mục, link cũ, ảnh bìa, giữ ghế và cờ trên đơn theo quyết định mới nhất trong `test/StoppedEventCatalogTest.java`.
+- [x] T005 Chạy lại `test/AdminStopSalesTest.java`, `test/StopSalesHoldRaceTest.java`, `test/StoppedEventPaymentTest.java`, `frontend/src/admin/StopSales.test.tsx` và `frontend/e2e/admin-events.spec.ts`. Xác minh V8 vẫn trả đúng các phản hồi 007 và hiển thị đúng workshop đã dừng. [Kết quả kiểm thử](quickstart.md#kết-quả-mốc-1--t001t005)
 
 **Đạt mốc** khi nâng được V7 có dữ liệu, số quyết định cũ khớp từng sự kiện, vé cũ tra được và luồng ngừng bán của 007 qua hồi quy.
 

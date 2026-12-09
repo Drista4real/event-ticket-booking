@@ -43,7 +43,8 @@ public class BookingWriter {
         return jdbc.queryForObject("""
                 SELECT s.session_id, s.seat_id, p.seat_number, b.status, b.expires_at,
                        COALESCE(e.name, 'Suất cũ') AS event_name, e.id AS event_id, e.visibility AS event_visibility,
-                       EXISTS (SELECT 1 FROM booking_app.event_sales_stops st WHERE st.event_id=e.id)
+                       EXISTS (SELECT 1 FROM booking_app.current_event_sales_decisions st
+                               WHERE st.event_id=e.id AND st.kind='STOP')
                            AS event_sales_stopped,
                        es.starts_at, i.booked_price
                 FROM booking_app.bookings b JOIN booking_app.booking_items i ON i.booking_id=b.id

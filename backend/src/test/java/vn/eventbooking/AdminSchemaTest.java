@@ -81,6 +81,7 @@ class AdminSchemaTest {
         properties.add("spring.datasource.url", postgres::getJdbcUrl);
         properties.add("spring.datasource.username", postgres::getUsername);
         properties.add("spring.datasource.password", postgres::getPassword);
+        properties.add("spring.flyway.target", () -> "7");
     }
 
     @Autowired JdbcTemplate jdbc;

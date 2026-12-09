@@ -30,7 +30,7 @@ class AdminEventsQuery {
         static Stop read(UUID eventId, ResultSet row) throws SQLException {
             UUID actor = row.getObject("admin_subject", UUID.class);
             return actor == null ? null : new Stop(eventId, actor,
-                    row.getObject("stopped_at", OffsetDateTime.class).toInstant(), row.getString("reason"));
+                    row.getObject("decided_at", OffsetDateTime.class).toInstant(), row.getString("reason"));
         }
     }
 
@@ -38,7 +38,7 @@ class AdminEventsQuery {
             FROM booking_app.events e
             LEFT JOIN booking_app.organizer_events o ON o.id=e.id AND o.state='PUBLISHED'
             LEFT JOIN booking_app.organizer_accounts a ON a.subject=o.owner_subject
-            LEFT JOIN booking_app.event_sales_stops st ON st.event_id=e.id
+            LEFT JOIN booking_app.current_event_sales_decisions st ON st.event_id=e.id AND st.kind='STOP'
             """;
 
     private final JdbcTemplate jdbc;
@@ -76,7 +76,7 @@ class AdminEventsQuery {
         Instant asOf = now();
         return jdbc.query("""
                 SELECT e.id AS event_id, e.name, o.owner_subject, a.display_name,
-                    st.admin_subject, st.stopped_at, st.reason, s.id AS session_id, s.starts_at, s.sale_status,
+                    st.admin_subject, st.decided_at, st.reason, s.id AS session_id, s.starts_at, s.sale_status,
                     counts.capacity, counts.held, counts.sold
                 """ + EVENT_SOURCE + """
                 LEFT JOIN booking_app.event_sessions s ON s.event_id=e.id

@@ -24,7 +24,8 @@ public interface SessionSeatRepository extends Repository<SessionSeat, UUID> {
     Optional<UUID> lockEventForHold(UUID sessionId);
 
     @Query(value = """
-            SELECT EXISTS (SELECT 1 FROM booking_app.event_sales_stops WHERE event_id=:eventId)
+            SELECT EXISTS (SELECT 1 FROM booking_app.current_event_sales_decisions
+                           WHERE event_id=:eventId AND kind='STOP')
             """, nativeQuery = true)
     boolean hasSalesStop(UUID eventId);
 

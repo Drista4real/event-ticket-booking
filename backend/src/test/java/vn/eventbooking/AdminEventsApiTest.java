@@ -1,7 +1,6 @@
 package vn.eventbooking;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
@@ -119,10 +118,7 @@ class AdminEventsApiTest extends AdminEventsFixture {
 
     @Test
     void showsTheFirstDecisionOnlyToAdminsEvenAfterTheActingAdminLosesAccess() throws Exception {
-        jdbc.update("""
-                INSERT INTO booking_app.event_sales_stops (event_id, admin_subject, stopped_at, reason)
-                VALUES (?, ?, ?, 'Sự kiện trùng')
-                """, UUID.fromString(event), admin, Timestamp.from(NOW));
+        seedSaleDecision(event, 1, "STOP", admin, NOW, "Sự kiện trùng");
         jdbc.update("DELETE FROM booking_app.admin_accounts WHERE subject=?", admin);
         read(ADMIN_EVENTS + "/" + event, "second-admin").andExpect(status().isOk())
                 .andExpect(jsonPath("$.saleStatus").value("STOPPED"))

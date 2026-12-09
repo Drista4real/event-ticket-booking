@@ -50,8 +50,9 @@ class CatalogQuery {
                 String currency, String status) {}
     record SessionSeats(UUID sessionId, String saleStatus, Instant serverNow, List<Seat> seats) {}
 
-    private static final String IS_STOPPED =
-            "EXISTS (SELECT 1 FROM booking_app.event_sales_stops st WHERE st.event_id=e.id)";
+    private static final String IS_STOPPED = """
+            EXISTS (SELECT 1 FROM booking_app.current_event_sales_decisions st
+                    WHERE st.event_id=e.id AND st.kind='STOP')""";
     private static final String CARD_QUERY = """
             SELECT e.id, e.name, e.image_url, min(s.starts_at) AS next_start,
                 min(ss.price) FILTER (WHERE s.sale_status='OPEN') AS price_from,
@@ -109,10 +110,11 @@ class CatalogQuery {
         return db.query("""
                 SELECT cover.content_type, cover.content FROM booking_app.organizer_covers cover
                 JOIN booking_app.organizer_events organizer ON organizer.id=cover.event_id
-                JOIN booking_app.events event ON event.id=cover.event_id
-                WHERE event.id=? AND event.visibility='PUBLIC' AND organizer.state='PUBLISHED' AND cover.version=?
-                    AND NOT EXISTS (SELECT 1 FROM booking_app.event_sales_stops st WHERE st.event_id=event.id)
-                """, (row, index) -> new Cover(row.getString("content_type"), row.getBytes("content")), eventId, version)
+                JOIN booking_app.events e ON e.id=cover.event_id
+                WHERE e.id=? AND e.visibility='PUBLIC' AND organizer.state='PUBLISHED' AND cover.version=?
+                    AND NOT
+                """ + IS_STOPPED, (row, index) -> new Cover(row.getString("content_type"), row.getBytes("content")),
+                eventId, version)
                 .stream().findFirst().orElseThrow(CatalogQuery::notFound);
     }
 

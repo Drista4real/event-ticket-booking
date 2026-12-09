@@ -39,9 +39,36 @@ Chuẩn bị hai workshop trùng tên của Mai và An có UUID khác nhau. Cả
 
 Kiểm riêng suất đủ điều kiện nhưng toàn ghế đã bán và suất toàn ghế còn hạn giữ. Cả hai mở lại được. Đối chiếu ba số trống/đang giữ/đã bán của mỗi suất trước và sau tại cùng thời điểm nghiệp vụ. So lại một vé ngoài lượt thử, một sự kiện không có lịch sử và phạm vi danh mục demo.
 
+## Quyền JDBC sau Flyway V8
+
+V8 đổi tên bảng quyết định của V7 và giữ các quyền runtime đã cấp trên bảng, kể cả quyền thêm cột `stopped_at` khi cột này đổi tên thành `decided_at`. Sau khi Flyway chạy bằng tài khoản migration, cấp quyền đọc view mới và bổ sung quyền thêm `revision`, `kind`. Khối lệnh dưới đây cũng dùng được khi cấp lần đầu. Thay `booking_runtime` bằng role JDBC thật của môi trường đang nâng.
+
+```sql
+GRANT SELECT ON booking_app.event_sales_decisions, booking_app.current_event_sales_decisions TO booking_runtime;
+GRANT INSERT (event_id, revision, kind, admin_subject, decided_at, reason)
+    ON booking_app.event_sales_decisions TO booking_runtime;
+```
+
+View lấy quyết định theo revision và kiểm quyền của role gọi. Kiểm rằng runtime đọc được cả bảng và view, có quyền khóa dòng sự kiện như [007](../007-admin-events/quickstart.md#bổ-sung-quyền-ghi-quyết-định-cho-mốc-2) và chỉ có quyền thêm vào nhật ký. Các role `anon` và `authenticated` cần bị từ chối cả ở bảng lẫn view. Khi kiểm trên dữ liệu thật, đối chiếu một quyết định và một vé trước khi mở truy cập lại.
+
 ## Nâng cấp và nghiệm thu Supabase dev
 
 1. Xác nhận đúng project dev ở JDBC, issuer và web. Chuẩn bị UUID theo lượt cho hai admin, hai người tổ chức và Lan/Minh. Ghi bản V7, số quyết định, nguyên văn một quyết định cũ và mã vé đối chứng. Ghi riêng quyền tạm được cấp cho lượt thử. Dùng tài khoản migration tách khỏi role chạy ứng dụng.
 2. Kiểm thử đường nâng từ V7 có dữ liệu trên bản sao trước. Khi nâng dev, lưu bản phục hồi có thể kiểm tra, tạm ngưng truy cập và dừng backend V7. Áp dụng V8 bằng Flyway, chạy validate. Đối chiếu mọi dòng dừng cũ với STOP số 1, kiểm quyền bằng chính role runtime và xác nhận role trình duyệt không đọc được nhật ký. Khi còn lỗi, giữ môi trường trong bảo trì, sửa trước khi mở lại hoặc phục hồi bản V7 cùng dữ liệu trước nâng.
 3. Khởi động web và backend 008 với cấu hình dev và thanh toán mô phỏng theo [hướng dẫn tích hợp 007](../007-admin-events/quickstart.md). Dùng phiên trình duyệt riêng cho các vai trò. Chạy các ca dev trong bảng trên. Dùng thời hạn thực trả về trên đơn cho Lan, ghi rõ ca biên thời gian hoặc tranh chấp nào đã đo ở PostgreSQL cục bộ.
 4. Ghi SHA, môi trường, AC/SC, mã sự kiện/suất/đơn thử, số quyết định và số vé mong đợi/thực tế. Dọn bằng quyền vận hành theo đúng danh sách UUID của lượt, rút quyền tạm và đối chiếu dữ liệu còn lại với vé ngoài lượt. Ghi kết quả ở đây khi thực hiện T024.
+
+## Kết quả mốc 1 · T001–T005
+
+Kiểm ngày 09/12/2026 trên PostgreSQL 17.12 qua Testcontainers. Trước khi thêm migration, ca nâng cấp báo phiên bản thực tế là 7 trong khi yêu cầu phiên bản 8. Sau khi hoàn thiện migration và chuyển các truy vấn, Flyway validate đạt. Hai quyết định V7 được chuyển thành hai dòng STOP số 1 theo đúng mã sự kiện, giữ nguyên người thực hiện, lý do và thời điểm đến micro giây.
+
+- Lan mở lại đơn và nhận đúng mã vé A01 từ trước khi nâng cấp. Minh dùng link đó nhận 404.
+- Admin vẫn đọc được quyết định của người đã mất quyền quản trị. Workshop trùng tên còn mở tiếp tục xuất hiện. Giữ ghế từ một link của workshop đã dừng vẫn bị chặn.
+- Dữ liệu thử có nhiều quyết định cho cùng sự kiện xác nhận trạng thái theo revision mới nhất. Danh mục, ảnh bìa, đường dẫn cũ, giữ ghế và cờ ngừng bán trên đơn cùng phản ánh trạng thái đó.
+- Role trình duyệt bị từ chối khi truy cập bảng và view. Role JDBC đọc được quyết định và thêm được dòng mới sau khi cấp đúng các quyền nêu trên.
+
+| Kiểm thử | Kết quả |
+|---|---|
+| Maven verify với `-Dtest.postgres.image=postgres:17.12-alpine` | 133/133 đạt, gồm nâng V7 lên V8, ngừng bán đồng thời, giữ ghế và thanh toán. |
+| Vitest và Vite build | 62/62 đạt, đóng gói frontend thành công. |
+| Playwright với Edge, 2 workers | 12/12 đạt. Ca đổi Lan sang Minh đạt thêm 3 lượt liên tiếp sau khi bổ sung bước chờ đăng xuất trong bài kiểm. |
