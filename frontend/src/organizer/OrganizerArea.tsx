@@ -3,7 +3,7 @@ import type { Access } from '../api/CatalogList'
 import { EventEditor } from './EventEditor'
 import { EventForm } from './EventForm'
 import {
-  organizerEventsHref, organizerEventsPath, organizerRequest, OrganizerRequestError,
+  organizerEventHref, organizerEventsHref, organizerEventsPath, organizerRequest, OrganizerRequestError,
   type EventSummary, type OrganizerEvent, type OrganizerEventDetails
 } from './organizerApi'
 import './organizer.css'
@@ -73,7 +73,7 @@ export function OrganizerArea({ access, eventId }: { access: Access, eventId?: s
         {content.events.length === 0 ? <p>Bạn chưa có sự kiện nào.</p>
           : <ul className="organizer-events">
             {content.events.map(item => <li key={item.id}>
-              <a className="route-link" href={organizerEventsHref + '/' + encodeURIComponent(item.id)}>
+              <a className="route-link" href={organizerEventHref(item.id)}>
                 {item.name}
               </a>
               <span>{item.state === 'DRAFT' ? 'Bản nháp' : 'Đã xuất bản'}</span>

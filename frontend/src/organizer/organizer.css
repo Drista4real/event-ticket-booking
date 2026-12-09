@@ -81,3 +81,23 @@
 .organizer-field-error { color: #91391f }
 .organizer-field input[aria-invalid=true] { border-color: #91391f }
 .organizer-feedback { margin: .85rem 0 0 }
+
+.seat-stats-actions p { margin: 0; color: var(--muted); font-size: .9rem }
+.seat-stats-actions button { min-block-size: 2.75rem }
+.seat-stats-actions button[aria-disabled=true] { opacity: .7; cursor: wait }
+.seat-stats table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.seat-stats caption { text-align: start; font-weight: 650; padding-block: .4rem .7rem }
+.seat-stats :is(th, td) {
+  padding: .65rem clamp(.25rem, 2vw, .85rem);
+  text-align: center;
+  border-block-end: 1px solid var(--line);
+}
+.seat-stats thead { background: var(--paper) }
+.seat-stats th:first-child { inline-size: 38%; text-align: start }
+.seat-stats th[scope=row] { font-weight: 550 }

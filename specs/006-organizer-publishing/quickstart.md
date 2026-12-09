@@ -114,3 +114,14 @@ Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker 
 | Danh mục và dữ liệu cũ | Địa điểm, mô tả, giá từng suất và ảnh đúng phiên bản hiển thị trên trang khách. Sửa mô tả và ảnh sau khi đã bán vé giữ được giá đã chốt. Vé cũ đọc lại được, sự kiện nội bộ và demo giữ đúng phạm vi hiển thị. |
 | Maven verify | 104 bài đạt, gồm các ca xuất bản và mua vé trên PostgreSQL Testcontainers. |
 | Vitest, Vite và Edge | 41 bài Vitest, build và 8 ca Playwright đạt. Lượt thử riêng ở 360 px với API mô phỏng báo lỗi ngay tại suất sai, yêu cầu lưu trước khi xuất bản, đọc lại trạng thái khi mất phản hồi và mở được trang sự kiện có địa điểm, giá từng suất. |
+
+## Kết quả mốc 4 · T020–T024
+
+Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker và Edge.
+
+| Kiểm tra | Kết quả quan sát |
+|---|---|
+| Maven verify | 106 bài đạt. Với đồng hồ kiểm thử, A01 suất 19:00 còn ở nhóm giữ ngay trước hạn và chuyển sang trống đúng hạn, kể cả khi bản ghi đơn vẫn đang chờ thanh toán. Minh giữ lại, có hai lần thử thanh toán và nhận đúng một vé. Thu muộn của Lan giữ nguyên số bán và trả 0 vé cho Lan. Suất 21:00 luôn 12/0/0. |
+| Quyền đọc | Chủ xem được số ghế mỗi suất từ cùng một thời điểm. Thiếu phiên trả 401, Lan trả 403, An hoặc ID lạ trả 404, nháp của chủ trả 409. Phản hồi chỉ có thời điểm đọc và số liệu theo suất. |
+| Vitest và Vite | 46 bài đạt. Màn thống kê hiển thị giờ Việt Nam và ba cột theo đúng thứ tự. Làm mới, tải lỗi, hết phiên và phản hồi đến muộn của tài khoản trước đều được kiểm. Vite build thành công, có cảnh báo gói tải đầu lớn hơn 500 kB trước khi nén. |
+| Playwright cục bộ | 9 ca đạt với API mô phỏng. Trên màn hình 360 px, Mai tạo và xuất bản hai suất, Lan mua A01 rồi đăng nhập lại để mở vé. Mai đọc được số liệu mới sau khi giữ và mua. An mở link cũ và bấm Back vẫn bị từ chối. |

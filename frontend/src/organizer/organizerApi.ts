@@ -4,9 +4,13 @@ import { readResource } from '../api/CatalogList'
 export const organizerEventsPath = '/organizer/events'
 export const organizerEventsHref = '#' + organizerEventsPath
 
+export function organizerEventHref(id: string) {
+  return organizerEventsHref + '/' + encodeURIComponent(id)
+}
+
 export function organizerRouteFromHash(hash: string) {
-  const match = /^#\/organizer\/events(?:\/([a-z\d-]+))?$/i.exec(hash)
-  return match ? { eventId: match[1] } : null
+  const match = /^#\/organizer\/events(?:\/([a-z\d-]+)(\/stats)?)?$/i.exec(hash)
+  return match ? { eventId: match[1], showStats: Boolean(match[2]) } : null
 }
 
 export interface EventSummary {

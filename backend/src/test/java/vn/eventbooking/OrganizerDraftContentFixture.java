@@ -67,7 +67,7 @@ abstract class OrganizerDraftContentFixture extends SeatHoldIntegrationTest {
         return "Bearer " + token;
     }
 
-    private void session(String token, UUID subject) {
+    void session(String token, UUID subject) {
         when(decoder.decode(token)).thenReturn(Jwt.withTokenValue(token).header("alg", "ES256")
                 .subject(subject.toString()).expiresAt(Instant.now().plusSeconds(600)).build());
     }

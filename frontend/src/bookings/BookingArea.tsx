@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { Access } from '../api/CatalogList'
 import { Catalog, EventDetails } from '../catalog/Catalog'
 import { OrganizerArea } from '../organizer/OrganizerArea'
@@ -9,6 +9,8 @@ import { bookingHref, bookingIdFromHash, eventRouteFromHash, myBookingsHref, use
   type HoldConfirmation, type SignInToHold, type UnresolvedHold } from './bookingLinks'
 
 export type CustomerAccess = Access & { userId: string }
+
+const SeatStats = lazy(() => import('../organizer/SeatStats'))
 
 export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
   access?: CustomerAccess, onSignIn: SignInToHold, resume?: HoldConfirmation, onResumeHandled?: () => void
@@ -39,7 +41,11 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
   }
 
   if (access && organizer) {
-    return <div ref={view}><OrganizerArea key={hash} access={access} eventId={organizer.eventId} /></div>
+    return <div ref={view}>{organizer.showStats && organizer.eventId
+      ? <Suspense fallback={<p role="status">Đang tải thống kê…</p>}>
+        <SeatStats key={hash} access={access} eventId={organizer.eventId} />
+      </Suspense>
+      : <OrganizerArea key={hash} access={access} eventId={organizer.eventId} />}</div>
   }
 
   return <div ref={view}>
