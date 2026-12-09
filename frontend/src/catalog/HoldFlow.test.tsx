@@ -259,3 +259,67 @@ it('shows empty history and offers a route back to choosing an event', async () 
   fireEvent.click(screen.getByRole('link', {name: 'Quay lại chọn sự kiện'}))
   expect(await screen.findByRole('link', {name:/Hòa nhạc/})).toBeDefined()
 })
+
+it('shows the stopped event and a home link when an old event or session URL returns 410', async () => {
+  window.history.replaceState(null, '', '/#/events/show/sessions/early')
+  const fetcher = vi.fn(async () => Response.json({code: 'EVENT_SALES_STOPPED'}, {status: 410}))
+  vi.stubGlobal('fetch', fetcher)
+  render(<BookingArea onSignIn={vi.fn()} />)
+  await screen.findByRole('heading', { name: 'Sự kiện đã ngừng bán' })
+  expect(screen.getByRole('link', { name: /Trang chủ/ }).getAttribute('href')).toBe('#/')
+  expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Giữ ghế' })).toBeNull()
+  expect(fetcher).toHaveBeenCalledOnce()
+})
+
+it('ends seat selection for the entire event after the server rejects a stale hold', async () => {
+  const post = vi.fn()
+  await choose(async url => {
+    if (url.endsWith('/holds')) {
+      post()
+      return Response.json({code: 'EVENT_SALES_STOPPED'}, {status: 409})
+    }
+    return Response.json(seats())
+  })
+  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
+  await screen.findByRole('heading', {name: 'Sự kiện đã ngừng bán'})
+  expect(screen.queryByRole('radio', {name:/21:00/})).toBeNull()
+  expect(screen.queryByRole('timer')).toBeNull()
+  expect(screen.queryByText(/vừa được người khác giữ/)).toBeNull()
+  expect(post).toHaveBeenCalledOnce()
+})
+
+it('clears a seat choice restored after sign-in when the current inventory returns 410', async () => {
+  window.history.replaceState(null, '', '/#/events/show/sessions/early')
+  const fetcher = vi.fn(async (url: string) => url.endsWith('/early/seats')
+    ? Response.json({code: 'EVENT_SALES_STOPPED'}, {status: 410})
+    : Response.json({eventId: 'show', name: 'Hòa nhạc', sessions: [{sessionId: 'early', startsAt}]}))
+  vi.stubGlobal('fetch', fetcher)
+  const handled = vi.fn()
+  render(<BookingArea access={access} onSignIn={vi.fn()} onResumeHandled={handled}
+    resume={{ eventName: 'Hòa nhạc', sessionId: 'early', startsAt, seatId: 's1', seatNumber: 'A01',
+      price: '150000.50', currency: 'VND' }} />)
+  await screen.findByRole('heading', {name: 'Sự kiện đã ngừng bán'})
+  expect(handled).toHaveBeenCalledOnce()
+  expect(fetcher.mock.calls.some(([url]) => url.endsWith('/holds'))).toBe(false)
+  expect(screen.queryByRole('button', {name: 'Giữ ghế'})).toBeNull()
+})
+
+it.each([false, true])('keeps access to the order after losing a hold response and then seeing a stopped event (found %s)', async foundOrder => {
+  let posted = false
+  await choose(async url => {
+    if (url.endsWith('/holds')) { posted = true; throw Error('response lost') }
+    if (url === '/api/v1/bookings') return Response.json(foundOrder ? [
+      {...booking, bookingId: 'recovered', seatId: 's1', seatNumber: 'A01'},
+    ] : [])
+    if (posted) return Response.json({code: 'EVENT_SALES_STOPPED'}, {status: 410})
+    return Response.json(seats())
+  })
+  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
+  await screen.findByRole('heading', {name: 'Sự kiện đã ngừng bán'})
+  const link = foundOrder ? 'Mở đơn hiện có' : 'Kiểm tra đơn'
+  expect(screen.getByRole('link', {name: link}).getAttribute('href'))
+    .toBe(foundOrder ? '#/bookings/recovered' : '#/bookings')
+})

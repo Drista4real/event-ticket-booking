@@ -7,6 +7,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -63,6 +65,37 @@ abstract class AdminEventsFixture extends OrganizerPublishFixture {
     UUID seat(String number) {
         return jdbc.queryForObject("SELECT id FROM booking_app.seats WHERE venue_id=? AND seat_number=?",
                 UUID.class, UUID.fromString(event), number);
+    }
+
+    MockHttpServletRequestBuilder stopRequest(String id, String reason) {
+        return post(ADMIN_EVENTS + "/{id}/stop-sales", id)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"reason":"%s"}
+                        """.formatted(reason));
+    }
+
+    ResultActions stop(String id, String token, String reason) throws Exception {
+        return mvc.perform(stopRequest(id, reason).header("Authorization", bearer(token)));
+    }
+
+    ResultActions requestHold(UUID sessionId, UUID seatId, String token) throws Exception {
+        return mvc.perform(post("/api/v1/sessions/{id}/holds", sessionId)
+                .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"seatId":"%s"}
+                        """.formatted(seatId)));
+    }
+
+    int stopCount() {
+        return jdbc.queryForObject("SELECT count(*) FROM booking_app.event_sales_stops", Integer.class);
+    }
+
+    int bookingCount(UUID sessionId) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM booking_app.booking_items i
+                JOIN booking_app.session_seats s ON s.id=i.session_seat_id
+                WHERE s.session_id=?
+                """, Integer.class, sessionId);
     }
 
     private UUID ownerOf(String id) {

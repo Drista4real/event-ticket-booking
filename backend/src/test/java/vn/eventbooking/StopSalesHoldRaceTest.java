@@ -1,0 +1,81 @@
+package vn.eventbooking;
+
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class StopSalesHoldRaceTest extends AdminEventsFixture {
+    @Autowired TransactionTemplate transactions;
+
+    @Test
+    void holdThatOwnsTheEventLockCommitsBeforeStop() throws Exception {
+        var seatId = seat("A01");
+        var receipt = new String[1];
+        runAfterEventLock(() -> {
+            var response = requestHold(earlySession, seatId, "minh").andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.expiresAt").value(NOW.plusSeconds(600).toString()))
+                    .andReturn().getResponse();
+            receipt[0] = JsonPath.read(response.getContentAsString(), "$.bookingId");
+            return null;
+        }, () -> stop(event, "admin", "Ngừng bán")).andExpect(status().isCreated());
+
+        assertThat(bookingCount(earlySession)).isOne();
+        read("/api/v1/bookings/" + receipt[0], "minh").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
+                .andExpect(jsonPath("$.expiresAt").value(NOW.plusSeconds(600).toString()));
+        assertThat(stopCount()).isOne();
+    }
+
+    @Test
+    void waitingHoldSeesTheStopCommittedWhileItWaitedForTheEventLock() throws Exception {
+        var seatId = seat("A01");
+        runAfterEventLock(() -> stop(event, "admin", "Ngừng bán").andExpect(status().isCreated()),
+                () -> requestHold(earlySession, seatId, "minh"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EVENT_SALES_STOPPED"));
+        assertThat(bookingCount(earlySession)).isZero();
+        assertThat(stopCount()).isOne();
+    }
+
+    private ResultActions runAfterEventLock(Callable<?> first, Callable<ResultActions> waiting) throws Exception {
+        try (var worker = Executors.newSingleThreadExecutor()) {
+            Future<ResultActions> blocked = transactions.execute(transaction -> {
+                try {
+                    first.call();
+                    int pid = jdbc.queryForObject("SELECT pg_backend_pid()", Integer.class);
+                    var next = worker.submit(waiting);
+                    awaitBlockedBy(pid, next);
+                    return next;
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(interrupted);
+                } catch (Exception failure) {
+                    throw new IllegalStateException(failure);
+                }
+            });
+            return blocked.get(8, TimeUnit.SECONDS);
+        }
+    }
+
+    private void awaitBlockedBy(int pid, Future<?> waiting) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+        while (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE ? = ANY(pg_blocking_pids(pid)))
+                """, Boolean.class, pid))) {
+            if (waiting.isDone() || System.nanoTime() >= deadline) {
+                throw new AssertionError("The second transaction did not wait for the event row");
+            }
+            Thread.sleep(20);
+        }
+    }
+}

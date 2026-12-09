@@ -64,7 +64,14 @@ Nếu backend dùng role JDBC riêng, thay `booking_runtime` bằng đúng role 
 GRANT SELECT ON booking_app.admin_accounts, booking_app.event_sales_stops TO booking_runtime;
 ```
 
-Khi triển khai lệnh ngừng bán ở mốc 2, role JDBC cần thêm `INSERT` trên `booking_app.event_sales_stops`. Khóa hàng sự kiện trong PostgreSQL yêu cầu quyền `UPDATE` trên ít nhất một cột của `booking_app.events`. Role 006 đã dùng `UPDATE (image_url)` khi thay ảnh. Kiểm tra quyền này bằng đúng role kết nối, kể cả khi thử trên một database có cấu hình khác. [Cấp quyền cho bản 006](../006-organizer-publishing/quickstart.md#quyền-database-để-thử-mốc-3)
+### Bổ sung quyền ghi quyết định cho mốc 2
+
+Role JDBC dùng chung cho API giữ ghế và ngừng bán. Dùng quyền đọc ở bước trên và cấp quyền ghi đúng các cột của quyết định. Khóa hàng sự kiện trong PostgreSQL yêu cầu quyền `UPDATE` trên ít nhất một cột của `booking_app.events`. Role 006 đã dùng `UPDATE (image_url)` khi thay ảnh. Đối chiếu với quyền của role kết nối trước khi thử. [Cấp quyền cho bản 006](../006-organizer-publishing/quickstart.md#quyền-database-để-thử-mốc-3)
+
+```sql
+GRANT INSERT (event_id, admin_subject, stopped_at, reason)
+    ON booking_app.event_sales_stops TO booking_runtime;
+```
 
 ### Nghiệm thu tích hợp
 
@@ -86,3 +93,16 @@ Kiểm thử ngày 09/12/2026 trên máy phát triển. PostgreSQL chạy qua Te
 | AC-02 | Ở 19:00, số ghế trống / đang giữ / đã bán chuyển từ **18 / 1 / 1** sang **19 / 0 / 1** đúng hạn A01. 21:00 giữ **12 / 0 / 0**. Thống kê của Mai trong khu vực tổ chức vẫn khớp. |
 | Vitest và build | 50 bài đạt, build thành công. Giao diện mở đúng trang sau đăng nhập, xử lý lỗi tải và không hiển thị dữ liệu quản trị khi Lan dùng lại trình duyệt hoặc phản hồi cũ về muộn. |
 | Playwright | 10 ca đạt. Trên màn hình 360 px, mở `/admin` dẫn tới đăng nhập, tìm theo mã sự kiện và đọc đúng số ghế sau khi tải lại. Có thể cuộn bảng bằng bàn phím. |
+
+## Kết quả mốc 2 · T009–T016
+
+Kiểm thử ngày 09/12/2026 trên máy phát triển. PostgreSQL chạy qua Testcontainers. Playwright chạy Edge với Auth và API mô phỏng.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| AC-03 và AC-04 | Phiên thiếu hoặc hết hạn nhận 401. Mai và Lan nhận 403. Lý do thiếu, sai kiểu hoặc chỉ có khoảng trắng nhận 400. Hủy trên hộp thoại gửi 0 yêu cầu. Hai suất vẫn mở bán. |
+| AC-05 | Ngừng bán workshop của Mai làm biến mất đúng mã đó khỏi danh mục. Các link cũ trả 410 và giữ A01 ở cả hai suất trả 409, tạo 0 đơn mới. Workshop cùng tên của An vẫn cho Minh giữ A01. Thay ảnh, mô tả và bấm xuất bản lại ở khu vực của Mai vẫn giữ hiệu lực quyết định. |
+| AC-06 | Hai admin gửi hai lý do cùng lúc nhận một phản hồi 201 và một phản hồi 200 với cùng quyết định. Tra lại chỉ có một bản ghi, đúng mã, người thực hiện, thời điểm và lý do đã lưu. Hủy giao dịch để lại 0 quyết định. Web đọc lại đúng sự kiện khi mất phản hồi trước khi cho gửi tiếp. |
+| Thứ tự giữ ghế và ngừng bán trong AC-10 | Test quan sát giao dịch thật đang đợi khóa. Giữ trước tạo 1 đơn, vẫn tra được hạn ban đầu. Ngừng bán trước trả 409 và tạo 0 đơn. Phiếu nghiệm thu thanh toán sau ngừng bán nằm ở mốc 3. |
+| Hồi quy | Maven verify đạt 121 bài. Vitest đạt 60 bài và build thành công. Playwright đạt 11 ca, gồm xác nhận ở 360 px, hủy bằng Escape và thông báo trên trang ghế mà Minh đã mở trước khi admin ngừng bán. |
+| PostgreSQL 17.12 | 8 bài đạt khi chạy lại các ca ngừng bán, danh mục và tranh khóa trên image 17.12. |

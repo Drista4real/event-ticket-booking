@@ -58,7 +58,7 @@ class SeatHoldController {
     ResponseEntity<HoldError> holdFailed(SeatHoldException exception) {
         HttpStatus status = switch (exception.reason()) {
             case SESSION_NOT_FOUND, SEAT_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case SESSION_CLOSED, SEAT_HELD, SEAT_SOLD, PRICE_CHANGED -> HttpStatus.CONFLICT;
+            case SESSION_CLOSED, EVENT_SALES_STOPPED, SEAT_HELD, SEAT_SOLD, PRICE_CHANGED -> HttpStatus.CONFLICT;
         };
         return ResponseEntity.status(status).body(new HoldError(exception.reason().name()));
     }
