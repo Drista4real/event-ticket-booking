@@ -38,12 +38,14 @@ interface ResourceProps<T> extends ReadAccess {
   path: string
   noun: string
   read?: Read<T>
+  renderError?: (error: unknown) => ReactNode
   children: (data: T) => ReactNode
 }
 
-type Load<T> = { status: 'loading' | 'failed' } | { status: 'ready', data: T }
+type Load<T> = { status: 'loading' } | { status: 'failed'; error: unknown } | { status: 'ready'; data: T }
 
-export function CatalogResource<T>({ path, token, onUnauthorized, noun, read = readResource<T>, children }: ResourceProps<T>) {
+export function CatalogResource<T>({ path, token, onUnauthorized, noun, read = readResource<T>, renderError,
+  children }: ResourceProps<T>) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<Load<T>>({ status: 'loading' })
 
@@ -54,8 +56,8 @@ export function CatalogResource<T>({ path, token, onUnauthorized, noun, read = r
       try {
         const data = await read(path, { token, onUnauthorized }, request.signal)
         if (data !== undefined && !request.signal.aborted) setResult({ status: 'ready', data })
-      } catch {
-        if (!request.signal.aborted) setResult({ status: 'failed' })
+      } catch (error) {
+        if (!request.signal.aborted) setResult({ status: 'failed', error })
       }
     }
     void load()
@@ -64,6 +66,8 @@ export function CatalogResource<T>({ path, token, onUnauthorized, noun, read = r
 
   if (result.status === 'ready') return children(result.data)
   if (result.status === 'loading') return <p role="status">Đang tải {noun}…</p>
+  const specificError = renderError?.(result.error)
+  if (specificError != null) return specificError
   return <div><p role="alert">Không tải được {noun}.</p>
     <button className="secondary" onClick={() => setAttempt(attempt + 1)}>Thử lại</button></div>
 }

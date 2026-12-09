@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { CatalogList, CatalogResource, type Access } from '../api/CatalogList'
+import { CatalogList, CatalogResource, ResourceRequestError, type Access } from '../api/CatalogList'
 import { money } from '../bookings/format'
-import { eventHref, eventsHref, type HoldConfirmation, type SetHoldUnresolved, type SignInToHold,
+import { bookingHref, eventHref, eventsHref, myBookingsHref, type HoldConfirmation, type SetHoldUnresolved, type SignInToHold,
   type UnresolvedHold } from '../bookings/bookingLinks'
 import { Seats } from './Seats'
 
@@ -65,8 +65,8 @@ interface EventFlow {
   setHoldUnresolved: SetHoldUnresolved
 }
 
-function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, sessionId,
-  unresolvedHolds, setHoldUnresolved }: EventFlow & { event: EventDetail }) {
+function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, onStopped, sessionId,
+  unresolvedHolds, setHoldUnresolved }: EventFlow & { event: EventDetail; onStopped: (bookingId?: string) => void }) {
   const requestedSession = resume?.sessionId ?? sessionId
   const [selected, select] = useState(() => event.sessions.find(session => session.sessionId === requestedSession))
   const [closedSelection, setClosedSelection] = useState(Boolean(requestedSession && !selected))
@@ -106,19 +106,40 @@ function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, 
     {selected && <Seats key={selected.sessionId} access={access} demo={demo} eventName={event.name}
       inventoryPath={prefix + '/sessions/' + encodeURIComponent(selected.sessionId) + '/seats'}
       sessionId={selected.sessionId} startsAt={selected.startsAt} busy={busy} setBusy={setBusy}
-      onHeld={onHeld} onSignIn={onSignIn} resume={resume?.sessionId === selected.sessionId ? resume : undefined}
+      onHeld={onHeld} onSignIn={onSignIn} onStopped={onStopped}
+      resume={resume?.sessionId === selected.sessionId ? resume : undefined}
       onResumeHandled={onResumeHandled} setHoldUnresolved={setHoldUnresolved}
       unresolvedHolds={unresolvedHolds.filter(hold => hold.sessionId === selected.sessionId)} />}
   </section>
 }
 
+function StoppedEvent({ bookingId, canReadOrders, clearResume }: {
+  bookingId?: string; canReadOrders: boolean; clearResume?: () => void
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus() }, [])
+  useEffect(() => { clearResume?.() }, [clearResume])
+  return <section className="event-detail">
+    <h1 ref={heading} tabIndex={-1}>Sự kiện đã ngừng bán</h1>
+    {bookingId ? <a href={bookingHref(bookingId)}>Mở đơn hiện có</a> :
+      canReadOrders && <a href={myBookingsHref}>Kiểm tra đơn</a>}
+  </section>
+}
+
 export function EventDetails({ eventId, ...flow }: EventFlow & { eventId: string }) {
   const prefix = flow.demo ? '/demo/catalog' : '/catalog'
+  const [stopped, setStopped] = useState<{ bookingId?: string }>()
+  function stoppedView(bookingId?: string) {
+    return <StoppedEvent bookingId={bookingId} canReadOrders={Boolean(flow.access)}
+      clearResume={flow.resume ? flow.onResumeHandled : undefined} />
+  }
   return <>
     <a className="catalog-back" href={eventsHref}>‹ Trang chủ</a>
-    <CatalogResource<EventDetail> {...(flow.demo ? flow.access : undefined)}
-      path={prefix + '/events/' + encodeURIComponent(eventId)} noun="sự kiện">
-      {event => <Show event={event} {...flow} />}
-    </CatalogResource>
+    {stopped ? stoppedView(stopped.bookingId) :
+      <CatalogResource<EventDetail> {...(flow.demo ? flow.access : undefined)}
+        path={prefix + '/events/' + encodeURIComponent(eventId)} noun="sự kiện"
+        renderError={error => error instanceof ResourceRequestError && error.status === 410 ? stoppedView() : undefined}>
+        {event => <Show event={event} {...flow} onStopped={bookingId => setStopped({ bookingId })} />}
+      </CatalogResource>}
   </>
 }

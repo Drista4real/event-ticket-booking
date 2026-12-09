@@ -17,6 +17,18 @@ public interface SessionSeatRepository extends Repository<SessionSeat, UUID> {
     }
 
     @Query(value = """
+            SELECT e.id FROM booking_app.event_sessions s
+            JOIN booking_app.events e ON e.id=s.event_id
+            WHERE s.id=:sessionId FOR SHARE OF e
+            """, nativeQuery = true)
+    Optional<UUID> lockEventForHold(UUID sessionId);
+
+    @Query(value = """
+            SELECT EXISTS (SELECT 1 FROM booking_app.event_sales_stops WHERE event_id=:eventId)
+            """, nativeQuery = true)
+    boolean hasSalesStop(UUID eventId);
+
+    @Query(value = """
             SELECT sale_status AS "saleStatus", starts_at AS "startsAt"
             FROM booking_app.event_sessions WHERE id=:sessionId FOR SHARE
             """, nativeQuery = true)

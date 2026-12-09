@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.eventbooking.booking.application.SeatHoldException.Reason;
 import vn.eventbooking.booking.persistence.BookingWriter;
@@ -47,13 +48,17 @@ public class SeatHoldService {
         });
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SeatHoldReceipt hold(UUID customerId, UUID sessionId, UUID seatId) {
         return hold(customerId, sessionId, seatId, null);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SeatHoldReceipt hold(UUID customerId, UUID sessionId, UUID seatId, BigDecimal expectedPrice) {
+        // Read the stop in a separate statement after acquiring the shared event lock.
+        if (inventory.lockEventForHold(sessionId).filter(inventory::hasSalesStop).isPresent()) {
+            throw new SeatHoldException(Reason.EVENT_SALES_STOPPED);
+        }
         var sale = inventory.lockSessionSale(sessionId)
                 .orElseThrow(() -> new SeatHoldException(Reason.SESSION_NOT_FOUND));
         if (!sale.getSaleStatus().equals("OPEN") || !sale.getStartsAt().isAfter(clock.instant())) {

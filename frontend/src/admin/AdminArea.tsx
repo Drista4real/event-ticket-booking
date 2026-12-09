@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { readResource, ResourceRequestError, type Access } from '../api/CatalogList'
 import { showTime } from '../bookings/format'
 import { adminEventHref, adminHref } from './adminRoutes'
+import { StopSales, type StopDecision } from './StopSales'
 import './admin.css'
 
 const eventsPath = '/admin/events'
@@ -20,7 +21,7 @@ interface EventDetail extends EventSummary {
   asOf: string
   sessions: { sessionId: string; startsAt: string; available: number; held: number; sold: number;
     saleStatus: 'OPEN' | 'CLOSED' }[]
-  stop: { eventId: string; adminSubject: string; stoppedAt: string; reason: string } | null
+  stop: StopDecision | null
 }
 
 const date = new Intl.DateTimeFormat('vi-VN', {
@@ -49,7 +50,11 @@ function useAdminRead<T>(path: string, { token, onUnauthorized }: Access) {
   }, [key, path, token, onUnauthorized])
 
   const state: Load<T> = result?.request === key && result.token === token ? result.value : { status: 'loading' }
-  return { state, reload: () => setAttempt(value => value + 1) }
+  return {
+    state,
+    reload: () => setAttempt(value => value + 1),
+    replace: (data: T) => setResult({ request: key, token, value: { status: 'ready', data } }),
+  }
 }
 
 function LoadMessage({ state, retry }: { state: Load<unknown>; retry: () => void }) {
@@ -116,9 +121,13 @@ function EventList({ access }: AdminProps) {
 }
 
 function EventDetails({ access, eventId }: { access: Access; eventId: string }) {
-  const { state, reload } = useAdminRead<EventDetail>(eventsPath + '/' + encodeURIComponent(eventId), access)
+  const path = eventsPath + '/' + encodeURIComponent(eventId)
+  const { state, reload, replace } = useAdminRead<EventDetail>(path, access)
   const heading = useRef<HTMLHeadingElement>(null)
+  const historyHeading = useRef<HTMLHeadingElement>(null)
+  const [stopNotice, setStopNotice] = useState('')
   useEffect(() => { heading.current?.focus() }, [])
+  useEffect(() => { if (stopNotice) historyHeading.current?.focus() }, [stopNotice])
   const event = state.status === 'ready' ? state.data : undefined
 
   return <section className="admin-area">
@@ -138,8 +147,16 @@ function EventDetails({ access, eventId }: { access: Access; eventId: string }) 
     </div>}
     <LoadMessage state={state} retry={reload} />
     {event && <EventStats sessions={event.sessions} />}
+    {event && !event.stop && <StopSales access={access} path={path} eventId={eventId}
+      name={event.name} sessionCount={event.sessions.length} onReadDenied={reload}
+      onStopped={(stop, notice) => {
+        replace({ ...event, stop, saleStatus: 'STOPPED',
+          sessions: event.sessions.map(session => ({ ...session, saleStatus: 'CLOSED' })) })
+        setStopNotice(notice)
+      }} />}
     {event?.stop && <section className="admin-history">
-      <h2>Lịch sử ngừng bán</h2>
+      {stopNotice && <p role="status">{stopNotice}</p>}
+      <h2 ref={historyHeading} tabIndex={-1}>Lịch sử ngừng bán</h2>
       <dl className="admin-event-meta">
         <dt>Người thực hiện</dt><dd><code>{event.stop.adminSubject}</code></dd>
         <dt>Thời điểm</dt><dd><time dateTime={event.stop.stoppedAt}>{showTime.format(new Date(event.stop.stoppedAt))}</time></dd>

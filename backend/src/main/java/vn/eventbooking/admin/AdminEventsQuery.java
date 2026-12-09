@@ -26,7 +26,13 @@ class AdminEventsQuery {
     record Detail(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus, Instant asOf,
                   List<Session> sessions, Stop stop) {}
     record Session(UUID sessionId, Instant startsAt, SaleStatus saleStatus, long available, long held, long sold) {}
-    record Stop(UUID eventId, UUID adminSubject, Instant stoppedAt, String reason) {}
+    record Stop(UUID eventId, UUID adminSubject, Instant stoppedAt, String reason) {
+        static Stop read(UUID eventId, ResultSet row) throws SQLException {
+            UUID actor = row.getObject("admin_subject", UUID.class);
+            return actor == null ? null : new Stop(eventId, actor,
+                    row.getObject("stopped_at", OffsetDateTime.class).toInstant(), row.getString("reason"));
+        }
+    }
 
     private static final String EVENT_SOURCE = """
             FROM booking_app.events e
@@ -85,9 +91,7 @@ class AdminEventsQuery {
         UUID eventId = rows.getObject("event_id", UUID.class);
         String name = rows.getString("name");
         Organizer organizer = organizer(rows);
-        UUID actor = rows.getObject("admin_subject", UUID.class);
-        Stop stop = actor == null ? null : new Stop(eventId, actor,
-                rows.getObject("stopped_at", OffsetDateTime.class).toInstant(), rows.getString("reason"));
+        Stop stop = Stop.read(eventId, rows);
         SaleStatus eventStatus = stop == null ? SaleStatus.CLOSED : SaleStatus.STOPPED;
         var sessions = new ArrayList<Session>();
         do {

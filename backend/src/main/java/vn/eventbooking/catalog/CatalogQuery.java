@@ -19,6 +19,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Repository
 class CatalogQuery {
+    static final class EventSalesStopped extends RuntimeException {}
+
     enum Scope {
         LEGACY, PUBLIC, DEMO_ONLY;
 
@@ -48,9 +50,13 @@ class CatalogQuery {
                 String currency, String status) {}
     record SessionSeats(UUID sessionId, String saleStatus, Instant serverNow, List<Seat> seats) {}
 
+    private static final String IS_STOPPED =
+            "EXISTS (SELECT 1 FROM booking_app.event_sales_stops st WHERE st.event_id=e.id)";
     private static final String CARD_QUERY = """
             SELECT e.id, e.name, e.image_url, min(s.starts_at) AS next_start,
-                min(ss.price) FILTER (WHERE s.sale_status='OPEN') AS price_from
+                min(ss.price) FILTER (WHERE s.sale_status='OPEN') AS price_from,
+            """ + IS_STOPPED + """
+             AS stopped
             FROM booking_app.events e
             LEFT JOIN booking_app.event_sessions s ON s.event_id=e.id AND s.starts_at>?
             LEFT JOIN booking_app.session_seats ss ON ss.session_id=s.id
@@ -66,21 +72,19 @@ class CatalogQuery {
     }
 
     List<Event> legacyEvents() {
-        return db.query("SELECT id, name FROM booking_app.events ORDER BY name, id",
+        return db.query("SELECT e.id, e.name FROM booking_app.events e WHERE NOT " + IS_STOPPED + " ORDER BY e.name, e.id",
                 (row, index) -> new Event(row.getObject("id", UUID.class), row.getString("name")));
     }
 
     List<Session> legacySessions(UUID eventId) {
-        boolean exists = Boolean.TRUE.equals(db.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM booking_app.events WHERE id=?)", Boolean.class, eventId));
-        if (!exists) {
-            throw notFound();
-        }
+        db.query("SELECT " + IS_STOPPED + " AS stopped FROM booking_app.events e WHERE e.id=?",
+                rows -> { requireAvailable(rows); return null; }, eventId);
         return sessions(eventId, Scope.LEGACY, clock.instant());
     }
 
     List<EventCard> publicEvents() {
-        return db.query(CARD_QUERY + """
+        return db.query(CARD_QUERY + "AND NOT " + IS_STOPPED + """
+
                 GROUP BY e.id
                 HAVING min(s.starts_at) IS NOT NULL
                 ORDER BY next_start, e.id
@@ -89,9 +93,10 @@ class CatalogQuery {
 
     EventDetail event(UUID eventId, Scope scope) {
         Instant now = clock.instant();
-        var card = db.query(CARD_QUERY + " AND e.id=? GROUP BY e.id",
-                (row, index) -> card(row), Timestamp.from(now), scope.visibility(), eventId)
-                .stream().findFirst().orElseThrow(CatalogQuery::notFound);
+        var card = db.query(CARD_QUERY + "AND e.id=? GROUP BY e.id", rows -> {
+            requireAvailable(rows);
+            return card(rows);
+        }, Timestamp.from(now), scope.visibility(), eventId);
         var text = db.query("""
                 SELECT description, location FROM booking_app.organizer_events
                 WHERE id=? AND state='PUBLISHED'
@@ -106,6 +111,7 @@ class CatalogQuery {
                 JOIN booking_app.organizer_events organizer ON organizer.id=cover.event_id
                 JOIN booking_app.events event ON event.id=cover.event_id
                 WHERE event.id=? AND event.visibility='PUBLIC' AND organizer.state='PUBLISHED' AND cover.version=?
+                    AND NOT EXISTS (SELECT 1 FROM booking_app.event_sales_stops st WHERE st.event_id=event.id)
                 """, (row, index) -> new Cover(row.getString("content_type"), row.getBytes("content")), eventId, version)
                 .stream().findFirst().orElseThrow(CatalogQuery::notFound);
     }
@@ -129,7 +135,9 @@ class CatalogQuery {
         return db.query("""
                 SELECT s.sale_status, s.starts_at, p.id AS seat_id, p.seat_number, ss.price,
                     CASE WHEN ss.status='HELD' AND b.status='PENDING_PAYMENT' AND b.expires_at<=?
-                         THEN 'AVAILABLE' ELSE ss.status END AS seat_status
+                         THEN 'AVAILABLE' ELSE ss.status END AS seat_status,
+                """ + IS_STOPPED + """
+                 AS stopped
                 FROM booking_app.event_sessions s
                 LEFT JOIN booking_app.events e ON e.id=s.event_id
                 LEFT JOIN booking_app.organizer_slots draft_slot ON draft_slot.id=s.id AND draft_slot.event_id=e.id
@@ -139,9 +147,7 @@ class CatalogQuery {
                 WHERE s.id=? AND (?::varchar IS NULL OR e.visibility=?)
                 ORDER BY CASE WHEN draft_slot.id IS NOT NULL THEN length(p.seat_number) END, p.seat_number, p.id
                 """, rows -> {
-                    if (!rows.next()) {
-                        throw notFound();
-                    }
+                    requireAvailable(rows);
                     String saleStatus = rows.getTimestamp("starts_at").toInstant().isAfter(now)
                             ? rows.getString("sale_status") : "CLOSED";
                     if (scope != Scope.LEGACY && "CLOSED".equals(saleStatus)) {
@@ -164,6 +170,15 @@ class CatalogQuery {
         return new EventCard(row.getObject("id", UUID.class), row.getString("name"),
                 safeImageUrl(row.getString("image_url")), next == null ? null : next.toInstant(),
                 row.getBigDecimal("price_from"));
+    }
+
+    private static void requireAvailable(ResultSet rows) throws SQLException {
+        if (!rows.next()) {
+            throw notFound();
+        }
+        if (rows.getBoolean("stopped")) {
+            throw new EventSalesStopped();
+        }
     }
 
     private static String safeImageUrl(String value) {

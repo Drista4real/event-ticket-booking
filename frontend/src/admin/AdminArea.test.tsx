@@ -86,7 +86,7 @@ it('signs in from an old admin link and loads the requested event', async () => 
 
   expect(await screen.findByRole('heading', { name: workshop })).toBeDefined()
   expect(window.location.hash).toBe(detailHash)
-  expect(screen.getByText(maiEvent)).toBeDefined()
+  expect(screen.getByRole('code').textContent).toBe(maiEvent)
   expect((await screen.findByRole('link', { name: 'Quản trị sự kiện' })).getAttribute('href')).toBe('#/admin')
 })
 

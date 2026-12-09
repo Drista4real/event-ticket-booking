@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { readList, readResource, type Access } from '../api/CatalogList'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { readList, readResource, ResourceRequestError, type Access } from '../api/CatalogList'
 import { bookingHref, myBookingsHref, type HoldConfirmation, type SetHoldUnresolved, type SignInToHold,
   type UnresolvedHold } from '../bookings/bookingLinks'
 import { myBookingsPath, type BookingListEntry } from '../bookings/bookingList'
@@ -24,10 +24,11 @@ function holdNotice(code: string | undefined, seat: string) {
   }
 }
 
-export function Seats({sessionId, startsAt, eventName, inventoryPath, access, demo, onHeld, onSignIn,
+export function Seats({sessionId, startsAt, eventName, inventoryPath, access, demo, onHeld, onSignIn, onStopped,
   resume, onResumeHandled, busy, setBusy, unresolvedHolds, setHoldUnresolved}: {
   inventoryPath: string, access?: Access, demo: boolean, onSignIn: SignInToHold,
   eventName: string, resume?: HoldConfirmation, onResumeHandled?: () => void,
+  onStopped: (bookingId?: string) => void,
   unresolvedHolds: UnresolvedHold[], setHoldUnresolved: SetHoldUnresolved,
   sessionId: string, startsAt: string, onHeld: (id: string) => void, busy: boolean, setBusy: (value: boolean) => void
 }) {
@@ -40,6 +41,7 @@ export function Seats({sessionId, startsAt, eventName, inventoryPath, access, de
   const [selected, choose] = useState<Seat | null>(null)
   const [notice, setNotice] = useState('')
   const [recoveredOrder, setRecoveredOrder] = useState<string | null>(null)
+  const reportStoppedInventory = useEffectEvent(() => onStopped(recoveredOrder ?? undefined))
 
   const submission = useRef<AbortController | null>(null)
   const restore = useRef<{ choice: SeatChoice; afterSignIn: boolean } | null>(
@@ -77,8 +79,10 @@ export function Seats({sessionId, startsAt, eventName, inventoryPath, access, de
           if (afterSignIn) onResumeHandled?.()
         }
         setInventory(data)
-      } catch {
-        if (!request.signal.aborted) setFailed(true)
+      } catch (error) {
+        if (request.signal.aborted) return
+        if (error instanceof ResourceRequestError && error.status === 410) reportStoppedInventory()
+        else setFailed(true)
       }
     }
     void load()
@@ -122,6 +126,10 @@ export function Seats({sessionId, startsAt, eventName, inventoryPath, access, de
         setHoldUnresolved(holdTarget, false)
         const problem = await response.json().catch(() => ({}))
         if (request.signal.aborted) return
+        if (response.status === 409 && problem.code === 'EVENT_SALES_STOPPED') {
+          onStopped()
+          return
+        }
         if (problem.code === 'PRICE_CHANGED') restore.current = {choice, afterSignIn: false}
         refresh(holdNotice(problem.code, choice.seatNumber))
         return
