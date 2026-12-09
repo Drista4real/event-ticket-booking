@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Access } from '../api/CatalogList'
 import { Catalog, EventDetails } from '../catalog/Catalog'
+import { OrganizerArea } from '../organizer/OrganizerArea'
+import { organizerRouteFromHash } from '../organizer/organizerApi'
 import { Booking } from './Booking'
 import { MyBookings } from './MyBookings'
 import { bookingHref, bookingIdFromHash, eventRouteFromHash, myBookingsHref, useBookingHash,
@@ -14,6 +16,7 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
   const hash = useBookingHash()
   const bookingId = bookingIdFromHash(hash)
   const event = eventRouteFromHash(hash)
+  const organizer = organizerRouteFromHash(hash)
   const previousRoute = useRef(hash)
   const view = useRef<HTMLDivElement>(null)
   const [unresolvedHolds, setUnresolvedHolds] = useState<UnresolvedHold[]>([])
@@ -33,6 +36,10 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
       const remaining = current.filter(item => item.sessionId !== hold.sessionId || item.seatId !== hold.seatId)
       return unresolved ? [...remaining, hold] : remaining
     })
+  }
+
+  if (access && organizer) {
+    return <div ref={view}><OrganizerArea key={hash} access={access} eventId={organizer.eventId} /></div>
   }
 
   return <div ref={view}>

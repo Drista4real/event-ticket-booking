@@ -30,3 +30,40 @@ Pop-Location
 | 4 · AC-11, AC-12 | Dùng sự kiện mới, suất 19:00 có 20 ghế. Lan giữ A01, mở thanh toán, để tới đúng hạn. Minh giữ lại, trả đủ trong hạn. Trả kết quả thu muộn cho Lan trong bài tích hợp với đồng hồ điều khiển. Làm mới thống kê của Mai sau mỗi bước, thử lại bằng An và Lan. | Theo thứ tự trống/giữ/bán thấy 19/1/0 → 20/0/0 → 19/1/0 → 19/0/1. Suất 21:00 luôn 12/0/0. Thu muộn vẫn 1 vé cho Minh và 0 vé cho Lan. Chỉ Mai đọc được số liệu quản lý. |
 
 Trên Supabase dev, thử trực tiếp các bước tạo, thay ảnh, xuất bản, giữ và mua, đợi một lượt giữ hết hạn rồi cho khách khác mua lại. Bài tích hợp trên máy chứng minh ranh giới đúng thời điểm, rollback và hai lần xuất bản đồng thời. Ghi riêng môi trường, SHA, ca, kết quả quan sát và ID dữ liệu thử. Chỉ dọn dữ liệu thuộc lượt vừa tạo qua danh sách ID, sau đó kiểm lại vé cũ và sự kiện ngoài lượt. Mọi kết quả ở bảng trên là **kỳ vọng** cho giai đoạn triển khai.
+
+## Cấp quyền thử cho Mai và An
+
+1. Mở project **dev** trong Supabase, tạo hai tài khoản thử ở **Authentication → Users** và lấy **User UID** của Mai và An. Cho Flyway chạy tới V6 trên database thử.
+2. Chạy SQL sau bằng tài khoản vận hành của project dev, thay hai giá trị mẫu bằng đúng UUID vừa lấy. Câu lệnh chỉ cấp quyền cho bản ghi thực sự tồn tại trong Supabase Auth.
+
+```sql
+INSERT INTO booking_app.organizer_accounts (subject)
+SELECT id FROM auth.users WHERE id IN ('<UUID Mai>'::uuid, '<UUID An>'::uuid)
+ON CONFLICT (subject) DO NOTHING;
+
+SELECT subject FROM booking_app.organizer_accounts
+WHERE subject IN ('<UUID Mai>'::uuid, '<UUID An>'::uuid);
+```
+
+3. Nếu backend dùng tài khoản PostgreSQL riêng, thay `booking_runtime` bằng tên role của tiến trình rồi cấp quyền cho mốc 1. Quyền cập nhật các trường soạn cũng cho phép backend khóa bản ghi khi sửa. Giữ `booking_app` ngoài danh sách schema exposed của Data API.
+
+```sql
+GRANT USAGE ON SCHEMA booking_app TO booking_runtime;
+GRANT SELECT ON booking_app.organizer_accounts, booking_app.organizer_events TO booking_runtime;
+GRANT INSERT (id, owner_subject, name), UPDATE (name, description, location)
+    ON booking_app.organizer_events TO booking_runtime;
+```
+
+4. Đăng nhập Mai, mở **Sự kiện của tôi** và tạo nháp bằng tên. Thêm mô tả, địa điểm, lưu và mở lại sau khi đăng nhập. Giữ đường dẫn, chuyển sang An rồi mở lại và bấm Back. An chỉ thấy các sự kiện mình tạo. Đăng nhập Lan để kiểm mục **Đơn của tôi** và mở vé cũ.
+
+## Kết quả mốc 1 · T001–T006
+
+Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker và Edge.
+
+| Kiểm tra | Kết quả quan sát |
+|---|---|
+| Maven verify | 83 bài đạt. Flyway nâng dữ liệu thử từ V5 lên V6. Lan tra lại đúng mã vé A01 của đơn cũ, giá 150.000,50 đ. An không đọc hoặc sửa được sự kiện nháp của Mai. API trả 401 khi thiếu phiên hoặc phiên hết hạn, 403 cho Lan ở khu vực tổ chức và 404 với ID nháp ngoài phạm vi sở hữu. |
+| Vitest và Vite build | 32 bài đạt và build thành công. Mai lưu rồi mở lại nháp sau khi đăng nhập. Khi chuyển sang An, phản hồi đến muộn của Mai bị bỏ qua và Back trả về trạng thái không tìm thấy sự kiện. |
+| Playwright cục bộ | 8 ca hồi quy đạt. Chạy thử riêng ở chiều rộng 360 px với phản hồi HTTP mô phỏng, tạo và sửa được nháp, mở lại thấy đúng địa điểm, nút lưu cao ít nhất 48 px và trang không cuộn ngang. |
+
+Các tài khoản và dữ liệu của kết quả trên thuộc môi trường kiểm thử cục bộ. Nghiệm thu với Supabase Auth và dữ liệu của Supabase dev nằm ở T025.
