@@ -31,4 +31,6 @@ Danh sách có ô tìm theo tên hoặc mã. Trang chi tiết ghi mã, người 
 | `/demo/catalog/*` | Chỉ phục vụ sự kiện `DEMO_ONLY` theo quy tắc 004/005. Mã của sự kiện công khai gửi vào luồng demo trả `404`. |
 | `GET /bookings`, `GET /bookings/{id}`, mở lần trả tiền, đọc kết quả và xem vé | Chủ đơn dùng các đường dẫn cũ ngay cả khi trang sự kiện trả `410`. Minh mở đơn của Lan nhận `404`. Lượt thất bại đã xác minh có thể thử lại trong hạn ban đầu. Lượt còn PENDING tại hạn ghi rõ mã lần thử và 0 vé. |
 
+Chi tiết đơn của chủ đơn có trường `eventSalesStopped` kiểu boolean. Khi đơn hết hạn và trường này là `true`, web đưa khách về danh sách sự kiện.
+
 Phản hồi cho khách chỉ cho biết việc ngừng bán. Người thực hiện, thời điểm thao tác quản trị và lý do chỉ xuất hiện trong API quản trị. [Đặc tả 007](../spec.md) · [Thanh toán 002](../../002-booking-payment/spec.md)

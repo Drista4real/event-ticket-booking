@@ -10,22 +10,30 @@ const attempt = (id: string, status: string) => ({
 })
 const ticket = { ticketId: 'ticket-a01', sessionId: 'early', seatId: 'seat-a01', seatNumber: 'A01' }
 
-function setup(initial = 'PENDING_PAYMENT') {
+function setup(initial = 'PENDING_PAYMENT', eventSalesStopped = false) {
   vi.stubEnv('VITE_ENABLE_MOCK_CHECKOUT', 'true')
   window.history.replaceState(null, '', '/#/bookings/order')
   const state = {
     status: initial, attempts: [] as ReturnType<typeof attempt>[], tickets: [] as typeof ticket[],
     reviews: [] as {reference: string, reason: string}[], keys: [] as string[], simulations: [] as string[],
+    catalogReads: [] as string[], serverNow: '2027-01-20T11:05:00Z',
     outcome: 'SUCCESS', loseOpen: false, loseSimulation: false,
   }
   const opened = new Map<string, string>()
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.startsWith('/api/v1/catalog/')) {
+      state.catalogReads.push(url)
+      return Response.json({code: 'EVENT_SALES_STOPPED'}, {status: 410})
+    }
     if (new Headers(init?.headers).get('Authorization') !== 'Bearer lan-token') return new Response(null, {status: 401})
-    if (url === path) return Response.json({
+    const order = {
       bookingId: 'order', sessionId: 'early', seatId: 'seat-a01', seatNumber: 'A01',
       eventName: 'Hòa nhạc', startsAt: '2027-01-20T12:00:00Z', bookedPrice: '150000.50',
-      currency: 'VND', status: state.status, expiresAt, serverNow: '2027-01-20T11:05:00Z',
-    })
+      currency: 'VND', status: state.status, expiresAt, serverNow: state.serverNow, ticketCount: state.tickets.length,
+      ...(eventSalesStopped ? {eventId: 'show', eventVisibility: 'PUBLIC', eventSalesStopped} : {}),
+    }
+    if (url === '/api/v1/bookings') return Response.json([order])
+    if (url === path) return Response.json(order)
     if (url === path + '/payment-summary') return Response.json({
       bookingId: 'order', bookingStatus: state.status, expiresAt, attempts: state.attempts, tickets: state.tickets,
       reviewReferences: state.reviews.map(review => review.reference), reviews: state.reviews,
@@ -106,10 +114,12 @@ it('resumes the same opening request after a lost response and blocks another pa
   expect(screen.getByText('0 vé')).toBeDefined()
 })
 
-it('opens a new attempt with a new key when the first fails before the original deadline', async () => {
-  const state = setup()
+it.each([false, true])('retries a failed payment in the original hold window (event stopped: %s)', async stopped => {
+  const state = setup('PENDING_PAYMENT', stopped)
   state.outcome = 'FAILED'
+  if (stopped) window.history.replaceState(null, '', '/#/bookings')
   render(<BookingArea access={access} onSignIn={vi.fn()} />)
+  if (stopped) fireEvent.click(await screen.findByRole('link', {name: /^Xem đơn · Hòa nhạc/}))
   fireEvent.click(await screen.findByRole('button', {name: 'Thanh toán thử'}))
   const retry = await screen.findByRole('button', {name: 'Thử thanh toán lại'})
   expect(screen.getByText('Thanh toán thất bại')).toBeDefined()
@@ -119,13 +129,16 @@ it('opens a new attempt with a new key when the first fails before the original 
   await screen.findByText('ticket-a01')
   expect(new Set(state.keys).size).toBe(2)
   expect(state.simulations).toEqual(['attempt-1', 'attempt-2'])
+  expect(state.catalogReads).toEqual([])
 })
 
-it('keeps an expired order and zero tickets visible as the late charge enters reconciliation', async () => {
-  const state = setup('EXPIRED')
+it.each([false, true])('keeps the reference and zero tickets visible after expiry and a late charge (event stopped: %s)', async stopped => {
+  const state = setup('EXPIRED', stopped)
+  state.serverNow = expiresAt
   state.attempts = [attempt('attempt-late', 'PENDING')]
   render(<BookingArea access={access} onSignIn={vi.fn()} />)
   await screen.findByText('Chưa có kết quả thanh toán')
+  expect(screen.getByText('Mã lần thử')).toBeDefined()
   expect(screen.getByText('attempt-late')).toBeDefined()
   expect(screen.getByText('Đơn hết hạn')).toBeDefined()
   expect(screen.getByText('0 vé')).toBeDefined()
@@ -141,6 +154,11 @@ it('keeps an expired order and zero tickets visible as the late charge enters re
   expect(screen.getByText('0 vé')).toBeDefined()
   expect(screen.queryByRole('region', {name: 'Vé của bạn'})).toBeNull()
   expect(state.keys).toEqual([])
+  if (stopped) {
+    expect(screen.queryByRole('link', {name: 'Quay lại chọn ghế'})).toBeNull()
+    expect(screen.getByRole('link', {name: 'Quay lại chọn sự kiện'}).getAttribute('href')).toBe('#/')
+  }
+  expect(state.catalogReads).toEqual([])
 })
 
 it('shows an older confirmed order even without payment records or an issued ticket', async () => {

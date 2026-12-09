@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 const eventId = '6ac57c04-1717-4570-9451-fa21838ee0dd'
 const subject = '6ac57c04-1717-4570-9451-fa21838ee0aa'
@@ -160,5 +160,139 @@ test('cancels safely, stops the exact event and rejects the seat page Minh alrea
     expect(posts).toBe(1)
   } finally {
     await customer.close()
+  }
+})
+
+test('Lan pays for a hold after sales stop and finds both tickets after signing in again', async ({ page, browser, baseURL }) => {
+  const adminToken = await mockLogin(page, 'admin', subject)
+  const detailPath = path + '/' + eventId
+  const decision = { eventId, adminSubject: subject, reason: 'Ngừng mở bán thêm', stoppedAt: '2027-01-20T11:41:00Z' }
+  const expiresAt = '2027-01-20T11:43:00Z'
+  const hold = { bookingId: 'booking-held-before-stop', eventId, eventVisibility: 'PUBLIC', eventName: workshop,
+    sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', seatId: 'a01', seatNumber: 'A01',
+    bookedPrice: '150000', currency: 'VND', expiresAt }
+  const old = { ...hold, bookingId: 'booking-paid-before-stop', sessionId: 'late', startsAt: '2027-01-20T14:00:00Z' }
+  const newTicket = 'lan-ticket-paid-after-stop'
+  const oldTicket = 'lan-ticket-paid-before-stop'
+  const attemptId = 'lan-attempt-after-stop'
+  let stopped = false
+  let payment: 'HELD' | 'PENDING' | 'PAID' = 'HELD'
+
+  await page.route('**/api/v1/**', async route => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    expect(request.headers().authorization).toBe('Bearer ' + adminToken)
+    if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
+    if (pathname === detailPath + '/stop-sales') {
+      expect(request.method()).toBe('POST')
+      expect(request.postDataJSON()).toEqual({ reason: decision.reason })
+      stopped = true
+      return route.fulfill({ status: 201, json: decision })
+    }
+    expect(pathname).toBe(detailPath)
+    return route.fulfill({ json: {
+      ...event, asOf: decision.stoppedAt, stop: stopped ? decision : null,
+      saleStatus: stopped ? 'STOPPED' : 'OPEN',
+      sessions: [hold, old].map(order => ({ sessionId: order.sessionId, startsAt: order.startsAt,
+        saleStatus: stopped ? 'CLOSED' : 'OPEN', available: 19,
+        held: order === hold && payment !== 'PAID' ? 1 : 0, sold: order === old || payment === 'PAID' ? 1 : 0 })),
+    } })
+  })
+
+  const lan = await browser.newPage({ baseURL, viewport: { width: 360, height: 760 } })
+  const minh = await browser.newPage({ baseURL })
+  try {
+    const lanToken = await mockLogin(lan, 'lan', '6ac57c04-1717-4570-9451-fa21838ee0ee')
+    const minhToken = await mockLogin(minh, 'minh', '6ac57c04-1717-4570-9451-fa21838ee0cc')
+    await lan.route('**/auth/v1/logout**', route => route.fulfill({ status: 204 }))
+    const api = '/api/v1/bookings'
+    async function customerApi(route: Route) {
+      const request = route.request()
+      const { pathname } = new URL(request.url())
+      if (pathname === '/api/v1/catalog/events') return route.fulfill({ json: stopped ? [] : [event] })
+      if (pathname === '/api/v1/catalog/events/' + eventId && stopped) {
+        return route.fulfill({ status: 410, json: { code: 'EVENT_SALES_STOPPED' } })
+      }
+
+      const auth = request.headers().authorization
+      expect(['Bearer ' + lanToken, 'Bearer ' + minhToken]).toContain(auth)
+      if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: false, canOrganize: false } })
+      const lanOwnsRequest = auth === 'Bearer ' + lanToken
+      const orders = [hold, old].map(order => {
+        const paid = order === old || payment === 'PAID'
+        return { ...order, status: paid ? 'CONFIRMED' : 'PENDING_PAYMENT', ticketCount: paid ? 1 : 0 }
+      })
+      if (pathname === api) return route.fulfill({ json: lanOwnsRequest ? orders : [] })
+      const [bookingId, resource] = pathname.slice(api.length + 1).split('/')
+      const order = orders.find(candidate => candidate.bookingId === bookingId)
+      if (!lanOwnsRequest || !order) return route.fulfill({ status: 404 })
+      if (!resource) return route.fulfill({ json: { ...order, eventSalesStopped: stopped, serverNow: decision.stoppedAt } })
+      if (resource === 'payment-summary') {
+        const paid = order.ticketCount === 1
+        const ticketId = bookingId === old.bookingId ? oldTicket : newTicket
+        return route.fulfill({ json: { bookingId, bookingStatus: order.status, canRetry: payment === 'HELD' && !paid,
+          attempts: paid || payment === 'PENDING' ? [{ attemptId, status: paid ? 'SUCCESS' : 'PENDING' }] : [],
+          tickets: paid ? [{ ticketId, seatNumber: order.seatNumber }] : [], reviews: [] } })
+      }
+      expect(bookingId).toBe(hold.bookingId)
+      expect(stopped).toBe(true)
+      expect(request.method()).toBe('POST')
+      if (pathname === api + '/' + hold.bookingId + '/payments') {
+        expect(request.headers()['idempotency-key']).toBeTruthy()
+        expect(payment).toBe('HELD')
+        payment = 'PENDING'
+        return route.fulfill({ status: 201, json: { attemptId, status: 'PENDING', expiresAt } })
+      }
+      expect(pathname).toBe(api + '/' + hold.bookingId + '/payments/' + attemptId + '/simulate')
+      expect(payment).toBe('PENDING')
+      payment = 'PAID'
+      return route.fulfill({ status: 204 })
+    }
+    await lan.route('**/api/v1/**', customerApi)
+    await minh.route('**/api/v1/**', customerApi)
+
+    const history = lan.getByRole('link', { name: 'Đơn của tôi', exact: true })
+    const tickets = lan.getByRole('region', { name: 'Vé của bạn' })
+    const oldOrder = '/#/bookings/' + old.bookingId
+    const heldOrder = '/#/bookings/' + hold.bookingId
+    await lan.goto(oldOrder)
+    await signIn(lan, 'lan')
+    await expect(tickets.getByText(oldTicket, { exact: true })).toBeVisible()
+    await history.click()
+    await lan.getByRole('link', { name: /^Xem đơn.*19:00/ }).click()
+    const pay = lan.getByRole('button', { name: 'Thanh toán thử', exact: true })
+    await expect(pay).toBeEnabled()
+
+    await page.goto('/#/admin/events/' + eventId)
+    await signIn(page, 'admin')
+    await page.getByRole('button', { name: 'Ngừng bán', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Xác nhận ngừng bán' })
+    await dialog.getByLabel('Lý do ngừng bán').fill(decision.reason)
+    await dialog.getByRole('button', { name: 'Xác nhận ngừng bán' }).click()
+    await expect(page.getByRole('heading', { name: 'Lịch sử ngừng bán' })).toBeVisible()
+
+    await lan.reload()
+    await pay.click()
+    await expect(tickets.getByText(newTicket, { exact: true })).toBeVisible()
+    await expect(tickets.getByRole('listitem')).toHaveCount(1)
+    await lan.getByRole('button', { name: 'Đăng xuất' }).click()
+    await expect(lan.getByRole('link', { name: 'Đăng nhập', exact: true })).toBeVisible()
+    await lan.goto('/#/bookings')
+    await signIn(lan, 'lan')
+    await lan.getByRole('link', { name: /^Xem vé.*19:00/ }).click()
+    await expect(tickets.getByText(newTicket, { exact: true })).toBeVisible()
+    await history.click()
+    await lan.getByRole('link', { name: /^Xem vé.*21:00/ }).click()
+    await expect(tickets.getByText(oldTicket, { exact: true })).toBeVisible()
+
+    await minh.goto(oldOrder)
+    await signIn(minh, 'minh')
+    await expect(minh.getByText('Không tìm thấy đơn giữ ghế.', { exact: true })).toBeVisible()
+    await minh.goto(heldOrder)
+    await expect(minh.getByText('Không tìm thấy đơn giữ ghế.', { exact: true })).toBeVisible()
+    await expect(minh.getByRole('region', { name: 'Vé của bạn' })).toHaveCount(0)
+  } finally {
+    await lan.close()
+    await minh.close()
   }
 })

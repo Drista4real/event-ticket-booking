@@ -8,7 +8,7 @@ import { eventSessionHref, eventsHref, myBookingsHref } from './bookingLinks'
 interface Detail {
   eventName: string, startsAt: string, seatNumber: string, bookedPrice: string, currency: string,
   status: BookingStatus, expiresAt: string, serverNow: string, sessionId: string,
-  eventId?: string | null, eventVisibility?: string | null
+  eventId?: string | null, eventVisibility?: string | null, eventSalesStopped?: boolean
 }
 
 export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bookingId: string, userId: string}) {
@@ -81,7 +81,7 @@ export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bo
 
   const status = paymentStatus === 'PENDING_PAYMENT' ? detail?.status : paymentStatus
   const clock = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
-  const returnToSession = status === 'EXPIRED' && detail?.eventId &&
+  const returnToSession = status === 'EXPIRED' && detail?.eventId && !detail.eventSalesStopped &&
     (detail.eventVisibility === 'PUBLIC' || detail.eventVisibility === 'DEMO_ONLY')
     ? eventSessionHref(detail.eventId, detail.sessionId, detail.eventVisibility === 'DEMO_ONLY') : null
   const finished = status === 'EXPIRED' || status === 'CONFIRMED'

@@ -106,3 +106,16 @@ Kiểm thử ngày 09/12/2026 trên máy phát triển. PostgreSQL chạy qua Te
 | Thứ tự giữ ghế và ngừng bán trong AC-10 | Test quan sát giao dịch thật đang đợi khóa. Giữ trước tạo 1 đơn, vẫn tra được hạn ban đầu. Ngừng bán trước trả 409 và tạo 0 đơn. Phiếu nghiệm thu thanh toán sau ngừng bán nằm ở mốc 3. |
 | Hồi quy | Maven verify đạt 121 bài. Vitest đạt 60 bài và build thành công. Playwright đạt 11 ca, gồm xác nhận ở 360 px, hủy bằng Escape và thông báo trên trang ghế mà Minh đã mở trước khi admin ngừng bán. |
 | PostgreSQL 17.12 | 8 bài đạt khi chạy lại các ca ngừng bán, danh mục và tranh khóa trên image 17.12. |
+
+## Kết quả mốc 3 · T017–T020
+
+Kiểm thử ngày 09/12/2026 trên máy phát triển. Maven dùng PostgreSQL 18.7 qua Testcontainers. Playwright chạy Edge với Auth và API mô phỏng.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| AC-10 · Giữ trước | Quan sát giao dịch ngừng bán đợi khóa. Minh có một đơn với hạn gốc, thanh toán sau khi admin dừng bán và nhận đúng một vé A01, kể cả khi gửi lại yêu cầu thanh toán mô phỏng. |
+| AC-10 · Ngừng bán trước | Quan sát giao dịch giữ ghế đợi khóa. Sau khi quyết định được lưu, lệnh giữ trả `409 EVENT_SALES_STOPPED` và có 0 đơn, 0 vé mới. |
+| AC-07 · Thu trong hạn | Lan thử mở thanh toán trước hoặc sau ngừng bán, và thử lại sau một lần thất bại. Mỗi lượt giữ giá **150.000 đ** và hạn **18:43:00**. Thu đủ được xác minh lúc **18:42:59** và cho đúng một vé A01. Phát lại kết quả tại hạn vẫn chỉ có một vé. |
+| AC-08 · Hết hạn hoặc thu muộn | Tại **18:43:00**, lượt còn PENDING hiện mã lần thử, đơn hết hạn và 0 vé. Xác minh khoản thu đúng **18:43:00** hoặc lúc **18:43:12** cho 0 vé và đúng một bản ghi đối soát `HOLD_EXPIRED` mỗi lượt. A01 được đếm là trống và giữ mới vẫn bị chặn. Web đưa khách về danh sách sự kiện từ đơn hết hạn. |
+| AC-09 · Tra cứu vé | Lan tìm lại đúng mã vé đã cấp trước khi ngừng bán và vé của đơn thanh toán sau đó trong **Đơn của tôi**. API trả `404` khi Minh yêu cầu đơn hoặc kết quả thanh toán của Lan. |
+| Hồi quy | Maven verify đạt **127** bài. Vitest đạt **62** bài. Frontend build thành công. Playwright đạt **12** ca. |

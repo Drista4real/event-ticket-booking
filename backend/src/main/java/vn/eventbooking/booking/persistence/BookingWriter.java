@@ -43,6 +43,8 @@ public class BookingWriter {
         return jdbc.queryForObject("""
                 SELECT s.session_id, s.seat_id, p.seat_number, b.status, b.expires_at,
                        COALESCE(e.name, 'Suất cũ') AS event_name, e.id AS event_id, e.visibility AS event_visibility,
+                       EXISTS (SELECT 1 FROM booking_app.event_sales_stops st WHERE st.event_id=e.id)
+                           AS event_sales_stopped,
                        es.starts_at, i.booked_price
                 FROM booking_app.bookings b JOIN booking_app.booking_items i ON i.booking_id=b.id
                 JOIN booking_app.session_seats s ON s.id=i.session_seat_id
@@ -54,7 +56,8 @@ public class BookingWriter {
                 row.getObject("session_id", UUID.class), row.getObject("seat_id", UUID.class),
                 row.getString("seat_number"), row.getString("status"), row.getTimestamp("expires_at").toInstant()),
                 row.getString("event_name"), row.getObject("event_id", UUID.class),
-                row.getString("event_visibility"), row.getTimestamp("starts_at").toInstant(),
+                row.getString("event_visibility"), row.getBoolean("event_sales_stopped"),
+                row.getTimestamp("starts_at").toInstant(),
                 row.getBigDecimal("booked_price"), "VND", now), bookingId);
     }
 
