@@ -31,11 +31,11 @@ Thực hiện theo bốn mốc của [kế hoạch](plan.md). Mỗi task kiểm 
 
 ## Mốc 3 · Bảo vệ đơn, vé và lượt giữ đang tranh chấp (US2)
 
-- [ ] T013 [P] [US2] Thêm AC-04–05 vào `test/StoppedEventPaymentTest.java`. Kiểm giá 150.000 đ, hạn gốc, đúng một vé khi Lan trả trong hạn. Ở lượt độc lập kiểm Lan 0 vé khi thu muộn, khoản đối soát, mã đơn và chủ lượt giữ mới của Minh, vé mua từ trước còn tra được.
-- [ ] T014 [P] [US2] Mở rộng `test/StopSalesHoldRaceTest.java` cho AC-06. Ép cả hai thứ tự bằng hai giao dịch PostgreSQL và điểm đợi có timeout. Xác minh 0 hoặc 1 đơn đúng theo thứ tự và kiểm lại giờ nếu phải đợi khóa đến khi bắt đầu suất.
-- [ ] T015 [US2] Đối chiếu các ca trên với `main/booking/application/SeatHoldService.java`, `main/inventory/SessionSeatRepository.java`, `main/booking/persistence/BookingWriter.java`. Duy trì thứ tự khóa sự kiện, suất, ghế và thời điểm kiểm giá/hạn hiện có. Kiểm tổng trống/giữ/bán từng suất tại cùng thời điểm trong `test/OrganizerStatsTest.java`.
-- [ ] T016 [P] [US2] Kiểm web khách trong `frontend/src/catalog/HoldFlow.test.tsx` và `frontend/src/payments/Checkout.test.tsx` cho trang ghế cũ, A01 đang giữ/đã bán, đơn hết hạn đã mở lại sự kiện và khoản thu muộn. Chỉnh trang liên quan nếu kết quả khác hợp đồng.
-- [ ] T017 [US2] Bổ sung hành trình Lan và Minh ở `frontend/e2e/admin-events.spec.ts`. Kiểm mã đơn, vé, giá, hạn và quay lại cùng URL sau mở, sau đó đối chiếu số đơn thực bằng kiểm thử PostgreSQL của T013–T014.
+- [x] T013 [P] [US2] Thêm AC-04–05 vào `test/StoppedEventPaymentTest.java`. Kiểm giá 150.000 đ, hạn gốc, đúng một vé khi Lan trả trong hạn. Ở lượt độc lập kiểm Lan 0 vé khi thu muộn, khoản đối soát, mã đơn và chủ lượt giữ mới của Minh, vé mua từ trước còn tra được.
+- [x] T014 [P] [US2] Mở rộng `test/StopSalesHoldRaceTest.java` cho AC-06. Ép cả hai thứ tự bằng hai giao dịch PostgreSQL và điểm đợi có timeout. Xác minh 0 hoặc 1 đơn đúng theo thứ tự và kiểm lại giờ nếu phải đợi khóa đến khi bắt đầu suất.
+- [x] T015 [US2] Đối chiếu các ca trên với `main/booking/application/SeatHoldService.java`, `main/inventory/SessionSeatRepository.java`, `main/booking/persistence/BookingWriter.java`. Duy trì thứ tự khóa sự kiện, suất, ghế và thời điểm kiểm giá/hạn hiện có. Kiểm tổng trống/giữ/bán từng suất tại cùng thời điểm trong `test/OrganizerStatsTest.java`.
+- [x] T016 [P] [US2] Kiểm web khách trong `frontend/src/catalog/HoldFlow.test.tsx` và `frontend/src/payments/Checkout.test.tsx` cho trang ghế cũ, A01 đang giữ/đã bán, đơn hết hạn đã mở lại sự kiện và khoản thu muộn. Chỉnh trang liên quan nếu kết quả khác hợp đồng.
+- [x] T017 [US2] Bổ sung hành trình Lan và Minh ở `frontend/e2e/admin-events.spec.ts`. Kiểm mã đơn, vé, giá, hạn và quay lại cùng URL sau mở, sau đó đối chiếu số đơn thực bằng kiểm thử PostgreSQL của T013–T014.
 
 **Đạt mốc** khi AC-04–06 và SC-02 qua. Với AC-05, ghi được cả 0 vé trên đơn Lan và chủ lượt giữ hiện tại là Minh.
 

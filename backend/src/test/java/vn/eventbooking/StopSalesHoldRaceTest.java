@@ -1,5 +1,6 @@
 package vn.eventbooking;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -66,7 +67,61 @@ class StopSalesHoldRaceTest extends StoppedEventPaymentFixture {
         assertThat(stopCount()).isOne();
     }
 
+    @Test
+    void holdThatReadsTheStopFirstCreatesNoOrderWhileReopenWaits() throws Exception {
+        stop(event, "admin", "Tạm ngừng để xác nhận địa điểm").andExpect(status().isCreated());
+        UUID seatId = seat("A01");
+
+        runAfterEventLock(() -> requestHold(earlySession, seatId, "minh")
+                        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EVENT_SALES_STOPPED")),
+                this::reopenWorkshop).andExpect(status().isCreated());
+
+        assertThat(bookingCount(earlySession)).isZero();
+        read(BOOKINGS, "minh").andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        catalog().andExpect(status().isOk());
+    }
+
+    @Test
+    void waitingHoldCreatesOneOrderWhenReopenCommitsFirst() throws Exception {
+        stop(event, "admin", "Tạm ngừng để xác nhận địa điểm").andExpect(status().isCreated());
+        UUID seatId = seat("A01");
+
+        String receipt = runAfterEventLock(() -> reopenWorkshop().andExpect(status().isCreated()),
+                () -> requestHold(earlySession, seatId, "minh"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.seatNumber").value("A01"))
+                .andExpect(jsonPath("$.expiresAt").value(NOW.plusSeconds(600).toString()))
+                .andReturn().getResponse().getContentAsString();
+
+        String booking = JsonPath.read(receipt, "$.bookingId");
+        read(BOOKINGS, "minh").andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].bookingId").value(booking));
+        assertThat(bookingCount(earlySession)).isOne();
+    }
+
+    @Test
+    void waitingHoldRechecksTheTimeWhenTheSessionStartsBeforeTheEventLockIsReleased() throws Exception {
+        stop(event, "admin", "Tạm ngừng để xác nhận địa điểm").andExpect(status().isCreated());
+        UUID seatId = seat("A01");
+
+        runAfterEventLock(() -> reopenWorkshop().andExpect(status().isCreated()),
+                () -> requestHold(earlySession, seatId, "minh"),
+                () -> when(clock.instant()).thenReturn(Instant.parse(EARLY)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SESSION_CLOSED"));
+
+        assertThat(bookingCount(earlySession)).isZero();
+    }
+
+    private ResultActions reopenWorkshop() throws Exception {
+        return reopen(event, "admin", 1, "Địa điểm đã sẵn sàng");
+    }
+
     private ResultActions runAfterEventLock(Callable<?> first, Callable<ResultActions> waiting) throws Exception {
+        return runAfterEventLock(first, waiting, () -> {});
+    }
+
+    private ResultActions runAfterEventLock(Callable<?> first, Callable<ResultActions> waiting,
+                                           Runnable whileWaiting) throws Exception {
         try (var worker = Executors.newSingleThreadExecutor()) {
             Future<ResultActions> blocked = transactions.execute(transaction -> {
                 try {
@@ -74,6 +129,9 @@ class StopSalesHoldRaceTest extends StoppedEventPaymentFixture {
                     int pid = jdbc.queryForObject("SELECT pg_backend_pid()", Integer.class);
                     var next = worker.submit(waiting);
                     awaitBlockedBy(pid, next);
+                    whileWaiting.run();
+                    // The first hold can be rejected and still own the lock until rollback.
+                    if (transaction.isRollbackOnly()) transaction.setRollbackOnly();
                     return next;
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();

@@ -458,3 +458,181 @@ test('reopens only Mai’s workshop and accepts A01 only at 19:00 on an old link
     await context.close()
   }
 })
+
+for (const [scenario, late] of [
+  ['Lan receives one A01 ticket in time and Minh sees it sold', false],
+  ['Minh holds A01 after expiry and Lan’s late charge remains under her old order', true],
+] as const) {
+  test('after sales reopen, ' + scenario, async ({ page, browser, baseURL }) => {
+    const adminPath = path + '/' + eventId
+    const oldSession = '/#/events/' + eventId + '/sessions/early'
+    const publicPath = '/api/v1/catalog/events'
+    const orders = '/api/v1/bookings'
+    const lanId = 'lan-original-a01'
+    const minhId = 'minh-new-a01'
+    const attemptId = 'lan-payment-attempt'
+    const ticketId = 'lan-ticket-after-reopen'
+    const review = { reference: 'lan-late-after-reopen', reason: 'HOLD_EXPIRED' }
+    const startsAt = '2027-01-20T12:00:00Z'
+    const lansDeadline = '2027-01-20T11:43:00Z'
+    const minhsDeadline = '2027-01-20T11:53:02Z'
+    const serverNow = late ? '2027-01-20T11:43:02Z' : '2027-01-20T11:42:00Z'
+    const stop = { eventId, adminSubject: subject, stoppedAt: '2027-01-20T11:41:00Z', reason: 'Xác nhận địa điểm' }
+    const reason = 'Địa điểm sẵn sàng'
+    const a01 = { seatId: 'a01', seatNumber: 'A01', price: '150000.00', currency: 'VND' }
+    let reopened = false
+    let minhHolds = 0
+    let lanStatus: 'PENDING_PAYMENT' | 'CONFIRMED' | 'EXPIRED' = late ? 'EXPIRED' : 'PENDING_PAYMENT'
+    let payment: 'PENDING' | 'SUCCESS' | null = late ? 'PENDING' : null
+
+    const adminToken = await mockLogin(page, 'admin', subject)
+    await page.route('**/api/v1/**', async route => {
+      const request = route.request()
+      const { pathname } = new URL(request.url())
+      expect(request.headers().authorization).toBe('Bearer ' + adminToken)
+      if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
+      if (pathname === adminPath + '/reopen-sales') {
+        expect(request.method()).toBe('POST')
+        expect(request.postDataJSON()).toEqual({ reason, expectedRevision: 1 })
+        reopened = true
+        return route.fulfill({ status: 201, json: {
+          eventId, revision: 2, kind: 'REOPEN', adminSubject: subject, decidedAt: serverNow, reason,
+        } })
+      }
+      expect(pathname).toBe(adminPath)
+      return route.fulfill({ json: { ...event, asOf: serverNow, revision: reopened ? 2 : 1,
+        stop: reopened ? null : stop, saleStatus: reopened ? 'OPEN' : 'STOPPED',
+        sessions: [{ sessionId: 'early', startsAt, saleStatus: reopened ? 'OPEN' : 'CLOSED',
+          eligibleIfReopened: true, available: late ? 20 : 19, held: late ? 0 : 1, sold: 0 }],
+      } })
+    })
+
+    const lan = await browser.newPage({ baseURL })
+    const minh = await browser.newPage({ baseURL })
+    try {
+      const lanToken = await mockLogin(lan, 'lan', '6ac57c04-1717-4570-9451-fa21838ee0ee')
+      const minhToken = await mockLogin(minh, 'minh', '6ac57c04-1717-4570-9451-fa21838ee0cc')
+      const gone = { code: 'EVENT_SALES_STOPPED' }
+
+      async function customerApi(route: Route) {
+        const request = route.request()
+        const { pathname } = new URL(request.url())
+        if (pathname === publicPath) return route.fulfill({ json: [] })
+        if (pathname === publicPath + '/' + eventId) {
+          return reopened
+            ? route.fulfill({ json: { ...event, sessions: [{ sessionId: 'early', startsAt }] } })
+            : route.fulfill({ status: 410, json: gone })
+        }
+        if (pathname === '/api/v1/catalog/sessions/early/seats') {
+          if (!reopened) return route.fulfill({ status: 410, json: gone })
+          const status = lanStatus === 'CONFIRMED' ? 'SOLD'
+            : lanStatus === 'PENDING_PAYMENT' || minhHolds > 0 ? 'HELD' : 'AVAILABLE'
+          return route.fulfill({ json: { sessionId: 'early', saleStatus: 'OPEN', serverNow, seats: [{ ...a01, status }] } })
+        }
+        const auth = request.headers().authorization
+        expect(['Bearer ' + lanToken, 'Bearer ' + minhToken]).toContain(auth)
+        const isLan = auth === 'Bearer ' + lanToken
+        if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: false, canOrganize: false } })
+        if (pathname === '/api/v1/sessions/early/holds') {
+          expect(auth).toBe('Bearer ' + minhToken)
+          expect(request.postDataJSON()).toEqual({ seatId: 'a01', expectedPrice: '150000.00' })
+          expect(reopened && late).toBe(true)
+          minhHolds++
+          return route.fulfill({ status: 201, json: { bookingId: minhId } })
+        }
+
+        const [bookingId, resource] = pathname.slice(orders.length + 1).split('/')
+        expect(bookingId).toBe(isLan ? lanId : minhId)
+        const status = isLan ? lanStatus : 'PENDING_PAYMENT'
+        const expiresAt = isLan ? lansDeadline : minhsDeadline
+        if (!resource) return route.fulfill({ json: { bookingId, eventId, eventName: workshop,
+          eventVisibility: 'PUBLIC', eventSalesStopped: !reopened, sessionId: 'early', startsAt, seatId: a01.seatId,
+          seatNumber: a01.seatNumber, bookedPrice: a01.price, currency: 'VND', status, expiresAt, serverNow } })
+        if (resource === 'payment-summary') {
+          const attempts = isLan && payment ? [{ attemptId, status: payment, amount: 150000, currency: 'VND', expiresAt }] : []
+          const tickets = isLan && status === 'CONFIRMED' ? [{ ticketId, seatNumber: a01.seatNumber }] : []
+          const reviews = isLan && late && payment === 'SUCCESS' ? [review] : []
+          return route.fulfill({ json: { bookingId, bookingStatus: status, expiresAt, attempts, tickets, reviews,
+            canRetry: status === 'PENDING_PAYMENT' && attempts.length === 0 } })
+        }
+
+        expect(isLan && reopened && !late).toBe(true)
+        expect(request.method()).toBe('POST')
+        if (pathname === orders + '/' + lanId + '/payments') {
+          expect(request.headers()['idempotency-key']).toBeTruthy()
+          payment = 'PENDING'
+          return route.fulfill({ status: 201, json: { attemptId, status: payment, expiresAt } })
+        }
+        expect(pathname).toBe(orders + '/' + lanId + '/payments/' + attemptId + '/simulate')
+        expect(payment).toBe('PENDING')
+        payment = 'SUCCESS'
+        lanStatus = 'CONFIRMED'
+        return route.fulfill({ status: 204 })
+      }
+
+      await lan.route('**/api/v1/**', customerApi)
+      await minh.route('**/api/v1/**', customerApi)
+      await lan.goto('/#/bookings/' + lanId)
+      await signIn(lan, 'lan')
+      await expectReceipt(lan, lanId, lansDeadline)
+      if (late) await expect(lan.getByText('Chưa có kết quả thanh toán')).toBeVisible()
+
+      await minh.goto('/#/sign-in')
+      await signIn(minh, 'minh')
+      await expect(minh.getByRole('button', { name: 'Đăng xuất' })).toBeVisible()
+      await minh.goto(oldSession)
+      await expect(minh.getByRole('heading', { name: 'Sự kiện đã ngừng bán' })).toBeVisible()
+
+      await page.goto('/#/admin/events/' + eventId)
+      await signIn(page, 'admin')
+      await page.getByRole('button', { name: 'Mở bán lại', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Xác nhận mở bán lại' })
+      await dialog.getByLabel('Lý do mở bán lại').fill(reason)
+      await dialog.getByRole('button', { name: 'Xác nhận mở bán lại' }).click()
+      await expect(page.getByText('Đã mở bán lại sự kiện.')).toBeVisible()
+
+      await Promise.all([lan.reload(), minh.reload()])
+      await expectReceipt(lan, lanId, lansDeadline)
+      await expect(minh).toHaveURL(new RegExp(oldSession.slice(1) + '$'))
+      if (late) {
+        await expect(lan.getByText('0 vé')).toBeVisible()
+        await expect(lan.getByRole('link', { name: 'Quay lại chọn ghế' })).toHaveAttribute('href', oldSession.slice(1))
+        await minh.getByRole('radio', { name: /A01.*Còn trống/ }).check()
+        await minh.getByRole('button', { name: 'Giữ ghế', exact: true }).click()
+        await expectReceipt(minh, minhId, minhsDeadline)
+
+        payment = 'SUCCESS'
+        await lan.getByRole('button', { name: 'Cập nhật kết quả' }).click()
+        await expect(lan.getByText(review.reference)).toBeVisible()
+        await expect(lan.getByText('Đang đối soát')).toBeVisible()
+        await expect(lan.getByText('Đã nhận thanh toán sau giờ giữ ghế')).toBeVisible()
+        await expect(lan.getByText('Đơn hết hạn')).toBeVisible()
+        await expect(lan.getByText('0 vé')).toBeVisible()
+        await expect(lan.getByRole('region', { name: 'Vé của bạn' })).toHaveCount(0)
+        await minh.reload()
+        await expectReceipt(minh, minhId, minhsDeadline)
+        await expect(minh.getByRole('timer')).toBeVisible()
+        expect(minhHolds).toBe(1)
+      } else {
+        await expect(minh.getByRole('radio', { name: /A01.*Đang được giữ/ })).toBeDisabled()
+        await lan.getByRole('button', { name: 'Thanh toán thử', exact: true }).click()
+        const tickets = lan.getByRole('region', { name: 'Vé của bạn' })
+        await expect(tickets.getByText(ticketId, { exact: true })).toBeVisible()
+        await expect(tickets.getByRole('listitem')).toHaveCount(1)
+        await expectReceipt(lan, lanId, lansDeadline)
+        await minh.reload()
+        await expect(minh.getByRole('radio', { name: /A01.*Đã bán/ })).toBeDisabled()
+        expect(minhHolds).toBe(0)
+      }
+    } finally {
+      await lan.close()
+      await minh.close()
+    }
+  })
+}
+
+async function expectReceipt(page: Page, bookingId: string, expiresAt: string) {
+  await expect(page.getByText(bookingId, { exact: true })).toBeVisible()
+  await expect(page.getByText(/150\.000\s+VND/)).toBeVisible()
+  await expect(page.locator('time[datetime="' + expiresAt + '"]')).toBeVisible()
+}
