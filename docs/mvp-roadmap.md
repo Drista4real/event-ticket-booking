@@ -19,7 +19,7 @@ Lan mở một đường dẫn, đăng nhập, chọn suất 19:00 của một s
 
 **006 · Người tổ chức tự xuất bản sự kiện** đã hoàn thành và chạy trên Render. Mai có thể tự mở bán một workshop, Lan mua A01 lúc 19:00 và số ghế đã bán tăng ở đúng suất đó. Người tổ chức xem được số ghế trống, đang giữ và đã bán theo từng suất. [Kết quả nghiệm thu 006 trên Supabase dev](../specs/006-organizer-publishing/quickstart.md#nghiệm-thu-t025-trên-supabase-dev)
 
-**007 · Quản trị sự kiện đã xuất bản** đang chờ duyệt đặc tả. Admin tìm sự kiện theo tên hoặc mã, xem số ghế theo suất và ngừng bán toàn bộ sự kiện khi cần. Khách đã giữ ghế vẫn có thể thanh toán trong hạn ban đầu. [Đặc tả 007](../specs/007-admin-events/spec.md)
+**007 · Quản trị sự kiện đã xuất bản** đã duyệt đặc tả và đang chờ duyệt kế hoạch triển khai. Admin tìm sự kiện theo tên hoặc mã, xem số ghế theo suất và ngừng bán toàn bộ sự kiện khi cần. Khách đã giữ ghế vẫn có thể thanh toán trong hạn ban đầu. [Đặc tả 007](../specs/007-admin-events/spec.md) · [Kế hoạch 007](../specs/007-admin-events/plan.md)
 
 ## Cách theo dõi tiến độ
 

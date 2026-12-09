@@ -1,6 +1,6 @@
 # 007 · Quản trị sự kiện đã xuất bản
 
-**Chờ duyệt đặc tả** · 09/12/2026 · `feature/007-admin-events`
+**Đã duyệt đặc tả** · 09/12/2026 · [PR #50](https://github.com/Drista4real/event-ticket-booking/pull/50)
 
 Admin cần dừng bán một workshop trong khi một workshop khác trùng tên vẫn nhận khách. Trên cùng website đặt vé, admin vào `/admin`, đối chiếu mã sự kiện, người tổ chức và lịch, rồi quyết định có ngừng bán hay không. Khách đã giữ ghế có thể trả tiền trong hạn ghi trên đơn. Khách đã mua vé vẫn tìm được vé trong **Đơn của tôi**.
 
