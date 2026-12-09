@@ -106,7 +106,7 @@ export function CoverEditor({ access, path, initialVersion }: { access: Access, 
   return <section className="organizer-panel" aria-labelledby={id + '-title'}>
     <h2 id={id + '-title'}>Ảnh bìa</h2>
     {version
-      ? <CoverPreview key={version} access={access} path={path + '?v=' + encodeURIComponent(version)} />
+      ? <CoverPreview key={version} access={access} path={path} />
       : <p>Chưa có ảnh bìa.</p>}
     <form className="organizer-form" method="post" onSubmit={submit} aria-busy={busy}>
       <div className="organizer-field">

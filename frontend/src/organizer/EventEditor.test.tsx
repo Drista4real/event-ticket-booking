@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { OrganizerArea } from './OrganizerArea'
 
@@ -39,7 +39,7 @@ it('keeps the saved cover and draft information after an interrupted replacement
       expect(options.body).toBeInstanceOf(File)
       throw new TypeError('Upload interrupted')
     }
-    if (url.startsWith(coverPath)) return new Response(savedPhoto)
+    if (url === coverPath) return new Response(savedPhoto)
     throw new Error('Unexpected request: ' + url)
   }
   const first = openDraft(reply)
@@ -61,11 +61,17 @@ it('keeps the saved cover and draft information after an interrupted replacement
   expect(screen.getByLabelText<HTMLTextAreaElement>('Mô tả').value).toBe('Tự làm một chiếc ly')
 })
 
-it('shows a new cover after its upload succeeds and requests the saved version when reopening', async () => {
-  let coverVersion: string | null = null
+it('refreshes the saved cover from the same URL after replacing it and reopening', async () => {
+  let coverVersion = 'old-version'
+  let savedContent = 'old-image'
+  const reads: string[] = []
   const file = new File(['new-png'], 'cover.png', { type: 'image/png' })
+  const previewUrls = vi.fn()
+    .mockReturnValueOnce('blob:old-cover')
+    .mockReturnValueOnce('blob:new-cover')
+    .mockReturnValueOnce('blob:reopened-cover')
   vi.stubGlobal('URL', class extends URL {
-    static createObjectURL() { return 'blob:new-cover' }
+    static createObjectURL = previewUrls
     static revokeObjectURL() {}
   })
   const reply = (url: string, options: RequestInit) => {
@@ -73,18 +79,25 @@ it('shows a new cover after its upload succeeds and requests the saved version w
     if (url === coverPath && options.method === 'PUT') {
       expect(options.body).toBe(file)
       coverVersion = 'new-version'
+      savedContent = 'new-image'
       return Response.json({ version: coverVersion })
     }
-    if (url === coverPath + '?v=new-version' && coverVersion) return new Response(file)
+    if (url === coverPath && (options.method ?? 'GET') === 'GET') {
+      expect(options.cache).toBe('no-store')
+      reads.push(savedContent)
+      return new Response(savedContent, { headers: { 'Content-Type': 'image/png' } })
+    }
     throw new Error('Unexpected request: ' + url)
   }
   const first = openDraft(reply)
-  fireEvent.change(await screen.findByLabelText('Chọn ảnh bìa'), { target: { files: [file] } })
+  expect((await screen.findByRole('img', { name: 'Ảnh bìa đã lưu' })).getAttribute('src')).toBe('blob:old-cover')
+  fireEvent.change(screen.getByLabelText('Chọn ảnh bìa'), { target: { files: [file] } })
   fireEvent.click(screen.getByRole('button', { name: 'Tải ảnh lên' }))
-  expect((await screen.findByRole('img', { name: 'Ảnh bìa đã lưu' })).getAttribute('src')).toBe('blob:new-cover')
+  await waitFor(() => expect(screen.getByRole('img', { name: 'Ảnh bìa đã lưu' }).getAttribute('src')).toBe('blob:new-cover'))
   first.unmount()
   openDraft(reply)
-  expect((await screen.findByRole('img', { name: 'Ảnh bìa đã lưu' })).getAttribute('src')).toBe('blob:new-cover')
+  expect((await screen.findByRole('img', { name: 'Ảnh bìa đã lưu' })).getAttribute('src')).toBe('blob:reopened-cover')
+  expect(reads).toEqual(['old-image', 'new-image', 'new-image'])
 })
 
 interface Slot {
