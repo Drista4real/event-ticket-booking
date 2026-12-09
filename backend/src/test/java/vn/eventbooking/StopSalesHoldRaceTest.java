@@ -1,5 +1,6 @@
 package vn.eventbooking;
 
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -12,14 +13,16 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class StopSalesHoldRaceTest extends AdminEventsFixture {
+class StopSalesHoldRaceTest extends StoppedEventPaymentFixture {
     @Autowired TransactionTemplate transactions;
 
     @Test
-    void holdThatOwnsTheEventLockCommitsBeforeStop() throws Exception {
+    void holdThatOwnsTheEventLockCanStillPayAfterStop() throws Exception {
         var seatId = seat("A01");
         var receipt = new String[1];
         runAfterEventLock(() -> {
@@ -35,6 +38,21 @@ class StopSalesHoldRaceTest extends AdminEventsFixture {
                 .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
                 .andExpect(jsonPath("$.expiresAt").value(NOW.plusSeconds(600).toString()));
         assertThat(stopCount()).isOne();
+
+        var booking = UUID.fromString(receipt[0]);
+        var deadline = NOW.plusSeconds(600);
+        when(clock.instant()).thenReturn(deadline.minusSeconds(1));
+        var attempt = newAttempt(booking, "minh", "pay-winning-hold", deadline);
+        for (int replay = 0; replay < 2; replay++) {
+            mvc.perform(post(BOOKINGS + "/{id}/payments/{attempt}/simulate", booking, attempt)
+                    .header("Authorization", bearer("minh"))).andExpect(status().isNoContent());
+        }
+        paymentSummary(booking, "minh").andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookingStatus").value("CONFIRMED"))
+                .andExpect(jsonPath("$.expiresAt").value(deadline.toString()))
+                .andExpect(jsonPath("$.tickets.length()").value(1))
+                .andExpect(jsonPath("$.tickets[0].seatNumber").value("A01"));
+        assertThat(ticketCountForSession(earlySession)).isOne();
     }
 
     @Test
@@ -44,6 +62,7 @@ class StopSalesHoldRaceTest extends AdminEventsFixture {
                 () -> requestHold(earlySession, seatId, "minh"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EVENT_SALES_STOPPED"));
         assertThat(bookingCount(earlySession)).isZero();
+        assertThat(ticketCountForSession(earlySession)).isZero();
         assertThat(stopCount()).isOne();
     }
 
