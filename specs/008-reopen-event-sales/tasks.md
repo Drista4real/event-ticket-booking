@@ -41,16 +41,16 @@ Thực hiện theo bốn mốc của [kế hoạch](plan.md). Mỗi task kiểm 
 
 ## Mốc 4 · Tra lịch sử hai chu kỳ và nghiệm thu tích hợp (US3)
 
-- [ ] T018 [P] [US3] Trong `test/AdminSalesHistoryTest.java`, dựng AC-07–08 với hai admin độc lập, hai lý do, phát lại sau mất phản hồi, dừng lần 2 rồi gửi xác nhận cũ. Kiểm số dòng, người thắng, thời điểm và lý do ở mỗi revision.
-- [ ] T019 [P] [US3] Viết ca cho `frontend/src/admin/AdminArea.test.tsx` và `frontend/src/admin/ReopenSales.test.tsx`. Mở lại trang sau đăng nhập, đọc đủ quyết định V7 và 008, báo đã mở khi gửi trùng, buộc xem lại khi xác nhận cũ.
-- [ ] T020 [US3] Tại `main/admin/AdminEventsQuery.java`, trả danh sách lịch sử đầy đủ, thứ tự ổn định, thống nhất với revision và thống kê ghế của chi tiết. Kiểm không nhân số suất hoặc số ghế khi có bốn quyết định. Kiểm quyền đọc lịch sử kể cả truy cập trực tiếp.
-- [ ] T021 [US3] Hoàn thiện lịch sử trong `frontend/src/admin/AdminArea.tsx` và hành trình hai chu kỳ trong `frontend/e2e/admin-events.spec.ts`. Mỗi dòng có loại, người, giờ và lý do. Chỉ xác nhận mới sau khi tải lại mới được mở lần hai.
+- [x] T018 [P] [US3] Trong `test/AdminSalesHistoryTest.java`, dựng AC-07–08 với hai admin độc lập, hai lý do, phát lại sau mất phản hồi, dừng lần 2 rồi gửi xác nhận cũ. Kiểm số dòng, người thắng, thời điểm và lý do ở mỗi revision.
+- [x] T019 [P] [US3] Viết ca cho `frontend/src/admin/AdminArea.test.tsx` và `frontend/src/admin/ReopenSales.test.tsx`. Mở lại trang sau đăng nhập, đọc đủ quyết định V7 và 008, báo đã mở khi gửi trùng, buộc xem lại khi xác nhận cũ.
+- [x] T020 [US3] Tại `main/admin/AdminEventsQuery.java`, trả danh sách lịch sử đầy đủ, thứ tự ổn định, thống nhất với revision và thống kê ghế của chi tiết. Kiểm không nhân số suất hoặc số ghế khi có bốn quyết định. Kiểm quyền đọc lịch sử kể cả truy cập trực tiếp.
+- [x] T021 [US3] Hoàn thiện lịch sử trong `frontend/src/admin/AdminArea.tsx` và hành trình hai chu kỳ trong `frontend/e2e/admin-events.spec.ts`. Mỗi dòng có loại, người, giờ và lý do. Chỉ xác nhận mới sau khi tải lại mới được mở lần hai.
 
 ### Nghiệm thu và bàn giao
 
-- [ ] T022 Chạy Maven verify, Vitest, Vite build và Playwright theo `specs/008-reopen-event-sales/quickstart.md`. Ghi SHA và kết quả riêng cho hồi quy 001/002/005/006/007, đường dẫn cũ và AC-06 dùng hai giao dịch thật.
-- [ ] T023 Theo `specs/008-reopen-event-sales/quickstart.md`, kiểm trước/sau Flyway V8 trên Supabase dev có quyết định V7 và vé đối chứng. Kiểm bằng role runtime và role trình duyệt, đăng nhập hai admin, Mai, Lan và Minh, chạy các ca dev.
-- [ ] T024 Ghi kết quả AC-01–08, SC-01–03 và ca biên vào `specs/008-reopen-event-sales/quickstart.md`. Ghi phần kiểm ở máy, phần qua dev, dọn đúng lượt và đối chiếu lại dữ liệu ngoài lượt.
+- [x] T022 Chạy Maven verify, Vitest, Vite build và Playwright theo `specs/008-reopen-event-sales/quickstart.md`. Ghi SHA và kết quả riêng cho hồi quy 001/002/005/006/007, đường dẫn cũ và AC-06 dùng hai giao dịch thật.
+- [x] T023 Theo `specs/008-reopen-event-sales/quickstart.md`, kiểm trước/sau Flyway V8 trên Supabase dev có quyết định V7 và vé đối chứng. Kiểm bằng role runtime và role trình duyệt, đăng nhập hai admin, Mai, Lan và Minh, chạy các ca dev.
+- [x] T024 Ghi kết quả AC-01–08, SC-01–03 và ca biên vào `specs/008-reopen-event-sales/quickstart.md`. Ghi phần kiểm ở máy, phần qua dev, dọn đúng lượt và đối chiếu lại dữ liệu ngoài lượt.
 
 **Đạt mốc** khi lịch sử AC-07–08 cho đúng 2 rồi 4 dòng, SC-03 qua, cả ba tiêu chí thành công có bằng chứng và hoàn tất kiểm dữ liệu sau dọn.
 

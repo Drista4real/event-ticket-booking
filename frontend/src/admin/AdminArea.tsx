@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { readResource, ResourceRequestError, type Access } from '../api/CatalogList'
 import { showTime } from '../bookings/format'
 import { organizerName, sessionTime, type EventDetail, type EventSummary, type SaleStatus } from './adminEvent'
@@ -102,6 +102,7 @@ function EventDetails({ access, eventId }: { access: Access; eventId: string }) 
   const { state, reload, replace } = useAdminRead<EventDetail>(path, access)
   const heading = useRef<HTMLHeadingElement>(null)
   const historyHeading = useRef<HTMLHeadingElement>(null)
+  const historyTitle = useId()
   const feedback = useRef<HTMLParagraphElement>(null)
   const [resolution, setResolution] = useState<{ token: string; notice: string; stopped: boolean }>()
   const notice = resolution?.token === access.token ? resolution.notice : ''
@@ -135,13 +136,19 @@ function EventDetails({ access, eventId }: { access: Access; eventId: string }) 
         replace(latest)
         setResolution({ token: access.token, notice, stopped: !event.stop && Boolean(latest.stop) })
       }} />}
-    {event?.stop && <section className="admin-history">
-      <h2 ref={historyHeading} tabIndex={-1}>Lịch sử ngừng bán</h2>
-      <dl className="admin-event-meta">
-        <dt>Người thực hiện</dt><dd><code>{event.stop.adminSubject}</code></dd>
-        <dt>Thời điểm</dt><dd><time dateTime={event.stop.stoppedAt}>{showTime.format(new Date(event.stop.stoppedAt))}</time></dd>
-        <dt>Lý do</dt><dd>{event.stop.reason}</dd>
-      </dl>
+    {event && <section className="admin-history">
+      <h2 id={historyTitle} ref={historyHeading} tabIndex={-1}>Lịch sử bán vé</h2>
+      {event.history.length === 0 ? <p>Chưa có lần ngừng hay mở bán lại.</p> :
+        <ol aria-labelledby={historyTitle}>
+          {event.history.map(decision => <li key={decision.revision}>
+            <p><strong>{decision.kind === 'STOP' ? 'Ngừng bán' : 'Mở bán lại'}</strong></p>
+            <dl className="admin-event-meta">
+              <dt>Người thực hiện</dt><dd><code>{decision.adminSubject}</code></dd>
+              <dt>Thời điểm</dt><dd><time dateTime={decision.decidedAt}>{showTime.format(new Date(decision.decidedAt))}</time></dd>
+              <dt>Lý do</dt><dd>{decision.reason}</dd>
+            </dl>
+          </li>)}
+        </ol>}
     </section>}
   </section>
 }

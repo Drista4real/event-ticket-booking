@@ -8,13 +8,15 @@ const name = 'Workshop in tranh nổi'
 const decision = { eventId, adminSubject: '61ef4574-524b-4ab4-8292-bc7bcbb2bbe3',
   stoppedAt: '2027-01-20T11:41:00Z', reason: 'Workshop trùng' }
 const event = { eventId, name, organizer: { subject: 'mai', displayName: 'Mai' }, saleStatus: 'OPEN',
-  asOf: '2027-01-20T11:40:00Z', stop: null, revision: 0, sessions: [
+  asOf: '2027-01-20T11:40:00Z', stop: null, revision: 0, history: [], sessions: [
     { sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', available: 20, held: 0, sold: 0,
       saleStatus: 'OPEN', eligibleIfReopened: true },
     { sessionId: 'late', startsAt: '2027-01-20T14:00:00Z', available: 12, held: 0, sold: 0,
       saleStatus: 'OPEN', eligibleIfReopened: true },
   ] }
 const stopped = { ...event, saleStatus: 'STOPPED', stop: decision, revision: 1,
+  history: [{ eventId, revision: 1, kind: 'STOP', adminSubject: decision.adminSubject,
+    decidedAt: decision.stoppedAt, reason: decision.reason }],
   sessions: event.sessions.map(session => ({ ...session, saleStatus: 'CLOSED' })) }
 
 const dialogPrototype = HTMLDialogElement.prototype
@@ -96,7 +98,7 @@ it.each([
   await screen.findByText(notice)
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Ngừng bán' })).toBeNull()
-  expect(screen.getByText('Lịch sử ngừng bán')).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'Lịch sử bán vé' })).toBeDefined()
   expect(screen.getByText(decision.reason)).toBeDefined()
   expect(screen.getByText(decision.adminSubject)).toBeDefined()
   expect(screen.getAllByText('Đã đóng bán')).toHaveLength(2)

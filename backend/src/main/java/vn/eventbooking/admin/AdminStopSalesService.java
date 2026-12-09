@@ -1,5 +1,7 @@
 package vn.eventbooking.admin;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -32,7 +34,13 @@ class AdminStopSalesService {
         }
     }
 
-    record Decision(UUID eventId, long revision, Kind kind, UUID adminSubject, Instant decidedAt, String reason) {}
+    record Decision(UUID eventId, long revision, Kind kind, UUID adminSubject, Instant decidedAt, String reason) {
+        static Decision read(UUID eventId, ResultSet row) throws SQLException {
+            return new Decision(eventId, row.getLong("revision"), Kind.valueOf(row.getString("kind")),
+                    row.getObject("admin_subject", UUID.class), row.getObject("decided_at", OffsetDateTime.class).toInstant(),
+                    row.getString("reason"));
+        }
+    }
     record Result(boolean created, Decision decision) {}
 
     private final JdbcTemplate jdbc;
@@ -83,9 +91,7 @@ class AdminStopSalesService {
         return jdbc.query("""
                 SELECT revision, kind, admin_subject, decided_at, reason
                 FROM booking_app.current_event_sales_decisions WHERE event_id=?
-                """, row -> row.next() ? new Decision(eventId, row.getLong("revision"),
-                Kind.valueOf(row.getString("kind")), row.getObject("admin_subject", UUID.class),
-                row.getObject("decided_at", OffsetDateTime.class).toInstant(), row.getString("reason")) : null, eventId);
+                """, row -> row.next() ? Decision.read(eventId, row) : null, eventId);
     }
 
     private boolean hasEligibleSession(UUID eventId, OffsetDateTime asOf) {

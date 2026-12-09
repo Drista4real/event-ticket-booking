@@ -10,16 +10,23 @@ const stoppedAt = '2027-01-20T11:20:00Z'
 const asOf = '2027-01-20T11:30:00Z'
 const stop = { eventId, adminSubject: '61ef4574-524b-4ab4-8292-bc7bcbb2bbe3',
   stoppedAt, reason: 'Chờ xác nhận địa điểm' }
+const firstStop = { eventId, revision: 1, kind: 'STOP', adminSubject: stop.adminSubject,
+  decidedAt: stoppedAt, reason: stop.reason }
+const decision = { eventId, revision: 2, kind: 'REOPEN', adminSubject: 'second-admin', decidedAt: asOf, reason }
+const secondStop = { ...stop, stoppedAt: '2027-01-20T11:31:00Z', reason: 'Kiểm tra thiết bị' }
+const thirdDecision = { ...firstStop, revision: 3, decidedAt: secondStop.stoppedAt, reason: secondStop.reason }
+const fourthDecision = { ...decision, revision: 4, decidedAt: '2027-01-20T11:32:00Z', reason: 'Thiết bị đã sẵn sàng' }
 const sessions = [
   { sessionId: 'past', startsAt: '2027-01-20T10:00:00Z', eligibleIfReopened: false },
   { sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', eligibleIfReopened: true },
   { sessionId: 'late', startsAt: '2027-01-20T14:00:00Z', eligibleIfReopened: false },
 ].map(session => ({ ...session, saleStatus: 'CLOSED', available: 0, held: 1, sold: 2 }))
 const stopped = { eventId, name: 'Workshop làm gốm', organizer: { subject: 'mai', displayName: 'Mai' },
-  saleStatus: 'STOPPED', asOf, revision: 1, stop, sessions }
-const reopened = { ...stopped, saleStatus: 'OPEN', revision: 2, stop: null,
+  saleStatus: 'STOPPED', asOf, revision: 1, stop, sessions, history: [firstStop] }
+const reopened = { ...stopped, saleStatus: 'OPEN', revision: 2, stop: null, history: [firstStop, decision],
   sessions: sessions.map(session => session.eligibleIfReopened ? { ...session, saleStatus: 'OPEN', available: 5 } : session) }
-const decision = { eventId, revision: 2, kind: 'REOPEN', adminSubject: stop.adminSubject, decidedAt: asOf, reason }
+const stoppedAgain = { ...stopped, asOf: thirdDecision.decidedAt, revision: 3, stop: secondStop,
+  history: [...reopened.history, thirdDecision] }
 const noEligible = { ...stopped, asOf: sessions[1].startsAt,
   sessions: sessions.map(session => ({ ...session, eligibleIfReopened: false })) }
 
@@ -114,6 +121,10 @@ it.each([
   expect(within(table.getByRole('row', { name: /19:00/ })).getByText('Đang mở bán')).toBeDefined()
   expect(within(table.getByRole('row', { name: /19:00/ })).getByText('5')).toBeDefined()
   expect(table.getAllByText('Đã đóng bán')).toHaveLength(2)
+  const history = within(screen.getByRole('list', { name: 'Lịch sử bán vé' })).getAllByRole('listitem')
+  expect(history).toHaveLength(2)
+  expect(within(history[1]).getByText('second-admin')).toBeDefined()
+  expect(within(history[1]).getByText(reason)).toBeDefined()
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([path, reopenPath, path])
 })
 
@@ -141,22 +152,30 @@ it('requires a fresh confirmation and the current revision after a stale respons
       submitted.push(JSON.parse(String(init.body)))
       return submitted.length === 1
         ? Response.json({ code: 'SALES_STATE_CHANGED' }, { status: 409 })
-        : Response.json({ ...decision, revision: 4 }, { status: 201 })
+        : Response.json(fourthDecision, { status: 201 })
     }
     expect(url).toBe(path)
     switch (submitted.length) {
-      case 1: return Response.json({ ...stopped, revision: 3 })
-      case 2: return Response.json({ ...reopened, revision: 4 })
+      case 1: return Response.json(stoppedAgain)
+      case 2: return Response.json({ ...reopened, revision: 4, asOf: fourthDecision.decidedAt,
+        history: [...stoppedAgain.history, fourthDecision] })
       default: return Response.json(stopped)
     }
   })
   confirm(await open(), 'Xác nhận cũ')
   await screen.findByText('Trạng thái bán đã thay đổi. Hãy xem lại trước khi xác nhận.')
+  const rows = () => within(screen.getByRole('list', { name: 'Lịch sử bán vé' })).getAllByRole('listitem')
+  expect(rows()).toHaveLength(3)
+  expect(within(rows()[2]).getByText(secondStop.reason)).toBeDefined()
+  expect(screen.queryByText('Xác nhận cũ')).toBeNull()
   const fresh = await open()
   expect(formField(fresh).value).toBe('')
-  confirm(fresh, reason)
+  confirm(fresh, fourthDecision.reason)
   await screen.findByText('Đã mở bán lại sự kiện.')
-  expect(submitted).toEqual([{ reason: 'Xác nhận cũ', expectedRevision: 1 }, { reason, expectedRevision: 3 }])
+  expect(rows()).toHaveLength(4)
+  expect(within(rows()[3]).getByText(fourthDecision.reason)).toBeDefined()
+  expect(submitted).toEqual([{ reason: 'Xác nhận cũ', expectedRevision: 1 },
+    { reason: fourthDecision.reason, expectedRevision: 3 }])
   expect(fetcher.mock.calls.filter(([url]) => url === reopenPath)).toHaveLength(2)
 })
 
@@ -197,7 +216,7 @@ it('discards a pending response and clears the form when the session changes', a
     }
     expect(url).toBe(path)
     const token = new Headers(init.headers).get('Authorization')
-    return Response.json(token === 'Bearer next-admin' ? { ...stopped, revision: 3 } : stopped)
+    return Response.json(token === 'Bearer next-admin' ? stoppedAgain : stopped)
   })
   confirm(await open(), 'Chỉ có ở phiên cũ')
   view.rerender(<AdminArea access={{ ...access, token: 'next-admin' }} eventId={eventId} />)

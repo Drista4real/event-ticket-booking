@@ -15,12 +15,22 @@ export interface StopDecision {
   reason: string
 }
 
+export interface SalesDecision {
+  eventId: string
+  revision: number
+  kind: 'STOP' | 'REOPEN'
+  adminSubject: string
+  decidedAt: string
+  reason: string
+}
+
 export interface EventDetail extends EventSummary {
   asOf: string
   revision: number
   sessions: { sessionId: string; startsAt: string; available: number; held: number; sold: number;
     saleStatus: 'OPEN' | 'CLOSED'; eligibleIfReopened: boolean }[]
   stop: StopDecision | null
+  history: SalesDecision[]
 }
 
 export const sessionTime = new Intl.DateTimeFormat('vi-VN', {
