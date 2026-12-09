@@ -12,9 +12,11 @@ const detailHash = '#/admin/events/' + maiEvent
 const mai = { eventId: maiEvent, name: workshop, organizer: { subject: 'mai-id', displayName: 'Mai' }, saleStatus: 'OPEN' }
 const an = { ...mai, eventId: anEvent, organizer: { subject: 'an-id', displayName: null } }
 
-const stats = (expired = false) => ({ ...mai, stop: null, asOf: '2027-01-20T11:40:00Z', sessions: [
-  { sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', saleStatus: 'OPEN', available: expired ? 19 : 18, held: expired ? 0 : 1, sold: 1 },
-  { sessionId: 'late', startsAt: '2027-01-20T14:00:00Z', saleStatus: 'CLOSED', available: 12, held: 0, sold: 0 },
+const stats = (expired = false) => ({ ...mai, stop: null, revision: 0, asOf: '2027-01-20T11:40:00Z', sessions: [
+  { sessionId: 'early', startsAt: '2027-01-20T12:00:00Z', saleStatus: 'OPEN', eligibleIfReopened: true,
+    available: expired ? 19 : 18, held: expired ? 0 : 1, sold: 1 },
+  { sessionId: 'late', startsAt: '2027-01-20T14:00:00Z', saleStatus: 'CLOSED', eligibleIfReopened: false,
+    available: 12, held: 0, sold: 0 },
 ] })
 let clientCount = 0
 afterEach(() => {

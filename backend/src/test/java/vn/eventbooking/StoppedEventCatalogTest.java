@@ -1,5 +1,6 @@
 package vn.eventbooking;
 
+import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.UUID;
 
@@ -115,6 +116,57 @@ class StoppedEventCatalogTest extends AdminEventsFixture {
                 .andExpect(jsonPath("$.code").value("EVENT_SALES_STOPPED"));
         read(ADMIN_EVENTS + "/" + event, "admin").andExpect(jsonPath("$.stop.reason").value("Dừng lần hai"));
         read(bookingPath, "lan").andExpect(jsonPath("$.eventSalesStopped").value(true));
+    }
+
+    @Test
+    void reopeningRestoresOldLinksAndOnlyEligibleSessionsCanTakeHolds() throws Exception {
+        UUID past = pastSession();
+        UUID a01 = seat("A01");
+        jdbc.update("UPDATE booking_app.event_sessions SET starts_at=?, sale_status='CLOSED' WHERE id=?",
+                OffsetDateTime.parse("2027-01-20T11:45:00Z"), lateSession);
+        String cover = uploadCover();
+        stop(event, "admin", "Tạm dừng").andExpect(status().isCreated());
+        stop(ansEvent, "admin", "Cần xác nhận").andExpect(status().isCreated());
+        mvc.perform(get(PUBLIC)).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(cover)).andExpect(status().isNotFound());
+        assertGone(mvc.perform(get(publicSeatPath(earlySession.toString()))));
+
+        reopen(event, "admin", 1, "Đã sẵn sàng").andExpect(status().isCreated());
+        mvc.perform(get(PUBLIC)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].eventId").value(event))
+                .andExpect(jsonPath("$[0].nextStartsAt").value(EARLY));
+        catalog().andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessions.length()").value(1))
+                .andExpect(jsonPath("$.sessions[0].sessionId").value(earlySession.toString()))
+                .andExpect(jsonPath("$.nextStartsAt").value(EARLY));
+        mvc.perform(get(cover)).andExpect(status().isOk()).andExpect(content().bytes(PNG));
+        read(LEGACY_EVENTS, "minh")
+                .andExpect(jsonPath("$[*].eventId", hasItem(event)))
+                .andExpect(jsonPath("$[*].eventId", not(hasItem(ansEvent))));
+        read(LEGACY_EVENTS + "/" + event + "/sessions", "minh")
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].sessionId").value(earlySession.toString()));
+        read("/api/v1/demo/catalog/events/" + event, "minh").andExpect(status().isNotFound());
+        read("/api/v1/demo/catalog/events/" + demo, "minh").andExpect(status().isOk());
+        assertGone(mvc.perform(get(PUBLIC + "/" + ansEvent)));
+
+        for (UUID closed : new UUID[]{past, lateSession}) {
+            mvc.perform(get(publicSeatPath(closed.toString()))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.saleStatus").value("CLOSED")).andExpect(jsonPath("$.seats").isEmpty());
+            read("/api/v1/sessions/" + closed + "/seats", "minh").andExpect(status().isOk())
+                    .andExpect(jsonPath("$.saleStatus").value("CLOSED"));
+            requestHold(closed, a01, "minh").andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("SESSION_CLOSED"));
+            assertThat(bookingCount(closed)).isZero();
+        }
+        mvc.perform(get(publicSeatPath(earlySession.toString()))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.saleStatus").value("OPEN"));
+        read("/api/v1/sessions/" + earlySession + "/seats", "minh").andExpect(status().isOk())
+                .andExpect(jsonPath("$.saleStatus").value("OPEN"));
+        requestHold(earlySession, a01, "minh").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sessionId").value(earlySession.toString()));
+        assertThat(bookingCount(earlySession)).isOne();
     }
 
     @Test

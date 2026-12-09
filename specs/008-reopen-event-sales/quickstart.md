@@ -72,3 +72,20 @@ Kiểm ngày 09/12/2026 trên PostgreSQL 17.12 qua Testcontainers. Trước khi 
 | Maven verify với `-Dtest.postgres.image=postgres:17.12-alpine` | 133/133 đạt, gồm nâng V7 lên V8, ngừng bán đồng thời, giữ ghế và thanh toán. |
 | Vitest và Vite build | 62/62 đạt, đóng gói frontend thành công. |
 | Playwright với Edge, 2 workers | 12/12 đạt. Ca đổi Lan sang Minh đạt thêm 3 lượt liên tiếp sau khi bổ sung bước chờ đăng xuất trong bài kiểm. |
+
+## Kết quả mốc 2 · T006–T012
+
+Kiểm ngày 09/12/2026 trên PostgreSQL 17.12 qua Testcontainers và trên Edge cục bộ. Các ca RED ban đầu báo thiếu API mở bán lại, dữ liệu xem trước và nút mở bán lại. Sau khi triển khai, cả API lẫn trình duyệt cho kết quả dưới đây.
+
+| Ca | Kết quả |
+|---|---|
+| AC-01 và SC-01 | Admin đối chiếu tên, mã đầy đủ và người tổ chức, rồi mở đúng workshop của Mai. Workshop trùng tên của An vẫn ngừng bán. Trang chủ, chi tiết, ảnh và link cũ của Mai dùng lại được. Minh giữ A01 lúc 19:00 và nhận 1 đơn. Suất đã qua giờ và suất đã đóng đều trả `SESSION_CLOSED` khi gửi từ trang cũ và tạo 0 đơn. |
+| AC-02 | Hủy hoặc để lý do trống không gửi yêu cầu từ form. Phiên thiếu hoặc hết hạn nhận 401, khách và người tổ chức nhận 403. Sự kiện ngoài phạm vi nhận 404. Dữ liệu nhập sai nhận 400 và không tạo quyết định. |
+| AC-03 | Xem trước thấy suất cuối còn đủ điều kiện, nhưng xác nhận đúng giờ bắt đầu nhận `NO_ELIGIBLE_SESSION` và tạo 0 quyết định. Ca chỉ còn suất đóng cho cùng kết quả. Nếu suất vẫn hợp lệ theo lịch nhưng toàn bộ ghế đang giữ hoặc đã bán, admin mở được sự kiện và khách thấy đúng tình trạng ghế. |
+| Xác nhận và gửi lại | Gửi lại cho cùng lần dừng trả quyết định đã ghi. Sau khi dừng lần hai, yêu cầu mở cũ bị từ chối. Xác nhận mới dùng đúng revision và mở được. Form đọc lại trạng thái sau khi mất phản hồi và bỏ phản hồi cũ khi đổi phiên. |
+
+| Kiểm thử | Kết quả |
+|---|---|
+| Maven verify với `-Dtest.postgres.image=postgres:17.12-alpine` | 141/141 đạt. |
+| Vitest và Vite build | 70/70 đạt và đóng gói thành công. |
+| Playwright với Edge, 2 workers | 13/13 đạt, gồm ca tải lại trang chủ sau mở bán và thử cả ba link ghế. |

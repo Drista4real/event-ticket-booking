@@ -80,6 +80,29 @@ abstract class AdminEventsFixture extends OrganizerPublishFixture {
         return mvc.perform(stopRequest(id, reason).header("Authorization", bearer(token)));
     }
 
+    MockHttpServletRequestBuilder reopenRequest(String id, String body) {
+        return post(ADMIN_EVENTS + "/{id}/reopen-sales", id).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    ResultActions reopen(String id, String token, long revision, String reason) throws Exception {
+        return mvc.perform(reopenRequest(id, """
+                {"reason":"%s","expectedRevision":%d}
+                """.formatted(reason, revision)).header("Authorization", bearer(token)));
+    }
+
+    UUID pastSession() {
+        UUID sessionId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO booking_app.event_sessions (id, event_id, starts_at, sale_status)
+                VALUES (?, ?, ?, 'OPEN')
+                """, sessionId, UUID.fromString(event), OffsetDateTime.ofInstant(NOW.minusSeconds(5400), ZoneOffset.UTC));
+        jdbc.update("""
+                INSERT INTO booking_app.session_seats (id, session_id, seat_id, price)
+                VALUES (gen_random_uuid(), ?, ?, 150000)
+                """, sessionId, seat("A01"));
+        return sessionId;
+    }
+
     ResultActions requestHold(UUID sessionId, UUID seatId, String token) throws Exception {
         return mvc.perform(post("/api/v1/sessions/{id}/holds", sessionId)
                 .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)

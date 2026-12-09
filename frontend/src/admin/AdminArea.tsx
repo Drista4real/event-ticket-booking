@@ -1,33 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { readResource, ResourceRequestError, type Access } from '../api/CatalogList'
 import { showTime } from '../bookings/format'
+import { organizerName, sessionTime, type EventDetail, type EventSummary, type SaleStatus } from './adminEvent'
 import { adminEventHref, adminHref } from './adminRoutes'
-import { StopSales, type StopDecision } from './StopSales'
+import { ReopenSales } from './ReopenSales'
+import { StopSales } from './StopSales'
 import './admin.css'
 
 const eventsPath = '/admin/events'
 const saleLabels = { OPEN: 'Đang mở bán', CLOSED: 'Đã đóng bán', STOPPED: 'Đã ngừng bán' }
-type SaleStatus = keyof typeof saleLabels
-type Organizer = { subject: string; displayName: string | null }
-
-interface EventSummary {
-  eventId: string
-  name: string
-  organizer: Organizer | null
-  saleStatus: SaleStatus
-}
-
-interface EventDetail extends EventSummary {
-  asOf: string
-  sessions: { sessionId: string; startsAt: string; available: number; held: number; sold: number;
-    saleStatus: 'OPEN' | 'CLOSED' }[]
-  stop: StopDecision | null
-}
-
-const date = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-})
 const number = new Intl.NumberFormat('vi-VN')
 
 type Load<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error'; code?: number }
@@ -68,10 +49,6 @@ function LoadMessage({ state, retry }: { state: Load<unknown>; retry: () => void
   </div>
 }
 
-function OrganizerName({ organizer }: { organizer: Organizer | null }) {
-  return organizer?.displayName ?? organizer?.subject ?? 'Chưa có thông tin người tổ chức'
-}
-
 function SaleBadge({ status }: { status: SaleStatus }) {
   return <span className="admin-sale-status" data-status={status}>{saleLabels[status]}</span>
 }
@@ -110,7 +87,7 @@ function EventList({ access }: AdminProps) {
             <a href={adminEventHref(event.eventId)}>{event.name}</a>
             <dl className="admin-result-meta">
               <dt>Mã sự kiện</dt><dd><code>{event.eventId}</code></dd>
-              <dt>Người tổ chức</dt><dd><OrganizerName organizer={event.organizer} /></dd>
+              <dt>Người tổ chức</dt><dd>{organizerName(event.organizer)}</dd>
             </dl>
           </div>
           <SaleBadge status={event.saleStatus} />
@@ -125,17 +102,22 @@ function EventDetails({ access, eventId }: { access: Access; eventId: string }) 
   const { state, reload, replace } = useAdminRead<EventDetail>(path, access)
   const heading = useRef<HTMLHeadingElement>(null)
   const historyHeading = useRef<HTMLHeadingElement>(null)
-  const [stopNotice, setStopNotice] = useState('')
+  const feedback = useRef<HTMLParagraphElement>(null)
+  const [resolution, setResolution] = useState<{ token: string; notice: string; stopped: boolean }>()
+  const notice = resolution?.token === access.token ? resolution.notice : ''
   useEffect(() => { heading.current?.focus() }, [])
-  useEffect(() => { if (stopNotice) historyHeading.current?.focus() }, [stopNotice])
+  useEffect(() => {
+    if (notice) (resolution?.stopped ? historyHeading.current : feedback.current)?.focus()
+  }, [resolution, notice])
   const event = state.status === 'ready' ? state.data : undefined
+  const SalesAction = event?.stop ? ReopenSales : StopSales
 
   return <section className="admin-area">
     <a className="catalog-back" href={adminHref}>‹ Danh sách sự kiện</a>
     <h1 ref={heading} tabIndex={-1}>{event?.name ?? 'Chi tiết sự kiện'}</h1>
     {event && <dl className="admin-event-meta">
       <dt>Mã sự kiện</dt><dd><code>{event.eventId}</code></dd>
-      <dt>Người tổ chức</dt><dd><OrganizerName organizer={event.organizer} /></dd>
+      <dt>Người tổ chức</dt><dd>{organizerName(event.organizer)}</dd>
       <dt>Tình trạng</dt><dd><SaleBadge status={event.saleStatus} /></dd>
     </dl>}
     {state.status !== 'error' && <div className="admin-stats-tools">
@@ -147,15 +129,13 @@ function EventDetails({ access, eventId }: { access: Access; eventId: string }) 
     </div>}
     <LoadMessage state={state} retry={reload} />
     {event && <EventStats sessions={event.sessions} />}
-    {event && !event.stop && <StopSales access={access} path={path} eventId={eventId}
-      name={event.name} sessionCount={event.sessions.length} onReadDenied={reload}
-      onStopped={(stop, notice) => {
-        replace({ ...event, stop, saleStatus: 'STOPPED',
-          sessions: event.sessions.map(session => ({ ...session, saleStatus: 'CLOSED' })) })
-        setStopNotice(notice)
+    {notice && <p ref={feedback} role="status" tabIndex={-1}>{notice}</p>}
+    {event && <SalesAction key={event.revision} access={access} path={path} event={event} onReadDenied={reload}
+      onResolved={(latest, notice) => {
+        replace(latest)
+        setResolution({ token: access.token, notice, stopped: !event.stop && Boolean(latest.stop) })
       }} />}
     {event?.stop && <section className="admin-history">
-      {stopNotice && <p role="status">{stopNotice}</p>}
       <h2 ref={historyHeading} tabIndex={-1}>Lịch sử ngừng bán</h2>
       <dl className="admin-event-meta">
         <dt>Người thực hiện</dt><dd><code>{event.stop.adminSubject}</code></dd>
@@ -179,7 +159,7 @@ function EventStats({ sessions }: Pick<EventDetail, 'sessions'>) {
         <th scope="col">Đã bán</th>
       </tr></thead>
       <tbody>{sessions.map(session => <tr key={session.sessionId}>
-        <th scope="row"><time dateTime={session.startsAt}>{date.format(new Date(session.startsAt))}</time></th>
+        <th scope="row"><time dateTime={session.startsAt}>{sessionTime.format(new Date(session.startsAt))}</time></th>
         <td><SaleBadge status={session.saleStatus} /></td>
         <td>{number.format(session.available)}</td>
         <td>{number.format(session.held)}</td>
@@ -190,5 +170,5 @@ function EventStats({ sessions }: Pick<EventDetail, 'sessions'>) {
 }
 
 export default function AdminArea({ access, eventId }: AdminProps) {
-  return eventId ? <EventDetails access={access} eventId={eventId} /> : <EventList access={access} />
+  return eventId ? <EventDetails key={eventId} access={access} eventId={eventId} /> : <EventList access={access} />
 }

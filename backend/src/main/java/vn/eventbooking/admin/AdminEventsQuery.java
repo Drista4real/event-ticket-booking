@@ -24,8 +24,9 @@ class AdminEventsQuery {
     record Organizer(UUID subject, String displayName) {}
     record Event(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus) {}
     record Detail(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus, Instant asOf,
-                  List<Session> sessions, Stop stop) {}
-    record Session(UUID sessionId, Instant startsAt, SaleStatus saleStatus, long available, long held, long sold) {}
+                  List<Session> sessions, Stop stop, long revision) {}
+    record Session(UUID sessionId, Instant startsAt, SaleStatus saleStatus, long available, long held, long sold,
+                   boolean eligibleIfReopened) {}
     record Stop(UUID eventId, UUID adminSubject, Instant stoppedAt, String reason) {
         static Stop read(UUID eventId, ResultSet row) throws SQLException {
             UUID actor = row.getObject("admin_subject", UUID.class);
@@ -38,7 +39,7 @@ class AdminEventsQuery {
             FROM booking_app.events e
             LEFT JOIN booking_app.organizer_events o ON o.id=e.id AND o.state='PUBLISHED'
             LEFT JOIN booking_app.organizer_accounts a ON a.subject=o.owner_subject
-            LEFT JOIN booking_app.current_event_sales_decisions st ON st.event_id=e.id AND st.kind='STOP'
+            LEFT JOIN booking_app.current_event_sales_decisions d ON d.event_id=e.id
             """;
 
     private final JdbcTemplate jdbc;
@@ -52,7 +53,7 @@ class AdminEventsQuery {
     List<Event> search(String query) {
         String sql = """
                 SELECT e.id AS event_id, e.name, o.owner_subject, a.display_name,
-                    CASE WHEN st.event_id IS NOT NULL THEN 'STOPPED'
+                    CASE WHEN d.kind='STOP' THEN 'STOPPED'
                          WHEN EXISTS (SELECT 1 FROM booking_app.event_sessions s
                                       WHERE s.event_id=e.id AND s.sale_status='OPEN' AND s.starts_at>?)
                          THEN 'OPEN' ELSE 'CLOSED' END AS sale_status
@@ -76,7 +77,8 @@ class AdminEventsQuery {
         Instant asOf = now();
         return jdbc.query("""
                 SELECT e.id AS event_id, e.name, o.owner_subject, a.display_name,
-                    st.admin_subject, st.decided_at, st.reason, s.id AS session_id, s.starts_at, s.sale_status,
+                    d.kind, COALESCE(d.revision, 0) AS revision, d.admin_subject, d.decided_at, d.reason,
+                    s.id AS session_id, s.starts_at, s.sale_status,
                     counts.capacity, counts.held, counts.sold
                 """ + EVENT_SOURCE + """
                 LEFT JOIN booking_app.event_sessions s ON s.event_id=e.id
@@ -91,20 +93,22 @@ class AdminEventsQuery {
         UUID eventId = rows.getObject("event_id", UUID.class);
         String name = rows.getString("name");
         Organizer organizer = organizer(rows);
-        Stop stop = Stop.read(eventId, rows);
+        long revision = rows.getLong("revision");
+        Stop stop = "STOP".equals(rows.getString("kind")) ? Stop.read(eventId, rows) : null;
         SaleStatus eventStatus = stop == null ? SaleStatus.CLOSED : SaleStatus.STOPPED;
         var sessions = new ArrayList<Session>();
         do {
             UUID id = rows.getObject("session_id", UUID.class);
             if (id == null) break;
             Instant startsAt = rows.getObject("starts_at", OffsetDateTime.class).toInstant();
-            boolean open = stop == null && "OPEN".equals(rows.getString("sale_status")) && startsAt.isAfter(asOf);
+            boolean eligible = "OPEN".equals(rows.getString("sale_status")) && startsAt.isAfter(asOf);
+            boolean open = stop == null && eligible;
             SaleStatus sessionStatus = open ? SaleStatus.OPEN : SaleStatus.CLOSED;
             if (open) eventStatus = SaleStatus.OPEN;
             var seats = SessionSeatCounts.read(rows);
-            sessions.add(new Session(id, startsAt, sessionStatus, seats.available(), seats.held(), seats.sold()));
+            sessions.add(new Session(id, startsAt, sessionStatus, seats.available(), seats.held(), seats.sold(), eligible));
         } while (rows.next());
-        return new Detail(eventId, name, organizer, eventStatus, asOf, List.copyOf(sessions), stop);
+        return new Detail(eventId, name, organizer, eventStatus, asOf, List.copyOf(sessions), stop, revision);
     }
 
     private static Organizer organizer(ResultSet row) throws SQLException {

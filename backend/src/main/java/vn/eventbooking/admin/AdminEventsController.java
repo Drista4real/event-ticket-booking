@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import vn.eventbooking.admin.AdminStopSalesService.Kind;
 import vn.eventbooking.booking.api.ApiIds;
 
 @RestController
@@ -46,6 +48,21 @@ class AdminEventsController {
     @PostMapping("/{eventId}/stop-sales")
     ResponseEntity<?> stop(Principal principal, @PathVariable String eventId,
                            @RequestBody(required = false) JsonNode body) {
+        return change(principal, eventId, body, Kind.STOP);
+    }
+
+    @PostMapping("/{eventId}/reopen-sales")
+    ResponseEntity<?> reopen(Principal principal, @PathVariable String eventId,
+                             @RequestBody(required = false) JsonNode body) {
+        return change(principal, eventId, body, Kind.REOPEN);
+    }
+
+    @ExceptionHandler(AdminStopSalesService.Conflict.class)
+    ResponseEntity<Map<String, String>> decisionConflict(AdminStopSalesService.Conflict conflict) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("code", conflict.code().name()));
+    }
+
+    private ResponseEntity<?> change(Principal principal, String eventId, JsonNode body, Kind kind) {
         UUID admin = UUID.fromString(principal.getName());
         access.requireAdmin(admin);
         UUID event = eventCode(eventId);
@@ -53,12 +70,26 @@ class AdminEventsController {
         if (reason.isEmpty() || reason.indexOf('\0') >= 0) {
             return ResponseEntity.badRequest().body(Map.of("field", "reason"));
         }
-        var result = sales.stop(event, admin, reason);
-        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.decision());
+        JsonNode revision = body.get("expectedRevision");
+        boolean legacyStop = kind == Kind.STOP && revision == null;
+        if (!legacyStop && !validRevision(revision)) {
+            return ResponseEntity.badRequest().body(Map.of("field", "expectedRevision"));
+        }
+        var result = sales.change(event, admin, reason, legacyStop ? 0 : revision.longValue(), kind);
+        var decision = result.decision();
+        Object response = kind == Kind.STOP
+                ? new AdminEventsQuery.Stop(event, decision.adminSubject(), decision.decidedAt(), decision.reason())
+                : decision;
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(response);
+    }
+
+    private static boolean validRevision(JsonNode revision) {
+        return revision != null && revision.isIntegralNumber() && revision.canConvertToLong() && revision.longValue() >= 0;
     }
 
     private static String reasonFrom(JsonNode body) {
-        if (body == null || !body.isObject() || body.size() != 1 || !body.path("reason").isString()) {
+        if (body == null || !body.isObject() || !body.path("reason").isString()
+                || body.size() != (body.has("expectedRevision") ? 2 : 1)) {
             return "";
         }
         String value = body.path("reason").stringValue();
