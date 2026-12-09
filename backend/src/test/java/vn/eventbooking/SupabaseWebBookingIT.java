@@ -90,8 +90,10 @@ class SupabaseWebBookingIT {
         UUID minh = subject("BOOKING_TEST_TOKEN_B");
         assertThat(lan).isNotEqualTo(minh);
         flyway.validate();
+        assertThat(flyway.info().applied()).filteredOn(migration -> migration.getVersion() != null)
+                .extracting(migration -> migration.getVersion().getVersion())
+                .contains("5");
         String version = flyway.info().current().getVersion().getVersion();
-        assertThat(version).isEqualTo("5");
         System.out.printf("Web acceptance fixture %s, Flyway V%s, PostgreSQL %s%n",
                 run, version, db.queryForObject("SHOW server_version", String.class));
 

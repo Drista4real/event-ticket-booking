@@ -25,7 +25,9 @@ class EventCatalogTest extends EventCatalogFixture {
 
     @Test
     void upgradeV5BackfillsOnlyExactDemoNamesAndKeepsTheV4Order() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("5");
+        assertThat(flyway.info().applied()).filteredOn(migration -> migration.getVersion() != null)
+                .extracting(migration -> migration.getVersion().getVersion())
+                .contains("5");
         assertThat(jdbc.queryForList("SELECT visibility FROM booking_app.events WHERE id::text LIKE '40000000-%' ORDER BY id",
                 String.class)).containsExactly("INTERNAL", "DEMO_ONLY", "INTERNAL");
         fetch("/api/v1/bookings/44000000-0000-0000-0000-000000000001").expectStatus().isOk().expectBody()

@@ -3,6 +3,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { BookingArea } from '../bookings/BookingArea'
 import { eventsHref, myBookingsHref, needsSignIn, signInHref, signInReturnHref, useBookingHash,
   type HoldConfirmation, type SignInToHold } from '../bookings/bookingLinks'
+import { organizerEventsHref, organizerRouteFromHash, useOrganizerCapability } from '../organizer/organizerApi'
 import { SignIn } from './SignIn'
 
 export function App({client}: { client: SupabaseClient }) {
@@ -68,12 +69,16 @@ export function App({client}: { client: SupabaseClient }) {
     if (rejectedToken) void leave(true)
   }
 
-  const signingIn = hash === signInHref || needsSignIn(hash)
+  const organizerRoute = organizerRouteFromHash(hash)
+  const signingIn = hash === signInHref || needsSignIn(hash) || organizerRoute !== null
   const waitingForSession = signingIn && (busy || session === undefined || (session && hash === signInHref))
   const access = session && !busy ? { userId: session.user.id, token: session.access_token, onUnauthorized: unauthorized } : undefined
+  const canOrganize = useOrganizerCapability(access?.token)
 
   return <><header><div className="bar"><a className="brand" href={eventsHref}>Đặt vé</a>
     {session && !busy && <nav className="bar-actions" aria-label="Tài khoản">
+      {canOrganize && <a className="account-link" href={organizerEventsHref}
+        aria-current={hash === organizerEventsHref ? 'page' : undefined}>Sự kiện của tôi</a>}
       <a className="account-link" href={myBookingsHref} aria-current={hash === myBookingsHref ? 'page' : undefined}>Đơn của tôi</a>
       <button className="secondary" onClick={() => void leave(false)}>Đăng xuất</button>
     </nav>}

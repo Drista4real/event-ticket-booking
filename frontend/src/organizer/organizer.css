@@ -1,0 +1,52 @@
+.organizer-workspace {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .organizer-workspace { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) }
+}
+
+.organizer-panel {
+  min-inline-size: 0;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  background: var(--card);
+}
+
+.organizer-panel h2 { font-size: 1.45rem; margin-block-end: .85rem }
+.organizer-detail { max-inline-size: 42rem }
+.organizer-state, .organizer-events span { color: var(--muted); font-size: .9rem }
+.organizer-events { list-style: none; margin: 0; padding: 0 }
+.organizer-events li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 .75rem;
+  border-block-start: 1px solid var(--line);
+  padding-block: .2rem;
+  overflow-wrap: anywhere;
+}
+
+.organizer-events a { min-inline-size: 0; text-underline-offset: .2em }
+.organizer-form { display: grid; gap: 1rem }
+.organizer-field { display: grid; gap: .3rem }
+.organizer-field label { font-weight: 650 }
+.organizer-field :is(input, textarea) {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-block-size: 3rem;
+  inline-size: 100%;
+  padding: .65rem .75rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #76667c;
+  border-radius: .5rem;
+}
+
+.organizer-field textarea { resize: vertical }
+.organizer-form button { min-block-size: 3rem; justify-self: start }
+.organizer-form p { margin: 0 }
