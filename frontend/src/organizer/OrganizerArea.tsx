@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Access } from '../api/CatalogList'
+import { EventEditor } from './EventEditor'
 import { EventForm } from './EventForm'
 import {
   organizerEventsHref, organizerEventsPath, organizerRequest, OrganizerRequestError,
-  type EventSummary, type OrganizerEvent
+  type EventSummary, type OrganizerEvent, type OrganizerEventDetails
 } from './organizerApi'
 import './organizer.css'
 
-type OrganizerContent = { events: EventSummary[] } | { event: OrganizerEvent }
+type OrganizerContent = { events: EventSummary[] } | { event: OrganizerEventDetails }
 type LoadResult = { status: 'loading' } | { status: 'error', error: unknown } | { status: 'ready', content: OrganizerContent }
 
 export function OrganizerArea({ access, eventId }: { access: Access, eventId?: string }) {
@@ -29,7 +30,7 @@ export function OrganizerArea({ access, eventId }: { access: Access, eventId?: s
     async function load() {
       try {
         const content = eventId
-          ? { event: await organizerRequest<OrganizerEvent>(path, token, signal) }
+          ? { event: await organizerRequest<OrganizerEventDetails>(path, token, signal) }
           : { events: await organizerRequest<EventSummary[]>(path, token, signal) }
         if (!signal.aborted) setResult({ status: 'ready', content })
       } catch (error) {
@@ -46,7 +47,9 @@ export function OrganizerArea({ access, eventId }: { access: Access, eventId?: s
   function onSaved(event: OrganizerEvent) {
     setResult(current => {
       if (current.status !== 'ready') return current
-      const content = 'event' in current.content ? { event } : { events: [event, ...current.content.events] }
+      const content = 'event' in current.content
+        ? { event: { ...current.content.event, ...event } }
+        : { events: [event, ...current.content.events] }
       return { status: 'ready', content }
     })
   }
@@ -82,9 +85,6 @@ export function OrganizerArea({ access, eventId }: { access: Access, eventId?: s
         <EventForm access={access} path={path} onSaved={onSaved} />
       </div>
     </div>}
-    {event && <div className="organizer-panel organizer-detail">
-      <p className="organizer-state">{event.state === 'DRAFT' ? 'Bản nháp' : 'Đã xuất bản'}</p>
-      <EventForm access={access} path={path} event={event} onSaved={onSaved} />
-    </div>}
+    {event && <EventEditor access={access} path={path} event={event} onSaved={onSaved} />}
   </section>
 }

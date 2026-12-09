@@ -56,6 +56,15 @@ GRANT INSERT (id, owner_subject, name), UPDATE (name, description, location)
 
 4. Đăng nhập Mai, mở **Sự kiện của tôi** và tạo nháp bằng tên. Thêm mô tả, địa điểm, lưu và mở lại sau khi đăng nhập. Giữ đường dẫn, chuyển sang An rồi mở lại và bấm Back. An chỉ thấy các sự kiện mình tạo. Đăng nhập Lan để kiểm mục **Đơn của tôi** và mở vé cũ.
 
+## Quyền database để thử mốc 2
+
+Với backend dùng role PostgreSQL riêng, cấp thêm quyền trên hai bảng V6 cho đúng role kết nối JDBC. Kiểm lại quyền trên bảng sự kiện ở bước 3 vì backend khóa sự kiện trước mỗi lần sửa ảnh hoặc suất.
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON booking_app.organizer_slots TO booking_runtime;
+GRANT SELECT, INSERT, UPDATE ON booking_app.organizer_covers TO booking_runtime;
+```
+
 ## Kết quả mốc 1 · T001–T006
 
 Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker và Edge.
@@ -67,3 +76,14 @@ Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker 
 | Playwright cục bộ | 8 ca hồi quy đạt. Chạy thử riêng ở chiều rộng 360 px với phản hồi HTTP mô phỏng, tạo và sửa được nháp, mở lại thấy đúng địa điểm, nút lưu cao ít nhất 48 px và trang không cuộn ngang. |
 
 Các tài khoản và dữ liệu của kết quả trên thuộc môi trường kiểm thử cục bộ. Nghiệm thu với Supabase Auth và dữ liệu của Supabase dev nằm ở T025.
+
+## Kết quả mốc 2 · T007–T012
+
+Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker và Edge.
+
+| Kiểm tra | Kết quả quan sát |
+|---|---|
+| Maven verify | 93 bài đạt. Ảnh JPEG/PNG đã lưu đọc lại đúng byte và phiên bản. Gửi ảnh mới bị cắt hoặc sai định dạng trả lỗi. Ảnh cũ, mô tả và địa điểm vẫn đọc lại được. Ca trên 2 MiB trả 413. An và Lan bị từ chối khi thử đọc hoặc thay ảnh của Mai. |
+| Suất soạn | Đọc lại suất 19:00 có 20 ghế giá 150.000 đ và suất 21:00 có 12 ghế giá 180.000 đ sau khi sửa số ghế và bỏ suất thử 22:00. Giá 17 chữ số đi qua API dưới dạng chuỗi và giữ đủ chữ số. Catalog công khai, legacy và demo trả 404 cho nháp. Gửi yêu cầu giữ ghế nháp tạo 0 đơn. |
+| Vitest và Vite build | 36 bài đạt. Lỗi giá lẻ hoặc số ghế lẻ hiện cạnh ô nhập trước khi gửi. Vite đóng gói được màn hình với cấu hình Supabase thử. |
+| Playwright trên Edge | 8 ca hồi quy đạt. Lượt thử riêng ở 360 px với API mô phỏng đã ngắt yêu cầu thay ảnh. Tải lại trang vẫn đọc đúng từng byte ảnh cũ. Trình duyệt đặt múi giờ Los Angeles vẫn gửi 19:00 và 21:00 giờ Việt Nam thành 12:00Z và 14:00Z. |

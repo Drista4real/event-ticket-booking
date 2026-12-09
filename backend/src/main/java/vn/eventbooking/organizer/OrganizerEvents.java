@@ -17,6 +17,8 @@ import tools.jackson.databind.JsonNode;
 class OrganizerEvents {
     record Summary(UUID id, String name, String state) {}
     record Event(UUID id, String name, String state, String description, String location) {}
+    record Details(UUID id, String name, String state, String description, String location,
+                   List<OrganizerSlots.Slot> slots, UUID coverVersion) {}
 
     private static final Set<String> EDITABLE = Set.of("name", "description", "location");
     private static final RowMapper<Event> EVENT = (row, index) -> new Event(
@@ -57,10 +59,27 @@ class OrganizerEvents {
         return ownedEvent(subject, id, false);
     }
 
+    Details details(UUID subject, UUID id) {
+        Event event = get(subject, id);
+        var slots = jdbc.query("""
+                SELECT id, starts_at, seat_count, price_vnd FROM booking_app.organizer_slots
+                WHERE event_id=? ORDER BY starts_at NULLS LAST, id
+                """, OrganizerSlots.SLOT, id);
+        var coverVersion = DataAccessUtils.optionalResult(jdbc.query("""
+                SELECT version FROM booking_app.organizer_covers WHERE event_id=?
+                """, (row, index) -> row.getObject("version", UUID.class), id)).orElse(null);
+        return new Details(event.id(), event.name(), event.state(), event.description(), event.location(),
+                slots, coverVersion);
+    }
+
+    Event lock(UUID subject, UUID id) {
+        requireOrganizer(subject);
+        return ownedEvent(subject, id, true);
+    }
+
     @Transactional
     public Event update(UUID subject, UUID id, JsonNode changes) {
-        requireOrganizer(subject);
-        Event current = ownedEvent(subject, id, true);
+        Event current = lock(subject, id);
         if (!changes.isObject() || changes.isEmpty() || !EDITABLE.containsAll(changes.propertyNames())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_EVENT_FIELDS");
         }

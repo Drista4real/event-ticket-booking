@@ -48,8 +48,8 @@ class OrganizerEventsController {
     }
 
     @GetMapping("/organizer/events/{id}")
-    OrganizerEvents.Event get(Principal principal, @PathVariable UUID id) {
-        return events.get(subject(principal), id);
+    OrganizerEvents.Details get(Principal principal, @PathVariable UUID id) {
+        return events.details(subject(principal), id);
     }
 
     @PatchMapping("/organizer/events/{id}")

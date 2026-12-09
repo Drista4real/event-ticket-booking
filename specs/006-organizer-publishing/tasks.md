@@ -15,12 +15,12 @@ Duyệt và bàn giao lần lượt bốn mốc. **US1** là soạn sự kiện,
 
 ## Mốc 2 · Hoàn chỉnh bản soạn
 
-- [ ] T007 [P] [US1] **Test backend.** Kiểm thay ảnh an toàn khi tải lỗi, loại/kích thước ảnh, ảnh riêng tư và nested ID khác chủ trong `backend/src/test/java/vn/eventbooking/OrganizerCoverTest.java`.
-- [ ] T008 [P] [US1] **Test backend.** Trong `backend/src/test/java/vn/eventbooking/OrganizerSlotsTest.java`, kiểm thêm/sửa/bỏ suất, dữ liệu thiếu và đầu vào sai, đọc thử nháp bằng catalog công khai/legacy/demo, thử giữ ghế khi biết ID nháp và đếm số đơn mới.
-- [ ] T009 [P] [US1] **Test frontend.** Tạo `frontend/src/organizer/EventEditor.test.tsx` cho tải ảnh bị ngắt, báo lỗi và giữ dữ liệu đã lưu, nhập hai giờ Việt Nam, sửa số ghế và bỏ một suất.
-- [ ] T010 [US1] **Backend.** Thêm đọc/ghi ảnh ở `backend/src/main/java/vn/eventbooking/organizer/OrganizerCoverController.java`. Kiểm chủ rồi mới trả byte, xác thực file, thay ảnh và phiên bản trong một giao dịch. Áp dụng [data-model.md](data-model.md) cho `Cover.content`.
-- [ ] T011 [US1] **Backend.** Triển khai CRUD suất trong `backend/src/main/java/vn/eventbooking/organizer/OrganizerSlotsController.java`. Ràng buộc ID suất với sự kiện của chủ, khóa sự kiện khi ghi. Áp dụng [data-model.md](data-model.md) cho `Slot.id`, `Slot.startsAt`, `Slot.seatCount`, `Slot.priceVnd`.
-- [ ] T012 [US1] **Frontend.** Hoàn thiện `frontend/src/organizer/EventEditor.tsx` với form giờ, số ghế, giá và file ảnh. Hiển thị các số ghế dự kiến từng suất, trạng thái lưu và lỗi sát ô nhập. Phân biệt dữ liệu đang sửa với bản đã lưu.
+- [x] T007 [P] [US1] **Test backend.** Kiểm thay ảnh an toàn khi tải lỗi, loại/kích thước ảnh, ảnh riêng tư và nested ID khác chủ trong `backend/src/test/java/vn/eventbooking/OrganizerCoverTest.java`.
+- [x] T008 [P] [US1] **Test backend.** Trong `backend/src/test/java/vn/eventbooking/OrganizerSlotsTest.java`, kiểm thêm/sửa/bỏ suất, dữ liệu thiếu và đầu vào sai, đọc thử nháp bằng catalog công khai/legacy/demo, thử giữ ghế khi biết ID nháp và đếm số đơn mới.
+- [x] T009 [P] [US1] **Test frontend.** Tạo `frontend/src/organizer/EventEditor.test.tsx` cho tải ảnh bị ngắt, báo lỗi và giữ dữ liệu đã lưu, nhập hai giờ Việt Nam, sửa số ghế và bỏ một suất.
+- [x] T010 [US1] **Backend.** Thêm đọc/ghi ảnh ở `backend/src/main/java/vn/eventbooking/organizer/OrganizerCoverController.java`. Kiểm chủ rồi mới trả byte, xác thực file, thay ảnh và phiên bản trong một giao dịch. Áp dụng [data-model.md](data-model.md) cho `Cover.content`.
+- [x] T011 [US1] **Backend.** Triển khai CRUD suất trong `backend/src/main/java/vn/eventbooking/organizer/OrganizerSlotsController.java`. Ràng buộc ID suất với sự kiện của chủ, khóa sự kiện khi ghi. Áp dụng [data-model.md](data-model.md) cho `Slot.id`, `Slot.startsAt`, `Slot.seatCount`, `Slot.priceVnd`.
+- [x] T012 [US1] **Frontend.** Hoàn thiện `frontend/src/organizer/EventEditor.tsx` với form giờ, số ghế, giá và file ảnh. Hiển thị các số ghế dự kiến từng suất, trạng thái lưu và lỗi sát ô nhập. Phân biệt dữ liệu đang sửa với bản đã lưu.
 
 **Duyệt mốc** bằng AC-02, AC-04, AC-05 và phần quyền sửa ảnh/suất của AC-03. Mai mở lại thấy A01–A20 ở suất đầu, A01–A12 ở suất sau và ảnh cũ sau lần tải lỗi.
 
