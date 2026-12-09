@@ -19,7 +19,9 @@ Lan mở một đường dẫn, đăng nhập, chọn suất 19:00 của một s
 
 **006 · Người tổ chức tự xuất bản sự kiện** đã hoàn thành và chạy trên Render. Mai có thể tự mở bán một workshop, Lan mua A01 lúc 19:00 và số ghế đã bán tăng ở đúng suất đó. Người tổ chức xem được số ghế trống, đang giữ và đã bán theo từng suất. [Kết quả nghiệm thu 006 trên Supabase dev](../specs/006-organizer-publishing/quickstart.md#nghiệm-thu-t025-trên-supabase-dev)
 
-**007 · Quản trị sự kiện đã xuất bản** đã duyệt đặc tả và đang chờ duyệt kế hoạch triển khai. Admin tìm sự kiện theo tên hoặc mã, xem số ghế theo suất và ngừng bán toàn bộ sự kiện khi cần. Khách đã giữ ghế vẫn có thể thanh toán trong hạn ban đầu. [Đặc tả 007](../specs/007-admin-events/spec.md) · [Kế hoạch 007](../specs/007-admin-events/plan.md)
+**007 · Quản trị sự kiện đã xuất bản** đã hoàn thành và được tự thử trên Render ở bản `d4d5ca9`. Admin ngừng bán đúng workshop. Lan đã giữ A01 vẫn trả được trong hạn và nhận một vé. Minh bị chặn khi giữ ghế mới ở workshop đã dừng và vẫn đặt được ở workshop còn mở. [Nghiệm thu 007](../specs/007-admin-events/quickstart.md#kết-quả-mốc-4--t021t023) · [Bản đã triển khai](https://github.com/Drista4real/event-ticket-booking/commit/d4d5ca916be64a4a71cd69fb1c6d0defde773c8e)
+
+**008 · Mở bán lại sự kiện** đang chờ duyệt đặc tả. Admin mở lại toàn bộ sự kiện bằng một quyết định. Khách dùng đường dẫn cũ và chỉ giữ được ghế trống ở suất chưa bắt đầu, còn cho phép bán. [Đặc tả 008](../specs/008-reopen-event-sales/spec.md)
 
 ## Cách theo dõi tiến độ
 
