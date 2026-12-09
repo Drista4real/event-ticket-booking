@@ -113,6 +113,98 @@ class StoppedEventPaymentTest extends StoppedEventPaymentFixture {
     }
 
     @Test
+    void reopenedWorkshopHonorsLansOriginalPriceAndDeadlineAndSellsA01OnlyOnce() throws Exception {
+        UUID booking = holdLan();
+        UUID seatId = seat("A01");
+        stopWorkshop();
+        reopenWorkshop(STOPPED_AT.plusSeconds(30));
+
+        requestHold(earlySession, seatId, "minh").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SEAT_HELD"));
+        read(BOOKINGS + "/" + booking, "lan").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
+                .andExpect(jsonPath("$.eventSalesStopped").value(false))
+                .andExpect(jsonPath("$.expiresAt").value(EXPIRES_AT.toString()))
+                .andExpect(jsonPath("$.bookedPrice").value("150000.00"));
+
+        Instant verifiedAt = EXPIRES_AT.minusSeconds(1);
+        when(clock.instant()).thenReturn(verifiedAt);
+        UUID attempt = newAttempt(booking, "lan", "after-reopen", EXPIRES_AT);
+        var charged = result(booking, attempt, "on-time-after-reopen", verifiedAt, SUCCESS);
+        deliver(charged);
+        when(clock.instant()).thenReturn(EXPIRES_AT);
+        deliver(charged);
+
+        paymentSummary(booking, "lan").andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookingStatus").value("CONFIRMED"))
+                .andExpect(jsonPath("$.expiresAt").value(EXPIRES_AT.toString()))
+                .andExpect(jsonPath("$.attempts[0].status").value("SUCCESS"))
+                .andExpect(jsonPath("$.reviews").isEmpty())
+                .andExpect(jsonPath("$.tickets.length()").value(1))
+                .andExpect(jsonPath("$.tickets[0].sessionId").value(earlySession.toString()))
+                .andExpect(jsonPath("$.tickets[0].seatNumber").value("A01"));
+        requestHold(earlySession, seatId, "minh").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SEAT_SOLD"));
+        assertThat(ticketCountForSession(earlySession)).isOne();
+        assertThat(bookingCount(earlySession)).isOne();
+        read(BOOKINGS, "minh").andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void lateCollectionForLanLeavesA01WithMinhsNewHoldAfterReopening() throws Exception {
+        UUID lanBooking = holdLan();
+        UUID attempt = newAttempt(lanBooking, "lan", "pending-before-stop", EXPIRES_AT);
+        UUID seatId = seat("A01");
+        stopWorkshop();
+        when(clock.instant()).thenReturn(EXPIRES_AT);
+        requestHold(earlySession, seatId, "minh").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EVENT_SALES_STOPPED"));
+        assertThat(bookingCount(earlySession)).isOne();
+        assertThat(storedStatus(lanBooking)).isEqualTo("PENDING_PAYMENT");
+
+        Instant reopenedAt = EXPIRES_AT.plusSeconds(1);
+        reopenWorkshop(reopenedAt);
+        Instant minhsDeadline = reopenedAt.plusSeconds(600);
+        String receipt = requestHold(earlySession, seatId, "minh").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.seatNumber").value("A01"))
+                .andExpect(jsonPath("$.expiresAt").value(minhsDeadline.toString()))
+                .andReturn().getResponse().getContentAsString();
+        UUID minhBooking = UUID.fromString(JsonPath.read(receipt, "$.bookingId"));
+        assertThat(minhBooking).isNotEqualTo(lanBooking);
+        assertThat(storedStatus(lanBooking)).isEqualTo("EXPIRED");
+
+        var charged = result(lanBooking, attempt, "late-after-reopen", EXPIRES_AT.minusSeconds(2), SUCCESS);
+        when(clock.instant()).thenReturn(reopenedAt.plusSeconds(1));
+        deliver(charged);
+        deliver(charged);
+        paymentSummary(lanBooking, "lan").andExpect(status().isOk())
+                .andExpect(jsonPath("$.bookingStatus").value("EXPIRED"))
+                .andExpect(jsonPath("$.attempts[0].attemptId").value(attempt.toString()))
+                .andExpect(jsonPath("$.attempts[0].status").value("SUCCESS"))
+                .andExpect(jsonPath("$.canRetry").value(false))
+                .andExpect(jsonPath("$.tickets").isEmpty())
+                .andExpect(jsonPath("$.reviews.length()").value(1))
+                .andExpect(jsonPath("$.reviews[0].reference").value("late-after-reopen"))
+                .andExpect(jsonPath("$.reviews[0].reason").value("HOLD_EXPIRED"));
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM booking_app.payment_receipts p JOIN booking_app.payment_reviews r USING (reference)
+                WHERE p.attempt_id=? AND p.amount=? AND p.currency='VND' AND p.outcome='SUCCESS'
+                  AND p.applied_booking_id IS NULL AND r.reason='HOLD_EXPIRED'
+                """, Integer.class, attempt, PRICE)).isOne();
+
+        assertThat(jdbc.queryForObject("""
+                SELECT current_booking_id FROM booking_app.session_seats
+                WHERE session_id=? AND seat_id=? AND status='HELD'
+                """, UUID.class, earlySession, seatId)).isEqualTo(minhBooking);
+        read(BOOKINGS + "/" + minhBooking, "minh").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
+                .andExpect(jsonPath("$.expiresAt").value(minhsDeadline.toString()));
+        read(BOOKINGS + "/" + minhBooking, "lan").andExpect(status().isNotFound());
+        assertThat(ticketCountForSession(earlySession)).isZero();
+        assertThat(bookingCount(earlySession)).isEqualTo(2);
+    }
+
+    @Test
     void lanFindsTheSamePreviouslyIssuedTicketAfterSigningInAgain() throws Exception {
         UUID booking = holdLan();
         UUID attempt = newAttempt(booking, "lan", "old-ticket", EXPIRES_AT);
@@ -142,6 +234,14 @@ class StoppedEventPaymentTest extends StoppedEventPaymentFixture {
         read(BOOKINGS, "minh").andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         read(BOOKINGS + "/" + booking, "minh").andExpect(status().isNotFound());
         paymentSummary(booking, "minh").andExpect(status().isNotFound());
+
+        reopenWorkshop(STOPPED_AT.plusSeconds(30));
+        read(BOOKINGS + "/" + booking, "lan-returns").andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventSalesStopped").value(false))
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+        paymentSummary(booking, "lan-returns").andExpect(status().isOk())
+                .andExpect(jsonPath("$.tickets[0].ticketId").value(ticketId))
+                .andExpect(jsonPath("$.tickets[0].seatNumber").value("A01"));
         assertThat(ticketCountForSession(earlySession)).isOne();
     }
 
@@ -155,6 +255,11 @@ class StoppedEventPaymentTest extends StoppedEventPaymentFixture {
     private void stopWorkshop() throws Exception {
         when(clock.instant()).thenReturn(STOPPED_AT);
         stop(event, "admin", "Workshop trùng").andExpect(status().isCreated());
+    }
+
+    private void reopenWorkshop(Instant at) throws Exception {
+        when(clock.instant()).thenReturn(at);
+        reopen(event, "admin", 1, "Địa điểm đã sẵn sàng").andExpect(status().isCreated());
     }
 
     private void checkPendingAtDeadline(UUID booking, UUID attempt) throws Exception {

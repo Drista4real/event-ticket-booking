@@ -272,6 +272,39 @@ it('shows the stopped event and a home link when an old event or session URL ret
   expect(fetcher).toHaveBeenCalledOnce()
 })
 
+it.each([
+  ['HELD', 'Đang được giữ'],
+  ['SOLD', 'Đã bán'],
+])('reads A01 as %s when reopening the same session URL after sales resume', async (seatStatus, label) => {
+  const href = '#/events/show/sessions/early'
+  window.history.replaceState(null, '', '/' + href)
+  let stopped = true
+  const fetcher = vi.fn(async (url: string, _init?: RequestInit) => {
+    if (stopped) return Response.json({code: 'EVENT_SALES_STOPPED'}, {status: 410})
+    if (url === '/api/v1/catalog/events/show') {
+      return Response.json({eventId: 'show', name: 'Hòa nhạc', sessions: [{sessionId: 'early', startsAt}]})
+    }
+    if (url === '/api/v1/catalog/sessions/early/seats') return Response.json(seats(seatStatus))
+    throw Error('Unexpected request: ' + url)
+  })
+  vi.stubGlobal('fetch', fetcher)
+  const minhAccess = {...access, userId: 'minh'}
+  const oldView = render(<BookingArea access={minhAccess} onSignIn={vi.fn()} />)
+  await screen.findByRole('heading', {name: 'Sự kiện đã ngừng bán'})
+  oldView.unmount()
+
+  stopped = false
+  render(<BookingArea access={minhAccess} onSignIn={vi.fn()} />)
+  const a01 = await screen.findByRole<HTMLInputElement>('radio', {name: new RegExp('A01.*' + label)})
+  expect(window.location.hash).toBe(href)
+  expect(screen.getByRole<HTMLInputElement>('radio', {name: /19:00/}).checked).toBe(true)
+  expect(a01.disabled).toBe(true)
+  const hold = screen.getByRole<HTMLButtonElement>('button', {name: 'Giữ ghế'})
+  expect(hold.disabled).toBe(true)
+  fireEvent.click(hold)
+  expect(fetcher.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+})
+
 it('ends seat selection for the entire event after the server rejects a stale hold', async () => {
   const post = vi.fn()
   await choose(async url => {

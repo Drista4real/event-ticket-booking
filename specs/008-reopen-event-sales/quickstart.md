@@ -89,3 +89,20 @@ Kiểm ngày 09/12/2026 trên PostgreSQL 17.12 qua Testcontainers và trên Edge
 | Maven verify với `-Dtest.postgres.image=postgres:17.12-alpine` | 141/141 đạt. |
 | Vitest và Vite build | 70/70 đạt và đóng gói thành công. |
 | Playwright với Edge, 2 workers | 13/13 đạt, gồm ca tải lại trang chủ sau mở bán và thử cả ba link ghế. |
+
+## Kết quả mốc 3 · T013–T017
+
+Kiểm ngày 09/12/2026 trên PostgreSQL 17.12 qua Testcontainers và trên Edge với API và xác thực mô phỏng. Các ca hồi quy đạt với luồng xử lý hiện có. Nghiệm thu Supabase dev thuộc T023.
+
+| Ca | Kết quả |
+|---|---|
+| AC-04 và SC-02 | Qua lượt ngừng và mở lại, đơn giữ ghế A01 của Lan vẫn có cùng mã đơn, giá 150.000 đ và hạn 18:43. Minh có 0 đơn mới. Lan trả lúc 18:42:59 và nhận đúng 1 vé A01, kể cả khi thông báo thu tiền được gửi lại lúc hết hạn. |
+| AC-05 và SC-02 | Trong lúc ngừng bán, Minh chưa giữ được ghế. Sau khi đơn Lan hết hạn và sự kiện mở lại, Minh giữ được A01 qua cùng link cũ, có đúng 1 đơn mới với hạn riêng. Gửi hai lần cùng thông báo thu muộn của Lan ghi 1 khoản đối soát `HOLD_EXPIRED`. Lan tra lại đơn hết hạn thấy 0 vé và mã lần thanh toán. A01 vẫn thuộc lượt giữ của Minh. Vé đã cấp từ trước vẫn tra được sau khi mở lại. |
+| AC-06 và SC-02 | Hai giao dịch PostgreSQL chạy đồng thời. Giữ ghế được xét trước thì Minh nhận `EVENT_SALES_STOPPED` và có 0 đơn. Mở bán có hiệu lực trước thì Minh giữ được A01 và có đúng 1 đơn. Nếu chờ khóa đến đúng giờ bắt đầu suất, Minh nhận `SESSION_CLOSED` và có 0 đơn. |
+| T015 | Ở cùng thời điểm, thống kê dưới quyền người tổ chức trước khi dừng, trong lúc dừng và sau khi mở lại đều là 18 trống, 1 đang giữ, 1 đã bán cho suất 19:00. Suất 21:00 có 12 trống, 0 đang giữ, 0 đã bán. |
+
+| Kiểm thử | Kết quả |
+|---|---|
+| Maven verify với `-Dtest.postgres.image=postgres:17.12-alpine` | 147/147 đạt. |
+| Vitest và Vite build | 73/73 đạt và đóng gói thành công. |
+| Playwright với Edge, 2 workers | 15/15 đạt, gồm hai hành trình Lan và Minh kiểm trạng thái, mã đơn, giá, hạn giữ và vé trên web. |

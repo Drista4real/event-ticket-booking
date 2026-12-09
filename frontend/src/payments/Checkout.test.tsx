@@ -17,7 +17,7 @@ function setup(initial = 'PENDING_PAYMENT', eventSalesStopped = false) {
     status: initial, attempts: [] as ReturnType<typeof attempt>[], tickets: [] as typeof ticket[],
     reviews: [] as {reference: string, reason: string}[], keys: [] as string[], simulations: [] as string[],
     catalogReads: [] as string[], serverNow: '2027-01-20T11:05:00Z',
-    outcome: 'SUCCESS', loseOpen: false, loseSimulation: false,
+    outcome: 'SUCCESS', loseOpen: false, loseSimulation: false, eventSalesStopped,
   }
   const opened = new Map<string, string>()
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -30,7 +30,7 @@ function setup(initial = 'PENDING_PAYMENT', eventSalesStopped = false) {
       bookingId: 'order', sessionId: 'early', seatId: 'seat-a01', seatNumber: 'A01',
       eventName: 'Hòa nhạc', startsAt: '2027-01-20T12:00:00Z', bookedPrice: '150000.50',
       currency: 'VND', status: state.status, expiresAt, serverNow: state.serverNow, ticketCount: state.tickets.length,
-      ...(eventSalesStopped ? {eventId: 'show', eventVisibility: 'PUBLIC', eventSalesStopped} : {}),
+      eventId: 'show', eventVisibility: 'PUBLIC', eventSalesStopped: state.eventSalesStopped,
     }
     if (url === '/api/v1/bookings') return Response.json([order])
     if (url === path) return Response.json(order)
@@ -169,4 +169,28 @@ it('shows an older confirmed order even without payment records or an issued tic
   expect(screen.getByText('0 vé')).toBeDefined()
   expect(screen.getByText('Hòa nhạc')).toBeDefined()
   expect(screen.queryByRole('region', {name: 'Vé của bạn'})).toBeNull()
+})
+
+it('offers the original seat route after reopening and keeps a late charge under the expired order', async () => {
+  const state = setup('EXPIRED', true)
+  state.serverNow = expiresAt
+  state.attempts = [attempt('attempt-late', 'PENDING')]
+  const previous = render(<BookingArea access={access} onSignIn={vi.fn()} />)
+  await screen.findByText('Chưa có kết quả thanh toán')
+  expect(screen.getByRole('link', {name: 'Quay lại chọn sự kiện'}).getAttribute('href')).toBe('#/')
+  previous.unmount()
+
+  state.eventSalesStopped = false
+  state.attempts[0].status = 'SUCCESS'
+  state.reviews = [{reference: 'late-after-reopen', reason: 'HOLD_EXPIRED'}]
+  render(<BookingArea access={access} onSignIn={vi.fn()} />)
+  await screen.findByText('late-after-reopen')
+  expect(screen.getByText('attempt-late')).toBeDefined()
+  expect(screen.getByText('Đơn hết hạn')).toBeDefined()
+  expect(screen.getByText('0 vé')).toBeDefined()
+  expect(screen.getByText('Đã nhận thanh toán sau giờ giữ ghế')).toBeDefined()
+  expect(screen.getByRole('link', {name: 'Quay lại chọn ghế'}).getAttribute('href')).toBe('#/events/show/sessions/early')
+  expect(screen.queryByRole('button', {name: /thanh toán thử|thử thanh toán lại/i})).toBeNull()
+  expect(screen.queryByRole('region', {name: 'Vé của bạn'})).toBeNull()
+  expect(state.keys).toEqual([])
 })

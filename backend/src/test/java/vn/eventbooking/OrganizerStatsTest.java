@@ -35,9 +35,7 @@ class OrganizerStatsTest extends OrganizerPublishFixture {
         UUID early = UUID.fromString(slot(EARLY, "20", "150000"));
         publish("mai").andExpect(status().isOk());
         session("minh", MINH);
-        UUID seat = jdbc.queryForObject("""
-                SELECT id FROM booking_app.seats WHERE venue_id=? AND seat_number='A01'
-                """, UUID.class, UUID.fromString(event));
+        UUID seat = seat("A01");
 
         counts(early, late, START, 20, 0, 0);
         var lansHold = holds.hold(LAN, early, seat);
@@ -69,6 +67,27 @@ class OrganizerStatsTest extends OrganizerPublishFixture {
     }
 
     @Test
+    void reopeningKeepsAvailableHeldAndSoldCountsInTheirOriginalSessions() throws Exception {
+        completeDetails();
+        UUID late = UUID.fromString(slot(LATE, "12", "180000"));
+        UUID early = UUID.fromString(slot(EARLY, "20", "150000"));
+        publish("mai").andExpect(status().isOk());
+        var sold = holds.hold(LAN, early, seat("A02"));
+        UUID paid = open(sold.bookingId(), "lan", "before-stop");
+        deliver(sold.bookingId(), paid, Outcome.SUCCESS);
+        holds.hold(LAN, early, seat("A01"));
+        counts(early, late, START, 18, 1, 1);
+
+        UUID admin = UUID.randomUUID();
+        jdbc.update("INSERT INTO booking_app.admin_accounts (subject) VALUES (?)", admin);
+        session("admin", admin);
+        changeSales("stop-sales", 0);
+        counts(early, late, START, 18, 1, 1);
+        changeSales("reopen-sales", 1);
+        counts(early, late, START, 18, 1, 1);
+    }
+
+    @Test
     void checksRoleOwnershipAndPublishedStateWithoutExposingPrivateData() throws Exception {
         stats("mai").andExpect(status().isConflict());
         stats("an").andExpect(status().isNotFound());
@@ -87,6 +106,20 @@ class OrganizerStatsTest extends OrganizerPublishFixture {
 
     private ResultActions stats(String user) throws Exception {
         return read(draftPath() + "/stats", user);
+    }
+
+    private UUID seat(String seatNumber) {
+        return jdbc.queryForObject("SELECT id FROM booking_app.seats WHERE venue_id=? AND seat_number=?",
+                UUID.class, UUID.fromString(event), seatNumber);
+    }
+
+    private void changeSales(String action, long expectedRevision) throws Exception {
+        mvc.perform(post("/api/v1/admin/events/{id}/{action}", event, action)
+                        .header("Authorization", bearer("admin")).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"Cập nhật địa điểm","expectedRevision":%d}
+                                """.formatted(expectedRevision)))
+                .andExpect(status().isCreated());
     }
 
     private void counts(UUID early, UUID late, Instant now, int available, int held, int sold) throws Exception {
