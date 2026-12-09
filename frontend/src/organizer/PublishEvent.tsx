@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Access } from '../api/CatalogList'
 import { eventHref } from '../bookings/bookingLinks'
-import { organizerFetch, organizerRequest, OrganizerRequestError, type OrganizerEvent } from './organizerApi'
+import { organizerEventHref, organizerFetch, organizerRequest, OrganizerRequestError, type OrganizerEvent } from './organizerApi'
 
 const messages = {
   name: 'Nhập tên sự kiện.',
@@ -109,7 +109,10 @@ export function PublishEvent({ access, event, path, blocked, onBusy, onPublished
   if (event.state === 'PUBLISHED') {
     return <div className="organizer-publish">
       <p className="organizer-state">Đã xuất bản</p>
-      <a className="route-link" href={eventHref(event.id)} ref={publicLink}>Xem trang sự kiện</a>
+      <div className="organizer-actions">
+        <a className="route-link" href={eventHref(event.id)} ref={publicLink}>Xem trang sự kiện</a>
+        <a className="route-link" href={organizerEventHref(event.id) + '/stats'}>Thống kê ghế</a>
+      </div>
     </div>
   }
 

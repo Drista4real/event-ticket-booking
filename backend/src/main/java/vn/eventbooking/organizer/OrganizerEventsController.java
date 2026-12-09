@@ -28,10 +28,12 @@ class OrganizerEventsController {
 
     private final OrganizerEvents events;
     private final OrganizerPublishingService publishing;
+    private final OrganizerStatsQuery stats;
 
-    OrganizerEventsController(OrganizerEvents events, OrganizerPublishingService publishing) {
+    OrganizerEventsController(OrganizerEvents events, OrganizerPublishingService publishing, OrganizerStatsQuery stats) {
         this.events = events;
         this.publishing = publishing;
+        this.stats = stats;
     }
 
     @GetMapping("/me/capabilities")
@@ -63,6 +65,11 @@ class OrganizerEventsController {
     @PostMapping("/organizer/events/{id}/publish")
     OrganizerPublishingService.Published publish(Principal principal, @PathVariable UUID id) {
         return publishing.publish(subject(principal), id);
+    }
+
+    @GetMapping("/organizer/events/{id}/stats")
+    OrganizerStatsQuery.Snapshot stats(Principal principal, @PathVariable UUID id) {
+        return stats.read(subject(principal), id);
     }
 
     @ExceptionHandler(OrganizerPublishingService.IncompleteEvent.class)
