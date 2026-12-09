@@ -65,6 +65,20 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON booking_app.organizer_slots TO booking_r
 GRANT SELECT, INSERT, UPDATE ON booking_app.organizer_covers TO booking_runtime;
 ```
 
+## Quyền database để thử mốc 3
+
+Với backend dùng role PostgreSQL riêng, quyền bổ sung để xuất bản từ kho soạn sang kho vé gồm các quyền theo cột sau. Dùng cùng role được cấp quyền ở hai mốc trước.
+
+```sql
+GRANT UPDATE (state) ON booking_app.organizer_events TO booking_runtime;
+GRANT INSERT (id, name, visibility, image_url), UPDATE (image_url)
+    ON booking_app.events TO booking_runtime;
+GRANT INSERT (id, event_id, starts_at, sale_status)
+    ON booking_app.event_sessions TO booking_runtime;
+GRANT INSERT (id, venue_id, seat_number) ON booking_app.seats TO booking_runtime;
+GRANT INSERT (id, session_id, seat_id, price) ON booking_app.session_seats TO booking_runtime;
+```
+
 ## Kết quả mốc 1 · T001–T006
 
 Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker và Edge.
@@ -87,3 +101,16 @@ Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker 
 | Suất soạn | Đọc lại suất 19:00 có 20 ghế giá 150.000 đ và suất 21:00 có 12 ghế giá 180.000 đ sau khi sửa số ghế và bỏ suất thử 22:00. Giá 17 chữ số đi qua API dưới dạng chuỗi và giữ đủ chữ số. Catalog công khai, legacy và demo trả 404 cho nháp. Gửi yêu cầu giữ ghế nháp tạo 0 đơn. |
 | Vitest và Vite build | 36 bài đạt. Lỗi giá lẻ hoặc số ghế lẻ hiện cạnh ô nhập trước khi gửi. Vite đóng gói được màn hình với cấu hình Supabase thử. |
 | Playwright trên Edge | 8 ca hồi quy đạt. Lượt thử riêng ở 360 px với API mô phỏng đã ngắt yêu cầu thay ảnh. Tải lại trang vẫn đọc đúng từng byte ảnh cũ. Trình duyệt đặt múi giờ Los Angeles vẫn gửi 19:00 và 21:00 giờ Việt Nam thành 12:00Z và 14:00Z. |
+
+## Kết quả mốc 3 · T013–T019
+
+Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker và Edge.
+
+| Ca | Kết quả quan sát |
+|---|---|
+| Có một suất sai | Suất 19:00 đủ dữ liệu, suất 21:00 thiếu giá. Publish trả 422 đúng ID suất và trường giá. Hai suất vẫn ở bản nháp, có 0 sự kiện và 0 suất mới mở bán. Nếu cơ sở dữ liệu từ chối tạo tồn ghế giữa giao dịch, toàn bộ lần xuất bản được hoàn tác. |
+| Bấm lặp và giữ khóa | Hai yêu cầu đồng thời đều trả cùng ID sự kiện. PostgreSQL có 1 sự kiện công khai, 2 suất và 32 ghế theo suất. Gửi lại vẫn trả cùng kết quả. Yêu cầu sửa suất đang chờ khóa đọc trạng thái mới sau khi lấy được khóa và trả 409. |
+| Lan mua A01 | Catalog trả đúng giá 150.000 đ cho suất 19:00 và 180.000 đ cho suất 21:00. Lan giữ và thanh toán mô phỏng cho A01 lúc 19:00, nhận đúng 1 vé kể cả khi gửi lại kết quả thanh toán. A01 lúc 21:00 còn trống. |
+| Danh mục và dữ liệu cũ | Địa điểm, mô tả, giá từng suất và ảnh đúng phiên bản hiển thị trên trang khách. Sửa mô tả và ảnh sau khi đã bán vé giữ được giá đã chốt. Vé cũ đọc lại được, sự kiện nội bộ và demo giữ đúng phạm vi hiển thị. |
+| Maven verify | 104 bài đạt, gồm các ca xuất bản và mua vé trên PostgreSQL Testcontainers. |
+| Vitest, Vite và Edge | 41 bài Vitest, build và 8 ca Playwright đạt. Lượt thử riêng ở 360 px với API mô phỏng báo lỗi ngay tại suất sai, yêu cầu lưu trước khi xuất bản, đọc lại trạng thái khi mất phản hồi và mở được trang sự kiện có địa điểm, giá từng suất. |

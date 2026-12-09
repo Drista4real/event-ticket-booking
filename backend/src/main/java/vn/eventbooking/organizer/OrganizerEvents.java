@@ -61,15 +61,21 @@ class OrganizerEvents {
 
     Details details(UUID subject, UUID id) {
         Event event = get(subject, id);
-        var slots = jdbc.query("""
+        return new Details(event.id(), event.name(), event.state(), event.description(), event.location(),
+                slots(id), coverVersion(id));
+    }
+
+    List<OrganizerSlots.Slot> slots(UUID id) {
+        return jdbc.query("""
                 SELECT id, starts_at, seat_count, price_vnd FROM booking_app.organizer_slots
                 WHERE event_id=? ORDER BY starts_at NULLS LAST, id
                 """, OrganizerSlots.SLOT, id);
-        var coverVersion = DataAccessUtils.optionalResult(jdbc.query("""
+    }
+
+    UUID coverVersion(UUID id) {
+        return DataAccessUtils.optionalResult(jdbc.query("""
                 SELECT version FROM booking_app.organizer_covers WHERE event_id=?
                 """, (row, index) -> row.getObject("version", UUID.class), id)).orElse(null);
-        return new Details(event.id(), event.name(), event.state(), event.description(), event.location(),
-                slots, coverVersion);
     }
 
     Event lock(UUID subject, UUID id) {

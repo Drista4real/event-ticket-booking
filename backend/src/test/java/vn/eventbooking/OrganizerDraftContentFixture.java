@@ -30,7 +30,7 @@ abstract class OrganizerDraftContentFixture extends SeatHoldIntegrationTest {
     static final String EVENTS = "/api/v1/organizer/events";
     private static final UUID MAI = UUID.fromString("31000000-0000-0000-0000-000000000001");
     private static final UUID AN = UUID.fromString("31000000-0000-0000-0000-000000000002");
-    private static final UUID LAN = UUID.fromString("31000000-0000-0000-0000-000000000003");
+    static final UUID LAN = UUID.fromString("31000000-0000-0000-0000-000000000003");
 
     @Autowired MockMvc mvc;
     @MockitoBean JwtDecoder decoder;

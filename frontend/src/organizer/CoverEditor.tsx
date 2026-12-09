@@ -50,7 +50,10 @@ function CoverPreview({ access: { token, onUnauthorized }, path }: { access: Acc
     : <p role="status">Đang tải ảnh bìa…</p>
 }
 
-export function CoverEditor({ access, path, initialVersion }: { access: Access, path: string, initialVersion?: string | null }) {
+export function CoverEditor({ access, path, initialVersion, locked = false, onEditingChange }: Readonly<{
+  access: Access, path: string, initialVersion?: string | null, locked?: boolean,
+  onEditingChange?: (editing: boolean) => void
+}>) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const upload = useRef<AbortController | null>(null)
@@ -59,12 +62,21 @@ export function CoverEditor({ access, path, initialVersion }: { access: Access, 
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [fieldError, setFieldError] = useState('')
+  const [selected, setSelected] = useState(false)
 
   useEffect(() => () => upload.current?.abort(), [])
 
+  function selectFile(hasFile: boolean) {
+    setSelected(hasFile)
+    onEditingChange?.(hasFile)
+    setFieldError('')
+    setError('')
+    setNotice('')
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (upload.current) return
+    if (locked || upload.current) return
     setNotice('')
     setError('')
     const file = input.current?.files?.[0]
@@ -89,6 +101,7 @@ export function CoverEditor({ access, path, initialVersion }: { access: Access, 
       if (request.signal.aborted) return
       setVersion(saved.version)
       form.reset()
+      selectFile(false)
       setNotice('Đã lưu ảnh bìa.')
     } catch (failure) {
       if (request.signal.aborted) return
@@ -113,12 +126,20 @@ export function CoverEditor({ access, path, initialVersion }: { access: Access, 
         <label htmlFor={id + '-file'}>Chọn ảnh bìa</label>
         <p className="organizer-hint" id={id + '-hint'}>JPEG hoặc PNG, tối đa 2 MiB.</p>
         <input id={id + '-file'} ref={input} name="cover" type="file" accept={imageTypes.join(',')}
-          disabled={busy} aria-invalid={Boolean(fieldError)}
+          disabled={locked || busy} aria-invalid={Boolean(fieldError)}
           aria-describedby={fieldError ? id + '-hint ' + id + '-error' : id + '-hint'}
-          onChange={() => { setFieldError(''); setError(''); setNotice('') }} />
+          onChange={event => selectFile(Boolean(event.currentTarget.files?.length))} />
         {fieldError && <p id={id + '-error'} role="alert">{fieldError}</p>}
       </div>
-      <button className="secondary" type="submit" disabled={busy}>{busy ? 'Đang tải ảnh…' : 'Tải ảnh lên'}</button>
+      <div className="organizer-actions">
+        <button className="secondary" type="submit" disabled={locked || busy}>
+          {busy ? 'Đang tải ảnh…' : 'Tải ảnh lên'}
+        </button>
+        {selected && <button className="secondary" type="button" disabled={locked || busy} onClick={() => {
+          if (input.current) input.current.value = ''
+          selectFile(false)
+        }}>Bỏ tệp đã chọn</button>}
+      </div>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
     </form>

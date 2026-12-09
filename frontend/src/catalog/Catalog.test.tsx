@@ -74,6 +74,30 @@ it('changes sessions and clears the seat selected for the previous session', asy
   expect((await screen.findByRole<HTMLInputElement>('radio', { name: /A01.*210\.000/ })).checked).toBe(false)
 })
 
+it('shows public venue, description and the price for each new timeslot with or without a cover', async () => {
+  const first = { ...events[0], imageUrl: '/api/v1/catalog/events/workshop/cover?v=cover-version',
+    description: 'Tự làm một chiếc ly', location: 'Quận 3',
+    sessions: [{ ...sessions[0], priceVnd: '150000' }, { ...sessions[1], priceVnd: '180000' }] }
+  const view = start(async url => {
+    if (url === '/api/v1/catalog/events/workshop') return Response.json(first)
+    if (url === '/api/v1/catalog/events/talk') return Response.json({
+      ...events[2], description: 'Thảo luận về quy hoạch', location: 'Quận 1', sessions
+    })
+    throw new Error('Unexpected request: ' + url)
+  }, '#/events/workshop')
+  await screen.findByRole('heading', { name: 'Workshop làm gốm' })
+  expect(screen.getByText('Tự làm một chiếc ly')).toBeDefined()
+  expect(screen.getByText('Quận 3')).toBeDefined()
+  expect(screen.getByRole('radio', { name: /19:00.*150\.000/ })).toBeDefined()
+  expect(screen.getByRole('radio', { name: /21:00.*180\.000/ })).toBeDefined()
+  expect(view.container.querySelector('img')?.getAttribute('src')).toBe(first.imageUrl)
+  navigate('#/events/talk')
+  await screen.findByRole('heading', { name: 'Hội thảo Thiết kế đô thị' })
+  expect(view.container.querySelector('img')).toBeNull()
+  expect(screen.getByText('Quận 1')).toBeDefined()
+  expect(screen.getByRole('radio', { name: /19:00/ })).toBeDefined()
+})
+
 it('ignores the superseded event response after navigation', async () => {
   let resolveOld!: (data: Response) => void
   start(async url => {

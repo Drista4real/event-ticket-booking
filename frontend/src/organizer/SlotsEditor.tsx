@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Access } from '../api/CatalogList'
 import { money } from '../bookings/format'
 import { organizerFetch, organizerRequest, OrganizerRequestError, type OrganizerSlot } from './organizerApi'
+import type { PublishIssue } from './PublishEvent'
 
 const vnOffset = 7 * 60 * 60 * 1000
 const fields = [
@@ -140,9 +141,11 @@ function SlotForm({ access, path, slot, onSaved, onCancel }: {
   </form>
 }
 
-export function SlotsEditor({ access, path, initialSlots, readOnly }: {
-  access: Access, path: string, initialSlots: OrganizerSlot[], readOnly: boolean
-}) {
+export function SlotsEditor({ access, path, initialSlots, readOnly, publishing, issues,
+  onEditingChange, onSlotChanged }: Readonly<{
+  access: Access, path: string, initialSlots: OrganizerSlot[], readOnly: boolean, publishing: boolean,
+  issues: PublishIssue[], onEditingChange: (editing: boolean) => void, onSlotChanged: (id: string) => void
+}>) {
   const titleId = useId()
   const [slots, setSlots] = useState(initialSlots)
   const [editing, setEditing] = useState<OrganizerSlot | 'new'>()
@@ -152,7 +155,7 @@ export function SlotsEditor({ access, path, initialSlots, readOnly }: {
   const deletion = useRef<AbortController | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef<HTMLButtonElement | null>(null)
-  const locked = readOnly || Boolean(removing || editing)
+  const locked = readOnly || publishing || Boolean(removing || editing)
 
   useEffect(() => () => deletion.current?.abort(), [])
   useEffect(() => {
@@ -168,12 +171,19 @@ export function SlotsEditor({ access, path, initialSlots, readOnly }: {
     setNotice('')
     setError('')
     setEditing(slot)
+    onEditingChange(true)
+  }
+
+  function closeEditor() {
+    setEditing(undefined)
+    onEditingChange(false)
   }
 
   function save(slot: OrganizerSlot) {
     setSlots(items => [...items.filter(item => item.id !== slot.id), slot]
       .sort((a, b) => slotTime(a) - slotTime(b) || a.id.localeCompare(b.id)))
-    setEditing(undefined)
+    closeEditor()
+    onSlotChanged(slot.id)
     setNotice('Đã lưu suất.')
   }
 
@@ -185,10 +195,12 @@ export function SlotsEditor({ access, path, initialSlots, readOnly }: {
     setError('')
     setNotice('')
     setRemoving(slot.id)
+    onEditingChange(true)
     try {
       await organizerFetch(path + '/' + encodeURIComponent(slot.id), access.token, request.signal, { method: 'DELETE' })
       if (request.signal.aborted) return
       setSlots(items => items.filter(item => item.id !== slot.id))
+      onSlotChanged(slot.id)
       setNotice('Đã bỏ suất.')
     } catch (failure) {
       if (request.signal.aborted) return
@@ -196,7 +208,10 @@ export function SlotsEditor({ access, path, initialSlots, readOnly }: {
       else setError('Không thể bỏ suất. Vui lòng thử lại.')
     } finally {
       deletion.current = null
-      if (!request.signal.aborted) setRemoving(undefined)
+      if (!request.signal.aborted) {
+        setRemoving(undefined)
+        onEditingChange(false)
+      }
     }
   }
 
@@ -207,11 +222,15 @@ export function SlotsEditor({ access, path, initialSlots, readOnly }: {
         onClick={event => startEdit('new', event.currentTarget)} disabled={locked}>Thêm suất</button>}
     </div>
     {slots.length === 0 && <p>Chưa có suất nào.</p>}
+    {issues.filter(issue => issue.field === 'slots').map(issue =>
+      <p key={issue.field} className="organizer-field-error">{issue.message}</p>)}
     {slots.length > 0 && <div className="organizer-slot-list">
       {slots.map(slot => <article key={slot.id} className="organizer-slot" aria-label={titleFor(slot.startsAt)}>
         <h3>{titleFor(slot.startsAt)}</h3>
         <p>{seatSummary(slot.seatCount)}</p>
         <p>{slot.priceVnd === null ? 'Chưa nhập giá vé' : money(slot.priceVnd, 'đ')}</p>
+        {issues.filter(issue => issue.slotId === slot.id).map(issue =>
+          <p key={issue.field} className="organizer-field-error">{issue.message}</p>)}
         {!readOnly && <div className="organizer-actions">
           <button className="secondary" type="button" disabled={locked}
             onClick={event => startEdit(slot, event.currentTarget)}>Sửa suất</button>
@@ -223,7 +242,7 @@ export function SlotsEditor({ access, path, initialSlots, readOnly }: {
       </article>)}
     </div>}
     {editing && <SlotForm key={editing === 'new' ? 'new' : editing.id} access={access} path={path}
-      slot={editing === 'new' ? undefined : editing} onSaved={save} onCancel={() => setEditing(undefined)} />}
+      slot={editing === 'new' ? undefined : editing} onSaved={save} onCancel={closeEditor} />}
     {notice && <p className="organizer-feedback" role="status">{notice}</p>}
     {error && <p className="organizer-feedback" role="alert">{error}</p>}
   </section>

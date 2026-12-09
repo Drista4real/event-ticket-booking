@@ -28,6 +28,7 @@ class BookingSecurity {
                                 .requestMatchers(HttpMethod.HEAD, "/", "/index.html", "/assets/**").permitAll();
                     }
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/catalog/events", "/api/v1/catalog/events/{eventId}",
+                                    "/api/v1/catalog/events/{eventId}/cover",
                                     "/api/v1/catalog/sessions/{sessionId}/seats").permitAll()
                             .requestMatchers(HttpMethod.POST, "/api/v1/payment-gateway/results").permitAll()
                             .anyRequest().authenticated();

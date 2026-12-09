@@ -18,6 +18,11 @@
 
 .organizer-panel h2 { font-size: 1.45rem; margin-block-end: .85rem }
 .organizer-state, .organizer-events span { color: var(--muted); font-size: .9rem }
+.organizer-publish { margin-block-end: 1rem; padding-block-end: .9rem; border-block-end: 1px solid var(--line) }
+.organizer-publish p { margin: 0 0 .65rem }
+.organizer-publish button { min-block-size: 3rem }
+.organizer-publish > .organizer-hint { margin-block-start: .65rem }
+.organizer-publish > [role=alert] { margin-block: .65rem 0 }
 .organizer-events { list-style: none; margin: 0; padding: 0 }
 .organizer-events li {
   display: flex;
