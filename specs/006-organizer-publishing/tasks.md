@@ -43,7 +43,7 @@ Duyệt và bàn giao lần lượt bốn mốc. **US1** là soạn sự kiện,
 - [x] T022 [US3] **Backend.** Thực hiện GET stats tại `backend/src/main/java/vn/eventbooking/organizer/OrganizerStatsQuery.java` và controller cùng package. Một truy vấn cho tất cả suất của sự kiện đã xuất bản, lọc chủ, dùng một thời điểm và một dòng tồn mỗi ghế. Trả ba số và thời điểm đọc.
 - [x] T023 [US3] **Frontend.** Thêm `frontend/src/organizer/SeatStats.tsx`, nối từ sự kiện đã xuất bản, hiển thị trống/đang giữ/đã bán bằng chữ và làm mới theo từng lần xem.
 - [x] T024 **Kiểm thử xuyên suốt.** Thêm `frontend/e2e/organizer-publishing.spec.ts` cho các phiên Mai/An/Lan, luồng tạo → xuất bản → mua → tìm vé, đường dẫn riêng và Back. Chạy Maven verify, Vitest, build và Playwright cùng bộ hồi quy 001–005. Đối chiếu kết quả local với AC-01 đến AC-12.
-- [ ] T025 **Nghiệm thu dev.** Chạy hướng dẫn bằng tài khoản thật trên Supabase dev, kiểm bằng một sự kiện mới và vé cũ, đối chiếu tồn từng suất rồi dọn theo ID lượt thử. Ghi SHA, kết quả thực tế và lỗi nếu có trong `specs/006-organizer-publishing/quickstart.md`.
+- [x] T025 **Nghiệm thu dev.** Chạy hướng dẫn bằng tài khoản thật trên Supabase dev, kiểm bằng một sự kiện mới và vé cũ, đối chiếu tồn từng suất rồi dọn theo ID lượt thử. Ghi SHA, kết quả thực tế và lỗi nếu có trong `specs/006-organizer-publishing/quickstart.md`.
 
 **Duyệt mốc** bằng AC-11, AC-12 và toàn bộ SC-01 đến SC-04. Số bán vẫn là 1 sau khoản thu muộn. An và Lan không đọc được thống kê của Mai.
 

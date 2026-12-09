@@ -125,3 +125,22 @@ Ngày 09/12/2026, kiểm trên Windows với JDK 25, PostgreSQL 18 trong Docker 
 | Quyền đọc | Chủ xem được số ghế mỗi suất từ cùng một thời điểm. Thiếu phiên trả 401, Lan trả 403, An hoặc ID lạ trả 404, nháp của chủ trả 409. Phản hồi chỉ có thời điểm đọc và số liệu theo suất. |
 | Vitest và Vite | 46 bài đạt. Màn thống kê hiển thị giờ Việt Nam và ba cột theo đúng thứ tự. Làm mới, tải lỗi, hết phiên và phản hồi đến muộn của tài khoản trước đều được kiểm. Vite build thành công, có cảnh báo gói tải đầu lớn hơn 500 kB trước khi nén. |
 | Playwright cục bộ | 9 ca đạt với API mô phỏng. Trên màn hình 360 px, Mai tạo và xuất bản hai suất, Lan mua A01 rồi đăng nhập lại để mở vé. Mai đọc được số liệu mới sau khi giữ và mua. An mở link cũ và bấm Back vẫn bị từ chối. |
+
+## Nghiệm thu T025 trên Supabase dev
+
+Ngày 09/12/2026, chạy backend `310b395233af81b85155ff724426a7d017c8a527` với Supabase Auth và PostgreSQL dev. Các bước dưới đây chạy qua API với cổng thanh toán mô phỏng. Backend thử dùng hạn giữ 35 giây để quan sát ghế hết hạn theo đồng hồ thật.
+
+| Bước | Suất 19:00 · Trống / Giữ / Bán | Suất 21:00 · Trống / Giữ / Bán |
+|---|---:|---:|
+| Mai mở bán hai suất | 20 / 0 / 0 | 12 / 0 / 0 |
+| Lan giữ A01 và mở lần thanh toán | 19 / 1 / 0 | 12 / 0 / 0 |
+| Hết hạn giữ của Lan | 20 / 0 / 0 | 12 / 0 / 0 |
+| Minh giữ lại A01 | 19 / 1 / 0 | 12 / 0 / 0 |
+| Minh thanh toán trong hạn | 19 / 0 / 1 | 12 / 0 / 0 |
+| Xử lý thu tiền muộn của Lan | 19 / 0 / 1 | 12 / 0 / 0 |
+
+- Mai thay ảnh bìa và sửa giá thiếu của suất 21:00 trước khi xuất bản. Lần xuất bản khi giá còn thiếu trả 422 và catalog chưa thấy sự kiện. Gửi lại lần xuất bản hợp lệ trả cùng ID, catalog có đúng hai suất với giá 150.000 đ và 180.000 đ.
+- API chỉ trả thống kê cho Mai. An nhận 404, Lan nhận 403 và yêu cầu chưa đăng nhập nhận 401. Trước khi xuất bản, Mai nhận 409 khi mở thống kê.
+- PostgreSQL khớp số cuối của hai suất. Minh có đúng một vé A01 lúc 19:00. Lan có 0 vé cho đơn hết hạn và khoản thu muộn được ghi để đối soát với lý do `HOLD_EXPIRED`.
+- Dev ban đầu ở V5 và có 0 vé, nên lượt thử tạo một vé của Lan bằng bản `2a68497` trước khi chạy Flyway V6. Sau khi nâng lên V6 và sau khi mua vé sự kiện mới, đơn cũ trả cùng mã vé và giá 150.000,50 đ.
+- Lượt thử `872b2793d0154519887470da223a847f` dùng sự kiện mới `fad243f6-8bc8-4858-a01f-f85516cf2dfb` và sự kiện V5 `1366387d-1942-4511-96da-d77af289e7cf`. Đã dọn sự kiện, đơn, vé và hai tài khoản tổ chức tạm theo ID. Danh mục và số đơn, vé ngoài lượt thử khớp trước khi chạy.
