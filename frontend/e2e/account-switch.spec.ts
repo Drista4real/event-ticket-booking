@@ -159,6 +159,7 @@ test('Minh sees zero of Lan’s orders, including after Back, opening the old li
   await historyLink(page).click()
   await expect.poll(() => state.pendingList).toBe(true)
   await page.getByRole('button', {name: 'Đăng xuất'}).click()
+  await expect(page.getByRole('link', {name: 'Đăng nhập', exact: true})).toBeVisible()
   await signIn(page, minh)
   await historyLink(page).click()
   await expect(page.getByRole('link', {name: /Suất của Minh.*A02/})).toBeVisible()
