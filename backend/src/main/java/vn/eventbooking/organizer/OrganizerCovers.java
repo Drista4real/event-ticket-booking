@@ -31,13 +31,22 @@ class OrganizerCovers {
 
     @Transactional
     public UUID replace(UUID subject, UUID eventId, CoverUpload upload) {
-        events.lock(subject, eventId);
-        return jdbc.queryForObject("""
+        var event = events.lock(subject, eventId);
+        UUID version = jdbc.queryForObject("""
                 INSERT INTO booking_app.organizer_covers (event_id, content_type, content)
                 VALUES (?, ?, ?)
                 ON CONFLICT (event_id) DO UPDATE SET
                     content_type=EXCLUDED.content_type, content=EXCLUDED.content, version=EXCLUDED.version
                 RETURNING version
                 """, UUID.class, eventId, upload.contentType(), upload.content());
+        if ("PUBLISHED".equals(event.state())) {
+            jdbc.update("UPDATE booking_app.events SET image_url=? WHERE id=? AND visibility='PUBLIC'",
+                    publicUrl(eventId, version), eventId);
+        }
+        return version;
+    }
+
+    static String publicUrl(UUID eventId, UUID version) {
+        return "/api/v1/catalog/events/" + eventId + "/cover?v=" + version;
     }
 }

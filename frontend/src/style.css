@@ -94,6 +94,9 @@ button, .login input, .slot { border-radius: .55rem }
 .event-cover { display: block; width: 100%; aspect-ratio: 16 / 7; border-radius: .8rem .8rem 0 0; object-fit: cover }
 .event-detail { max-width: 44rem }
 .event-detail .event-cover { margin-block-end: 1.25rem; border-radius: .8rem }
+.event-location { color: var(--muted); overflow-wrap: anywhere }
+.event-location strong { color: var(--ink); margin-inline-end: .35rem }
+.event-description { white-space: pre-wrap; overflow-wrap: anywhere }
 .catalog-back { margin-bottom: .35rem }
 fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0 }
 legend { margin-bottom: .6rem; font-weight: 700 }
@@ -102,6 +105,8 @@ legend { margin-bottom: .6rem; font-weight: 700 }
 .slot:has(:checked) { border-color: var(--accent); background: var(--accent-light) }
 .slot input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0 }
 .slot time strong { margin-inline-end: .35rem }
+.slot-detail { display: grid; min-inline-size: 0 }
+.slot-detail > span { font-size: .875rem; overflow-wrap: anywhere }
 .seats { margin-top: 1.45rem }
 .seats .slot + .slot { margin-top: .4rem }
 .slot:has(:disabled) { cursor: default; background: #efeae5 }

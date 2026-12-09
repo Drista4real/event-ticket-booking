@@ -24,11 +24,14 @@ import tools.jackson.databind.JsonNode;
 class OrganizerEventsController {
     record Capabilities(boolean canOrganize) {}
     record NewEvent(JsonNode name) {}
+    record PublishErrors(List<OrganizerPublishingService.Issue> errors) {}
 
     private final OrganizerEvents events;
+    private final OrganizerPublishingService publishing;
 
-    OrganizerEventsController(OrganizerEvents events) {
+    OrganizerEventsController(OrganizerEvents events, OrganizerPublishingService publishing) {
         this.events = events;
+        this.publishing = publishing;
     }
 
     @GetMapping("/me/capabilities")
@@ -55,6 +58,17 @@ class OrganizerEventsController {
     @PatchMapping("/organizer/events/{id}")
     OrganizerEvents.Event update(Principal principal, @PathVariable UUID id, @RequestBody JsonNode changes) {
         return events.update(subject(principal), id, changes);
+    }
+
+    @PostMapping("/organizer/events/{id}/publish")
+    OrganizerPublishingService.Published publish(Principal principal, @PathVariable UUID id) {
+        return publishing.publish(subject(principal), id);
+    }
+
+    @ExceptionHandler(OrganizerPublishingService.IncompleteEvent.class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+    PublishErrors publishErrors(OrganizerPublishingService.IncompleteEvent error) {
+        return new PublishErrors(error.issues());
     }
 
     @ExceptionHandler(ResponseStatusException.class)

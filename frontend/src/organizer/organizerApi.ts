@@ -33,7 +33,7 @@ export interface OrganizerEventDetails extends OrganizerEvent {
 }
 
 export class OrganizerRequestError extends Error {
-  constructor(readonly status: number, readonly field?: string) {
+  constructor(readonly status: number, readonly field?: string, readonly issues?: unknown) {
     super('Organizer request failed')
   }
 }
@@ -43,8 +43,9 @@ export async function organizerFetch(path: string, token: string, signal: AbortS
   headers.set('Authorization', 'Bearer ' + token)
   const response = await fetch('/api/v1' + path, { ...options, headers, signal, cache: 'no-store' })
   if (response.ok) return response
-  const problem = response.status === 400 ? await response.json().catch(() => null) : null
-  throw new OrganizerRequestError(response.status, typeof problem?.field === 'string' ? problem.field : undefined)
+  const problem = response.status === 400 || response.status === 422 ? await response.json().catch(() => null) : null
+  throw new OrganizerRequestError(response.status, typeof problem?.field === 'string' ? problem.field : undefined,
+    problem?.errors)
 }
 
 export async function organizerRequest<T>(path: string, token: string, signal: AbortSignal, write?: {

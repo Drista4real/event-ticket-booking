@@ -1,6 +1,7 @@
 package vn.eventbooking.catalog;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.sql.ResultSet;
@@ -27,15 +28,22 @@ class CatalogQuery {
     }
 
     record Event(UUID eventId, String name) {}
-    record Session(UUID sessionId, Instant startsAt) {}
+    record Session(UUID sessionId, Instant startsAt,
+                   @JsonInclude(JsonInclude.Include.NON_NULL)
+                   @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceVnd) {}
     record EventCard(UUID eventId, String name, String imageUrl, Instant nextStartsAt,
                      @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceFrom) {}
     record EventDetail(UUID eventId, String name, String imageUrl, Instant nextStartsAt,
-                       @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceFrom, List<Session> sessions) {
-        EventDetail(EventCard card, List<Session> sessions) {
-            this(card.eventId(), card.name(), card.imageUrl(), card.nextStartsAt(), card.priceFrom(), sessions);
+                       @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceFrom, List<Session> sessions,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String description,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String location) {
+        EventDetail(EventCard card, List<Session> sessions, EventText text) {
+            this(card.eventId(), card.name(), card.imageUrl(), card.nextStartsAt(), card.priceFrom(), sessions,
+                    text.description(), text.location());
         }
     }
+    private record EventText(String description, String location) {}
+    record Cover(String contentType, byte[] content) {}
     record Seat(UUID seatId, String seatNumber, @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal price,
                 String currency, String status) {}
     record SessionSeats(UUID sessionId, String saleStatus, Instant serverNow, List<Seat> seats) {}
@@ -84,17 +92,35 @@ class CatalogQuery {
         var card = db.query(CARD_QUERY + " AND e.id=? GROUP BY e.id",
                 (row, index) -> card(row), Timestamp.from(now), scope.visibility(), eventId)
                 .stream().findFirst().orElseThrow(CatalogQuery::notFound);
-        return new EventDetail(card, sessions(eventId, scope, now));
+        var text = db.query("""
+                SELECT description, location FROM booking_app.organizer_events
+                WHERE id=? AND state='PUBLISHED'
+                """, (row, index) -> new EventText(row.getString("description"), row.getString("location")), eventId)
+                .stream().findFirst().orElse(new EventText(null, null));
+        return new EventDetail(card, sessions(eventId, scope, now), text);
+    }
+
+    Cover publicCover(UUID eventId, UUID version) {
+        return db.query("""
+                SELECT cover.content_type, cover.content FROM booking_app.organizer_covers cover
+                JOIN booking_app.organizer_events organizer ON organizer.id=cover.event_id
+                JOIN booking_app.events event ON event.id=cover.event_id
+                WHERE event.id=? AND event.visibility='PUBLIC' AND organizer.state='PUBLISHED' AND cover.version=?
+                """, (row, index) -> new Cover(row.getString("content_type"), row.getBytes("content")), eventId, version)
+                .stream().findFirst().orElseThrow(CatalogQuery::notFound);
     }
 
     private List<Session> sessions(UUID eventId, Scope scope, Instant now) {
         return db.query("""
-                SELECT s.id, s.starts_at FROM booking_app.event_sessions s
+                SELECT s.id, s.starts_at, draft_slot.price_vnd FROM booking_app.event_sessions s
                 JOIN booking_app.events e ON e.id=s.event_id
+                LEFT JOIN booking_app.organizer_slots draft_slot
+                    ON draft_slot.id=s.id AND draft_slot.event_id=e.id AND e.visibility='PUBLIC'
                 WHERE s.event_id=? AND s.sale_status='OPEN' AND s.starts_at>?
                     AND (?::varchar IS NULL OR e.visibility=?)
                 ORDER BY s.starts_at, s.id
-                """, (row, index) -> new Session(row.getObject("id", UUID.class), row.getTimestamp("starts_at").toInstant()),
+                """, (row, index) -> new Session(row.getObject("id", UUID.class), row.getTimestamp("starts_at").toInstant(),
+                row.getBigDecimal("price_vnd")),
                 eventId, Timestamp.from(now), scope.visibility(), scope.visibility());
     }
 
@@ -106,11 +132,12 @@ class CatalogQuery {
                          THEN 'AVAILABLE' ELSE ss.status END AS seat_status
                 FROM booking_app.event_sessions s
                 LEFT JOIN booking_app.events e ON e.id=s.event_id
+                LEFT JOIN booking_app.organizer_slots draft_slot ON draft_slot.id=s.id AND draft_slot.event_id=e.id
                 LEFT JOIN booking_app.session_seats ss ON ss.session_id=s.id
                 LEFT JOIN booking_app.seats p ON p.id=ss.seat_id
                 LEFT JOIN booking_app.bookings b ON b.id=ss.current_booking_id
                 WHERE s.id=? AND (?::varchar IS NULL OR e.visibility=?)
-                ORDER BY p.seat_number, p.id
+                ORDER BY CASE WHEN draft_slot.id IS NOT NULL THEN length(p.seat_number) END, p.seat_number, p.id
                 """, rows -> {
                     if (!rows.next()) {
                         throw notFound();

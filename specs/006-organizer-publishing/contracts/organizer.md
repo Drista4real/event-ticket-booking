@@ -10,10 +10,10 @@ Các đường dẫn dưới đây nối sau `/api/v1`. Nhóm `/organizer` dùng
 | POST /organizer/events/{id}/slots | Thêm một suất soạn với startsAt, seatCount, priceVnd. Trả 201 và ID suất. |
 | PATCH, DELETE /organizer/events/{id}/slots/{slotId} | Chỉ thao tác trên suất của sự kiện đang soạn. PATCH trả suất đã lưu, DELETE trả 204. |
 | PUT, GET /organizer/events/{id}/cover | PUT nhận byte của file ảnh trong body HTTP với Content-Type image/jpeg hoặc image/png. Trả `{version}` sau khi ghi thành công. GET trả byte và Content-Type để chủ xem bằng yêu cầu đã xác thực, với Cache-Control no-store. Trả 413 khi quá lớn, 415 khi sai định dạng. Nếu lỗi truyền hoặc ghi, lần đọc sau trả phiên bản lưu thành công gần nhất. |
-| POST /organizer/events/{id}/publish | Không nhận chủ, giá hay suất từ nút xuất bản. Đọc lại dữ liệu đã lưu, trả 200 cùng ID và PUBLISHED cả khi thử lại sau mất phản hồi. Trả 422 kèm trường, ID suất nếu có và lý do khi dữ liệu chưa đủ. |
+| POST /organizer/events/{id}/publish | Yêu cầu chỉ cần ID sự kiện từ đường dẫn. Backend đọc lại dữ liệu đã lưu. Trả 200 với `{id, state: "PUBLISHED"}` mỗi lần xuất bản thành công hay gửi lại. Trả 422 với `{errors: [{field, slotId?, code}]}` khi thiếu hoặc sai dữ liệu. |
 | GET /organizer/events/{id}/stats | Chỉ sự kiện đã xuất bản. Trả asOf và từng suất gồm sessionId, startsAt, available, held, sold. Không có tên khách, mã đơn, mã vé. |
 | GET /catalog/events/{id} | Mở rộng phản hồi 005 bằng description, location và giá VND của từng suất 006. Cho phép thiếu các trường mới trên sự kiện cũ. Quy tắc danh sách, chọn ghế, giữ và mua vé theo 005. |
-| GET /catalog/events/{id}/cover?v={version} | Đọc công khai ảnh bìa của sự kiện PUBLIC đã xuất bản. Bản nháp và ảnh không tồn tại trả 404. URL ảnh cũ của V5 vẫn được các thẻ sự kiện sử dụng. |
+| GET /catalog/events/{id}/cover?v={version} | Đọc công khai phiên bản hiện tại của ảnh bìa sự kiện PUBLIC đã xuất bản. Thiếu ảnh, dùng phiên bản cũ hoặc truy cập nháp trả 404. URL ảnh cũ của V5 vẫn được các thẻ sự kiện sử dụng. |
 
 Một suất soạn có `id`, `startsAt` (ISO 8601 có độ lệch giờ khi gửi, UTC khi đọc), `seatCount` (số nguyên) và `priceVnd` (chuỗi số nguyên). Ba trường soạn có thể nhận null. PATCH giữ các trường bỏ qua. Khi kiểu dữ liệu hoặc giá trị ngoài phạm vi của trường, API trả 400 kèm `field` để giao diện chỉ đúng ô cần sửa.
 

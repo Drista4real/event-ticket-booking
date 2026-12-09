@@ -12,8 +12,12 @@ interface EventCard {
   priceFrom: string | null
   imageUrl: string | null
 }
-interface Session { sessionId: string, startsAt: string }
-interface EventDetail extends EventCard { sessions: Session[] }
+interface Session { sessionId: string, startsAt: string, priceVnd?: string | null }
+interface EventDetail extends EventCard {
+  sessions: Session[]
+  description?: string | null
+  location?: string | null
+}
 
 const date = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric'
@@ -77,6 +81,8 @@ function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, 
   return <section className="event-detail">
     <h1 ref={heading} tabIndex={-1}>{event.name}</h1>
     <EventCover key={event.imageUrl} url={event.imageUrl} />
+    {event.location && <p className="event-location"><strong>Địa điểm</strong> {event.location}</p>}
+    {event.description && <p className="event-description">{event.description}</p>}
     {closedSelection && <p role="alert">Suất đã chọn không còn mở bán.</p>}
     {event.sessions.length === 0 ? <p role="status">Sự kiện này chưa có suất mở bán.</p> :
       <fieldset>
@@ -90,7 +96,10 @@ function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, 
                 setClosedSelection(false)
                 select(session)
               }} />
-            <time dateTime={session.startsAt}><strong>{time.format(startsAt)}</strong> {date.format(startsAt)}</time>
+            <span className="slot-detail">
+              <time dateTime={session.startsAt}><strong>{time.format(startsAt)}</strong> {date.format(startsAt)}</time>
+              {session.priceVnd != null && <span>{money(session.priceVnd, '₫')}</span>}
+            </span>
           </label>
         })}</div>
       </fieldset>}
