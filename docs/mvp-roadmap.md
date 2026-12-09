@@ -21,7 +21,7 @@ Lan mở một đường dẫn, đăng nhập, chọn suất 19:00 của một s
 
 **007 · Quản trị sự kiện đã xuất bản** đã hoàn thành và được tự thử trên Render ở bản `d4d5ca9`. Admin ngừng bán đúng workshop. Lan đã giữ A01 vẫn trả được trong hạn và nhận một vé. Minh bị chặn khi giữ ghế mới ở workshop đã dừng và vẫn đặt được ở workshop còn mở. [Nghiệm thu 007](../specs/007-admin-events/quickstart.md#kết-quả-mốc-4--t021t023) · [Bản đã triển khai](https://github.com/Drista4real/event-ticket-booking/commit/d4d5ca916be64a4a71cd69fb1c6d0defde773c8e)
 
-**008 · Mở bán lại sự kiện** đang chờ duyệt đặc tả. Admin mở lại toàn bộ sự kiện bằng một quyết định. Khách dùng đường dẫn cũ và chỉ giữ được ghế trống ở suất chưa bắt đầu, còn cho phép bán. [Đặc tả 008](../specs/008-reopen-event-sales/spec.md)
+**008 · Mở bán lại sự kiện** đã duyệt đặc tả và đang chờ duyệt kế hoạch triển khai. Admin mở lại toàn bộ sự kiện bằng một quyết định. Khách dùng đường dẫn cũ và chỉ giữ được ghế trống ở suất chưa bắt đầu, còn cho phép bán. [Đặc tả 008](../specs/008-reopen-event-sales/spec.md) · [Kế hoạch theo mốc](../specs/008-reopen-event-sales/plan.md) · [Danh sách task](../specs/008-reopen-event-sales/tasks.md)
 
 ## Cách theo dõi tiến độ
 

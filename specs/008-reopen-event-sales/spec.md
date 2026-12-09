@@ -1,6 +1,6 @@
 # 008 · Mở bán lại sự kiện
 
-**Bản đặc tả chờ duyệt** · 09/12/2026 · `feature/008-reopen-event-sales`
+**Đặc tả đã duyệt** · 09/12/2026 · [PR #56](https://github.com/Drista4real/event-ticket-booking/pull/56)
 
 Khi lý do ngừng bán đã được giải quyết, admin có thể cho khách đặt tiếp trên đường dẫn ban đầu. Một quyết định áp dụng cho toàn bộ sự kiện. Mỗi suất vẫn có giờ bắt đầu, trạng thái bán và danh sách ghế riêng.
 
