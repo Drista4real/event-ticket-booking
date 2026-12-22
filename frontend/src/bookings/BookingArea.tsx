@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { adminRouteFromHash } from '../admin/adminRoutes'
 import type { Access } from '../api/CatalogList'
 import { EventDetails } from '../catalog/Catalog'
@@ -6,16 +7,18 @@ import { Catalog, type Discovery } from '../catalog/Discovery'
 import { organizerRouteFromHash } from '../organizer/organizerApi'
 import { Booking } from './Booking'
 import { MyBookings } from './MyBookings'
-import { bookingHref, bookingIdFromHash, eventRouteFromHash, myBookingsHref, useBookingHash,
+import { bookingHref, bookingIdFromHash, eventRouteFromHash, isAccountHref, myBookingsHref, useBookingHash,
   type HoldConfirmation, type SignInToHold, type UnresolvedHold } from './bookingLinks'
 
 export type CustomerAccess = Access & { userId: string }
 
 const SeatStats = lazy(() => import('../organizer/SeatStats'))
 const OrganizerArea = lazy(() => import('../organizer/OrganizerArea').then(m => ({ default: m.OrganizerArea })))
+const Account = lazy(() => import('../account/Account'))
 const AdminArea = lazy(() => import('../admin/AdminArea'))
 
-export function BookingArea({ access, onSignIn, resume, onResumeHandled, discovery, updateDiscovery }: {
+export function BookingArea({ access, account, onSignIn, resume, onResumeHandled, discovery, updateDiscovery }: {
+  account?: { user: User, client: SupabaseClient }
   discovery?: Discovery, updateDiscovery?: (value:Discovery) => void
   access?: CustomerAccess, onSignIn: SignInToHold, resume?: HoldConfirmation, onResumeHandled?: () => void
 }) {
@@ -43,6 +46,14 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled, discove
       const remaining = current.filter(item => item.sessionId !== hold.sessionId || item.seatId !== hold.seatId)
       return unresolved ? [...remaining, hold] : remaining
     })
+  }
+
+  if (access && account && isAccountHref(hash)) {
+    return <div ref={view}>
+      <Suspense fallback={<p role="status">Đang mở tài khoản…</p>}>
+        <Account {...account} access={access} hash={hash} />
+      </Suspense>
+    </div>
   }
 
   if (access && admin) {

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Inbox,
   KeyRound,
   LockKeyhole,
   Mail,
@@ -152,7 +153,9 @@ export function SignIn({
   const [error, setError] = useState('')
   const [errors, setErrors] = useState<Errors>({})
   const [sent, setSent] = useState('')
+  const [resent, setResent] = useState(false)
   const [length, setLength] = useState(0)
+  const [retryAt, setRetryAt] = useState(0)
   const [delay, setDelay] = useState(0)
   const [changed, setChanged] = useState(false)
   const login = mode === 'login',
@@ -164,10 +167,26 @@ export function SignIn({
     heading.current?.focus()
   }, [sent, changed])
   useEffect(() => {
-    if (!delay) return
-    const timer = setTimeout(() => setDelay(delay - 1), 1000)
-    return () => clearTimeout(timer)
-  }, [delay])
+    if (!retryAt) return
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000))
+      setDelay(remaining)
+      if (!remaining) setRetryAt(0)
+    }
+    const timer = window.setInterval(tick, 1000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [retryAt])
+
+  function showInbox(email: string) {
+    setResent(Boolean(sent))
+    setDelay(60)
+    setRetryAt(Date.now() + 60_000)
+    setSent(email)
+  }
 
   async function run(task: () => Promise<void>) {
     if (submitting.current) return
@@ -199,8 +218,7 @@ export function SignIn({
       setError(message(error, mode))
       return
     }
-    setDelay(60)
-    setSent(email)
+    showInbox(email)
   }
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -246,10 +264,7 @@ export function SignIn({
           setError(message(error, mode))
           return
         }
-        if (!data.session) {
-          setSent(email)
-          setDelay(60)
-        }
+        if (!data.session) showInbox(email)
         return
       }
       const { error } = await client.auth.signInWithPassword({ email, password })
@@ -365,8 +380,7 @@ export function SignIn({
                 Nếu địa chỉ <strong>{sent}</strong>{' '}
                 {create
                   ? 'có thể đăng ký, bạn sẽ nhận được thư xác nhận tài khoản.'
-                  : 'đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu.'}{' '}
-                Hãy kiểm tra cả thư rác.
+                  : 'đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu.'}
               </>
             ) : changed ? (
               'Đăng nhập lại bằng mật khẩu mới.'
@@ -389,6 +403,19 @@ export function SignIn({
           {notice && <p role="status">{notice}</p>}
           {sent ? (
             <>
+              <div className="mail-tip" role="note" aria-label="Tìm email">
+                <Inbox size={22} aria-hidden="true" />
+                <div>
+                  <strong>Chưa thấy email?</strong>
+                  <p>
+                    Tìm thư từ <strong>Đặt vé</strong> trong mục <strong>Thư rác (Spam)</strong>. Nếu vẫn chưa
+                    thấy, hãy kiểm tra lại địa chỉ email hoặc yêu cầu gửi lại.
+                  </p>
+                </div>
+              </div>
+              <p className="mail-feedback" role="status">
+                {busy ? 'Đang gửi yêu cầu…' : resent && !error ? 'Đã nhận yêu cầu gửi lại email.' : ''}
+              </p>
               <a className="btn red" href={signInHref}>
                 Về đăng nhập <ArrowRight size={20} />
               </a>
@@ -404,6 +431,9 @@ export function SignIn({
                   disabled={busy}
                   onClick={() => {
                     setSent('')
+                    setResent(false)
+                    setRetryAt(0)
+                    setDelay(0)
                     setError('')
                     setLength(0)
                   }}

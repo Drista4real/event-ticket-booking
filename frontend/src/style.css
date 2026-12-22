@@ -218,3 +218,18 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
   .hold-clock svg { width: 1.2rem }
   .ticket-card dl { padding-inline: 1rem }
 }
+.bar-actions .profile-link { padding: .15rem .65rem .15rem .2rem; gap: .45rem; flex-shrink: 0 }
+.profile-link span:first-child {
+  display: grid; place-items: center; background: var(--accent-light); color: var(--accent-hover);
+  border-radius: 50%; width: 2.35rem; height: 2.35rem; font-size: .85rem; font-weight: 800;
+}
+.profile-link[aria-current] span:first-child { background: var(--accent); color: white }
+@media (max-width: 75rem) {
+  .bar-actions a.profile-link { padding: 0; width: 44px }
+  .profile-link span + span { display: none }
+}
+@media (max-width: 43rem) {
+  .bar .bar-actions:has(a:first-child + .profile-link) { width: auto; margin-left: auto }
+  .bar-actions:has(.profile-link:nth-child(4)) { flex-wrap: wrap; justify-content: center }
+  .bar-actions:has(.profile-link:nth-child(4)) .account-link:not(.profile-link) { flex: 1; min-width: 3.6rem }
+}

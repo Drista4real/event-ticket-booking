@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { LogOut } from 'lucide-react'
+import { initials } from '../account/profile'
 import { adminHref } from '../admin/adminRoutes'
 import { BookingArea } from '../bookings/BookingArea'
 import { CatalogTools, type Discovery } from '../catalog/Discovery'
 import {
+  accountHref,
+  isAccountHref,
   eventsHref,
   myBookingsHref,
   needsSignIn,
@@ -176,7 +179,7 @@ export function App({ client }: { client: SupabaseClient }) {
       </main>
     )
   return (
-    <div className={home ? 'gplus' : undefined}>
+    <div className={home ? 'gplus' : isAccountHref(hash) ? 'account-page' : undefined}>
       <header className={home ? 'home-header' + (compact ? ' compact' : '') : undefined}>
         <div className={home ? 'wrap gbar' : 'bar'}>
           {home ? (
@@ -214,6 +217,15 @@ export function App({ client }: { client: SupabaseClient }) {
               >
                 Đơn của tôi
               </a>
+              <a
+                className="account-link profile-link"
+                href={accountHref}
+                aria-label="Tài khoản của tôi"
+                aria-current={isAccountHref(hash) ? 'page' : undefined}
+              >
+                <span aria-hidden="true">{initials(session.user)}</span>
+                <span>Tài khoản</span>
+              </a>
               <button className="secondary logout" aria-label="Đăng xuất" onClick={() => void leave(false)}>
                 <LogOut size={18} />
                 <span>Đăng xuất</span>
@@ -239,6 +251,7 @@ export function App({ client }: { client: SupabaseClient }) {
         <BookingArea
           key={access?.userId ?? 'guest'}
           access={access}
+          account={access && session ? { user: session.user, client } : undefined}
           onSignIn={requestSignIn}
           discovery={discovery}
           updateDiscovery={setDiscovery}
