@@ -67,7 +67,8 @@
   background: transparent;
   border: none;
 }
-.gplus :focus-visible {
+.gplus :focus-visible,
+.gplus .event:has(> .cardbutton:focus-visible) {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -684,17 +685,25 @@
 .gplus .event {
   position: relative;
   isolation: isolate;
-  transition: translate 0.32s var(--ease);
+  /* Keep the shadow and keyboard outline outside the masked link. */
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  transition: translate 0.32s var(--ease), box-shadow 0.25s;
   min-width: 0;
 }
 .gplus .cardbutton {
+  --stub-height: 52px;
+  --cut-radius: 9px;
+  --seam-y: calc(100% - var(--stub-height) + .5px);
+  --cut-start: var(--poster-width, 0%) var(--seam-y);
+  --cut-end: 100% var(--seam-y);
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
   text-align: left;
-  border-radius: 18px;
-  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
   background: var(--card);
   overflow: hidden;
 }
@@ -761,31 +770,13 @@
   margin-bottom: 15px;
 }
 .gplus .tear {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 15px 19px;
+  min-height: var(--stub-height);
+  padding-inline: 19px;
   margin: auto -18px 0;
   border-top: 1px dashed var(--line);
-}
-.gplus .tear:after,
-.gplus .tear:before {
-  content: '';
-  position: absolute;
-  width: 18px;
-  aspect-ratio: 1;
-  background: var(--page);
-  border: 1px solid var(--line);
-  top: 0;
-  transform: translateY(-54%);
-  border-radius: 50%;
-}
-.gplus .tear:before {
-  left: -10px;
-}
-.gplus .tear:after {
-  right: -10px;
 }
 .gplus .tear strong {
   font-size: 16px;
@@ -807,10 +798,11 @@
   grid-template-columns: 1fr 1fr;
 }
 .gplus .mini .cardbutton {
+  --poster-width: 40%;
   flex-direction: row;
 }
 .gplus .mini .poster {
-  width: 40%;
+  width: var(--poster-width);
   aspect-ratio: auto;
   flex: none;
 }
@@ -1876,7 +1868,7 @@ html:has(dialog[open]) {
   .gplus .categories button:hover i {
     transform: translateY(-4px) rotate(-10deg);
   }
-  .gplus .cardbutton:hover, .gplus .feature:hover {
+  .gplus .event:has(> .cardbutton:hover), .gplus .feature:hover {
     box-shadow: 0 14px 28px -6px var(--lift), 0 3px 7px #21093e17;
   }
   .gplus .cardbutton:hover .tear svg,
@@ -2050,8 +2042,8 @@ html:has(dialog[open]) {
   .gplus .catalog.list {
     grid-template-columns: 1fr;
   }
-  .gplus .mini .poster {
-    width: 35%;
+  .gplus .mini .cardbutton {
+    --poster-width: 35%;
   }
   .gplus .guide {
     grid-template-columns: 1fr 1fr;
@@ -2352,8 +2344,12 @@ html:has(dialog[open]) {
   .gplus .catalog.list {
     gap: 13px 10px;
   }
-  .gplus .cardbutton {
+  .gplus .event {
     border-radius: 14px;
+  }
+  .gplus .cardbutton {
+    --stub-height: 41px;
+    --cut-radius: 7px;
   }
   .gplus .poster {
     aspect-ratio: 1.32;
@@ -2390,18 +2386,8 @@ html:has(dialog[open]) {
   }
   .gplus .tear {
     margin: auto -11px 0;
-    padding: 12px 11px;
+    padding-inline: 11px;
     gap: 2px;
-  }
-  .gplus .tear:before,
-  .gplus .tear:after {
-    width: 14px;
-  }
-  .gplus .tear:before {
-    left: -8px;
-  }
-  .gplus .tear:after {
-    right: -8px;
   }
   .gplus .tear strong {
     font-size: 13px;
@@ -2427,8 +2413,8 @@ html:has(dialog[open]) {
     margin-inline: -13px -36px;
     padding-inline: 14px;
   }
-  .gplus .mini .poster {
-    width: 36%;
+  .gplus .mini .cardbutton {
+    --poster-width: 36%;
   }
   .gplus .mini h3 {
     font-size: 17px;
@@ -3364,11 +3350,11 @@ html:has(dialog[open]) {
   font-weight: 500;
   letter-spacing: normal;
 }
-.gplus .search-results .mini .poster {
-  width: 33%;
+.gplus .search-results .mini .cardbutton {
+  --poster-width: 33%;
+  mask-image: none;
 }
-.gplus .search-results .mini .stamp, .gplus .search-results .mini .tear::before,
-.gplus .search-results .mini .tear::after {
+.gplus .search-results .mini .stamp {
   display: none;
 }
 .gplus .search-results .miniDate {
@@ -3379,6 +3365,7 @@ html:has(dialog[open]) {
   margin-bottom: 6px;
 }
 .gplus .search-results .mini .tear {
+  min-height: 0;
   margin: auto 0 0;
   border: 0;
   padding: 0 0 16px;

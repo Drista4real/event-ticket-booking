@@ -13,3 +13,12 @@
 .cover.art { position:relative;container-type:size;isolation:isolate }
 .cover.art .sprite {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.014);width:max(100cqw,150cqh);aspect-ratio:1.5}
 .gplus .cover.art {position:absolute}
+
+/* Cut through the entire ticket, including its image and the dashed seam. */
+.detail-intro, .gplus .cardbutton {
+  --cutout: transparent calc(var(--cut-radius) - .5px), #000 calc(var(--cut-radius) + .5px);
+  mask-image:
+    radial-gradient(circle at var(--cut-start), var(--cutout)),
+    radial-gradient(circle at var(--cut-end), var(--cutout));
+  mask-composite: intersect;
+}

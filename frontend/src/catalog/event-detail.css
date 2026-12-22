@@ -1,5 +1,8 @@
 .event-page { max-width: 74.5rem; margin: -1rem auto 0 }
 .detail-intro {
+  --cut-radius: .775rem;
+  --cut-start: calc(50% + 1px) 0;
+  --cut-end: calc(50% + 1px) 100%;
   display: grid;
   grid-template-columns: 50% minmax(0,1fr);
   position: relative;
@@ -22,19 +25,6 @@
   align-items: start;
   justify-content: center;
 }
-.detail-copy::before, .detail-copy::after {
-  content: '';
-  position: absolute;
-  width: 1.55rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--page);
-  z-index: 1;
-  left: -1px;
-  top: 0;
-  transform: translate(-50%, -50%);
-}
-.detail-copy::after { top: 100% }
 .event-edition {
   padding: .27rem .68rem;
   background: #493044;
@@ -121,11 +111,17 @@
 }
 @media (max-width: 43rem) {
   .event-page { margin-top: -.85rem }
-  .detail-intro { grid-template-columns: minmax(0,1fr) }
-  .detail-intro .cover { min-height: 0; aspect-ratio: 2.1 }
+  .event-detail { container-type: inline-size }
+  .detail-intro {
+    --cover-ratio: 2.1;
+    --seam-y: calc(100cqw / var(--cover-ratio) + 1px);
+    --cut-radius: .6rem;
+    --cut-start: 0 var(--seam-y);
+    --cut-end: 100% var(--seam-y);
+    grid-template-columns: minmax(0,1fr);
+  }
+  .detail-intro .cover { min-height: 0; aspect-ratio: var(--cover-ratio) }
   .detail-copy { border-left: 0; border-top: 2px dashed #ffffff50; padding: 1.2rem 1.2rem .9rem }
-  .detail-copy::before, .detail-copy::after { left: 0; top: -1px; width: 1.2rem }
-  .detail-copy::after { left: 100% }
   .detail-copy h1 { font-size: clamp(1.55rem, 6.6vw, 2rem); margin-bottom: .45rem }
   .event-edition { font-size: .77rem; margin-bottom: .6rem }
   .event-location { font-size: .875rem }
