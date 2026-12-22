@@ -37,7 +37,7 @@
 ## 6 · Hoàn thiện
 
 - [X] T014 Cập nhật `README.md`, chạy kiểm thử và xem ảnh theo `specs/010-multi-seat-booking/quickstart.md`. Xác minh hồi quy 1 ghế và SC01–04.
-- [ ] T015 Kiểm tra GitHub Actions của PR vào develop theo `.github/workflows/` và ghi kết quả nghiệm thu.
+- [X] T015 Kiểm tra GitHub Actions của PR vào develop theo `.github/workflows/` và ghi kết quả nghiệm thu.
 
 ## Thứ tự và triển khai
 

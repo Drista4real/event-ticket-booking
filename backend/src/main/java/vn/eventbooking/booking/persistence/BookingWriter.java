@@ -15,12 +15,15 @@ import vn.eventbooking.booking.application.BookingListEntry;
 import vn.eventbooking.booking.application.SeatHoldReceipt;
 import vn.eventbooking.booking.application.SeatHoldReceipt.Item;
 import vn.eventbooking.inventory.SessionSeat;
+import vn.eventbooking.inventory.SessionSeatRepository;
 
 @Repository
 public class BookingWriter {
     private final JdbcTemplate jdbc;
+    private final SessionSeatRepository inventory;
 
-    public BookingWriter(JdbcTemplate jdbc) {
+    public BookingWriter(JdbcTemplate jdbc, SessionSeatRepository inventory) {
+        this.inventory = inventory;
         this.jdbc = jdbc;
     }
 
@@ -34,8 +37,6 @@ public class BookingWriter {
     private static final String LINES = """
             SELECT b.id, b.status, b.expires_at, s.session_id, s.seat_id, p.seat_number, i.booked_price,
                    COALESCE(e.name, 'Suất cũ') AS event_name, e.id AS event_id, e.visibility,
-                   EXISTS (SELECT 1 FROM booking_app.current_event_sales_decisions st
-                           WHERE st.event_id=e.id AND st.kind='STOP') AS event_sales_stopped,
                    es.starts_at, t.id IS NOT NULL AS ticketed
             FROM booking_app.bookings b
             JOIN booking_app.booking_items i ON i.booking_id=b.id
@@ -47,7 +48,7 @@ public class BookingWriter {
             """;
 
     private record Line(UUID bookingId, UUID sessionId, String status, Instant expiresAt, Item item,
-                        String eventName, UUID eventId, String visibility, boolean stopped, Instant startsAt,
+                        String eventName, UUID eventId, String visibility, Instant startsAt,
                         boolean ticketed) {}
 
     private static final RowMapper<Line> LINE = (r, n) -> new Line(
@@ -55,7 +56,7 @@ public class BookingWriter {
             r.getString("status"), r.getTimestamp("expires_at").toInstant(),
             new Item(r.getObject("seat_id", UUID.class), r.getString("seat_number"), r.getBigDecimal("booked_price")),
             r.getString("event_name"), r.getObject("event_id", UUID.class), r.getString("visibility"),
-            r.getBoolean("event_sales_stopped"), r.getTimestamp("starts_at").toInstant(), r.getBoolean("ticketed"));
+            r.getTimestamp("starts_at").toInstant(), r.getBoolean("ticketed"));
 
     private List<Line> lines(UUID bookingId) {
         return jdbc.query(LINES + "WHERE b.id=? ORDER BY p.seat_number, s.id", LINE, bookingId);
@@ -75,7 +76,8 @@ public class BookingWriter {
         var lines = lines(bookingId);
         var event = lines.getFirst();
         var order = receipt(lines);
-        return new BookingDetail(order, event.eventName(), event.eventId(), event.visibility(), event.stopped(),
+        boolean stopped = event.eventId() != null && inventory.hasSalesStop(event.eventId());
+        return new BookingDetail(order, event.eventName(), event.eventId(), event.visibility(), stopped,
                 event.startsAt(), order.total(), "VND", now);
     }
 
