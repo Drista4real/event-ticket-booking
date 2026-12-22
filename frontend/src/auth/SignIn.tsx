@@ -11,7 +11,6 @@ import {
   LockKeyhole,
   Mail,
   MailCheck,
-  Ticket,
   UserRound,
 } from 'lucide-react'
 import { showTime } from '../bookings/format'
@@ -315,27 +314,11 @@ export function SignIn({
           ) : (
             <Logo dark />
           )}
-          <span>
-            <Ticket size={17} />
-            Vé điện tử
-          </span>
         </div>
         <div className="art-foot">
           <h2>
             {choice ? 'Còn một bước nữa.' : create ? 'Hẹn nhau ở hàng ghế đầu.' : 'Hẹn gặp bạn dưới ánh đèn.'}
           </h2>
-          <div className="pass" aria-hidden="true">
-            <div className="passArt">
-              <span className="art">
-                <span className="bg-live" />
-              </span>
-            </div>
-            <div>
-              <strong>Đêm nhạc Ánh Dương</strong>
-              <p>Âm nhạc trực tiếp · Vé điện tử</p>
-            </div>
-            <span className="barcode" />
-          </div>
         </div>
       </div>
       <div className={'account ' + (create ? 'signup' : '')}>

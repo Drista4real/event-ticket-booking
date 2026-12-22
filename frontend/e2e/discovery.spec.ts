@@ -66,6 +66,42 @@ test('filters the public catalog by category, local month and day, then returns 
   await expect(tiles).toHaveCount(4)
 })
 
+test('sign-in artwork has no sample event and focus surrounds the entire field', async ({ page }) => {
+  await visit(page)
+  await page.getByRole('link', { name: 'Đăng nhập', exact: true }).click()
+  const artwork = page.locator('.authart')
+  await expect(artwork).toBeVisible()
+  await expect(artwork).not.toContainText(events[1].name)
+  const email = page.getByLabel('Email', { exact: true })
+  await email.focus()
+  await expect(email.locator('..')).toHaveCSS('outline-style', 'solid')
+  await expect(email).toHaveCSS('outline-style', 'none')
+})
+
+test('schedule follows the selected date across months and links to each session', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const workshop = { ...events[0], sessions: [
+    { sessionId: 'early', startsAt: events[0].nextStartsAt },
+    { sessionId: 'late', startsAt: '2027-01-05T14:00:00Z' },
+  ] }
+  await page.route('**/api/v1/catalog/events', route => route.fulfill({ json: [workshop, ...events.slice(1)] }))
+  await page.goto('/')
+  const schedule = page.getByRole('region', { name: 'Lịch sự kiện' })
+  const first = schedule.getByRole('button', { name: 'Xem ngày 05/01/2027' })
+  const last = schedule.getByRole('button', { name: 'Xem ngày 01/02/2027' })
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await expect(schedule.getByRole('link', { name: '21:00' })).toHaveAttribute('href', '#/events/workshop/sessions/late')
+  await first.press('ArrowLeft')
+  await expect(last).toBeFocused()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await expect(last).toHaveAttribute('aria-pressed', 'true')
+  await expect(schedule).toContainText('Tháng 2, 2027')
+  await expect(schedule.getByRole('link')).toHaveAttribute('href', '#/events/other')
+  await schedule.getByRole('button', { name: 'Ngày tiếp theo' }).click()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await expect(schedule.getByRole('link', { name: '19:00' })).toHaveAttribute('href', '#/events/workshop/sessions/early')
+})
+
 test('desktop keeps one stable search field and preserves the submitted query', async ({page}) => {
   await page.setViewportSize({width: 1100, height: 800})
   await visit(page)

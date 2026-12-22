@@ -124,8 +124,6 @@
 .gplus .account-nav button,
 .gplus .result,
 .gplus .result button,
-.gplus .slotline,
-.gplus .pass,
 .gplus .control {
   display: flex;
   align-items: center;
@@ -836,84 +834,212 @@
   border-radius: 20px;
 }
 
-.gplus .schedule {
-  background: var(--paper);
-  padding: 48px 0 55px;
+.gplus .schedule-sheet {
+  display: grid;
+  grid-template-columns: max(316px, 32%) minmax(0, 1fr);
+  margin-top: clamp(16px, 2vw, 24px);
+  background: var(--card);
+  border-radius: 24px;
+  overflow: clip;
+  box-shadow: var(--shadow);
+}
+.gplus .schedule-picker {
+  min-width: 0;
+  padding: clamp(18px, 1.7vw, 28px);
+  background: radial-gradient(ellipse at top left, var(--rose), transparent), var(--paper);
+  border-right: 1px solid var(--line);
+}
+.gplus .schedule-picker:has(+ .schedule-events > :only-child) {
+  align-content: center;
 }
 .gplus .navdays b {
-  margin-right: 14px;
+  margin-right: auto;
   font-size: 18px;
-  letter-spacing: -0.04em;
+  letter-spacing: -.035em;
 }
 .gplus .dates {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(84px, 1fr));
-  overflow: auto;
-  scrollbar-width: none;
-  gap: 9px;
+  --day-gap: 10px;
+  --visible-days: 3;
+  display: flex;
+  gap: var(--day-gap);
+  overflow-x: auto;
+  padding: 6px;
+  margin: 10px -6px -6px;
+  scroll-padding: 6px;
   scroll-snap-type: x proximity;
-  padding: 5px;
-  margin: -5px;
+  scrollbar-width: thin;
 }
 .gplus .dates button {
-  scroll-snap-align: start;
-  background: var(--card);
-  border-radius: 16px;
+  flex: 0 0 calc((100% + var(--day-gap)) / var(--visible-days) - var(--day-gap));
   display: grid;
   justify-items: center;
-  gap: 8px;
-  padding: 16px 4px 12px;
+  gap: 5px;
+  padding: 13px 4px;
+  border-radius: 15px;
+  background: var(--card);
+  border: 1px solid var(--line);
   font-size: 13px;
   font-weight: 500;
   color: var(--muted);
-  border: 1px solid var(--line);
+  scroll-snap-align: center;
 }
 .gplus .dates button strong {
-  font-size: 26px;
+  font-size: clamp(20px, 1.65vw, 24px);
+  letter-spacing: -.04em;
   color: var(--ink);
-  letter-spacing: -0.04em;
 }
-.gplus .dates button.picked {
+.gplus .dates button[aria-pressed='true'] {
+  color: white;
   background: var(--action);
   border-color: var(--action);
-  color: white;
+  box-shadow: 0 4px 10px #cc064122;
 }
-.gplus .dates .picked strong {
-  color: white;
+.gplus .dates [aria-pressed='true'] strong {
+  color: inherit;
 }
-.gplus .dates i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--action);
-}
-.gplus .dates .picked i {
-  background: white;
+.gplus .schedule-events {
+  align-self: center;
+  padding-inline: clamp(18px, 1.7vw, 28px);
 }
 .gplus .slotline {
-  gap: 20px;
-  padding: 18px;
-  margin-top: 18px;
-  background: var(--card);
-  border-radius: 20px;
-  animation: enter 0.35s var(--ease) both;
+  display: grid;
+  grid-template-columns: minmax(118px, 31%) minmax(0, 1fr);
+  column-gap: clamp(18px, 1.7vw, 28px);
+  row-gap: 16px;
+  padding-block: clamp(18px, 1.7vw, 28px);
+  animation: enter .3s var(--ease) both;
 }
-.gplus .thumb {
-  width: 150px;
-  aspect-ratio: 1.64;
+.gplus .slotline + .slotline {
+  border-top: 1px solid var(--line);
+}
+.gplus .slotline .thumb {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 100%;
+  aspect-ratio: 1.48;
+  border-radius: 14px;
   position: relative;
   overflow: hidden;
-  border-radius: 12px;
 }
-.gplus .slotline h3 {
-  margin-bottom: 9px;
+.gplus .slot-info {
+  align-self: end;
+  overflow-wrap: anywhere;
+}
+.gplus .slot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.gplus .slot-meta strong {
+  color: var(--red);
+}
+.gplus .slot-meta strong + span {
+  border-left: 1px solid var(--stroke);
+  padding-left: 10px;
+}
+.gplus .slot-info h3 {
+  margin-top: 5px;
+  font-size: clamp(21px, 1.85vw, 30px);
+}
+.gplus .slot-info .line {
+  margin-top: 8px;
+  align-items: baseline;
+}
+.gplus .slot-info .line svg {
+  align-self: flex-start;
+  margin-top: .2em;
 }
 .gplus .slots {
-  margin-left: auto;
-  margin-right: 8px;
+  flex-wrap: wrap;
+  align-self: start;
 }
-.gplus .slots button {
-  gap: 14px;
+.gplus .slots .pill {
+  display: flex;
+  gap: 10px;
+  color: var(--accent-hover);
+  background: var(--rose);
+  border-color: transparent;
+  white-space: nowrap;
+}
+.gplus .slots .pill:is(:hover, :focus-visible) {
+  background: var(--action);
+  color: white;
+}
+@media (max-width: 960px) {
+  .gplus .slots .pill {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
+@media (max-width: 759px) {
+  .gplus .schedule-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gplus .schedule-picker {
+    border: none;
+  }
+}
+@media (min-width: 500px) and (max-width: 759px) {
+  .gplus .dates {
+    --visible-days: 5;
+  }
+}
+@media (max-width: 680px) {
+  .gplus .schedule-sheet {
+    border-radius: 20px;
+  }
+  .gplus .schedule-picker {
+    padding: 14px;
+  }
+  .gplus .navdays b {
+    font-size: 16px;
+  }
+  .gplus .navdays {
+    gap: 6px;
+  }
+  .gplus .dates {
+    --day-gap: 8px;
+    margin-top: 6px;
+  }
+  .gplus .dates button {
+    padding-block: 11px;
+  }
+  .gplus .schedule-events {
+    padding-inline: 14px;
+  }
+  .gplus .slotline {
+    grid-template-columns: 30% minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 15px;
+  }
+  .gplus .slotline .thumb {
+    grid-row: auto;
+    aspect-ratio: 1.15;
+    border-radius: 11px;
+  }
+  .gplus .slot-info {
+    align-self: center;
+  }
+  .gplus .slot-meta, .gplus .slot-info .line {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .gplus .slot-meta strong + span {
+    padding-left: 5px;
+  }
+  .gplus .slot-info h3 {
+    font-size: 18px;
+  }
+  .gplus .slots {
+    grid-column: 1 / -1;
+  }
+  .gplus .slots .pill {
+    flex: 1 0 100px;
+  }
 }
 .gplus .placegrid {
   display: grid;
@@ -1158,23 +1284,6 @@
 @container (width < 340px) {
   .gplus .walkthrough { width: 89%; padding: 1em }
 }
-.gplus .barcode {
-  width: 64px;
-  display: block;
-  height: 42px;
-  background: repeating-linear-gradient(
-    90deg,
-    currentColor 0 1px,
-    transparent 1px 3px,
-    currentColor 3px 7px,
-    transparent 7px 10px,
-    currentColor 10px 12px,
-    transparent 12px 14px,
-    currentColor 14px 15px,
-    transparent 15px 19px
-  );
-  color: var(--ink);
-}
 .gplus .org {
   border-radius: 26px;
   padding: 4% 5%;
@@ -1305,86 +1414,12 @@
   justify-content: space-between;
   align-items: center;
 }
-.gplus .art-top .logo i {
-  filter: brightness(0) invert(1);
-  mask: var(--ticket) center/contain no-repeat;
-}
-.gplus .art-top .logo i {
-  filter: none;
-  mask: none;
-}
-.gplus .art-top > span {
-  display: none;
-}
 .gplus .art-foot h2 {
   font-size: clamp(40px, 4.05vw, 67px);
   letter-spacing: -0.061em;
   line-height: 1.12;
   max-width: 11em;
   animation: enter 0.58s var(--ease) both;
-}
-.gplus .pass {
-  position: relative;
-  gap: 14px;
-  background: var(--card);
-  color: var(--ink);
-  border-radius: 16px;
-  padding: 13px;
-  margin-top: 26px;
-  max-width: 480px;
-  animation: enter 0.75s 0.09s var(--ease) both;
-}
-.gplus .pass:before,
-.gplus .pass:after {
-  content: '';
-  width: 20px;
-  height: 20px;
-  background: #ffffff20;
-  position: absolute;
-  right: 90px;
-  top: 0;
-  transform: translate(50%, -50%);
-  border-radius: 100%;
-}
-.gplus .pass:after {
-  top: 100%;
-}
-.gplus .pass {
-  mask:
-    radial-gradient(circle 10px at calc(100% - 100px) 0, #0000 96%, black) top/100% 51% no-repeat,
-    radial-gradient(circle 10px at calc(100% - 100px) 100%, #0000 96%, black) bottom/100% 51% no-repeat;
-}
-.gplus .passArt {
-  width: 62px;
-  height: 62px;
-  position: relative;
-  overflow: hidden;
-  border-radius: 10px;
-  flex: none;
-}
-.gplus .pass p {
-  font-size: 12px;
-  margin-top: 4px;
-  color: var(--gray);
-}
-.gplus .pass strong {
-  display: block;
-  letter-spacing: -0.025em;
-  font-size: 16px;
-}
-.gplus .pass .barcode {
-  position: relative;
-  flex: none;
-  margin-left: auto;
-  margin-right: 5px;
-}
-.gplus .pass .barcode:before {
-  content: '';
-  position: absolute;
-  left: -18px;
-  top: -14px;
-  bottom: -14px;
-  border-left: 1.5px dashed #ccc;
 }
 .gplus .account {
   display: flex;
@@ -1489,7 +1524,11 @@
     box-shadow 0.18s,
     border-color 0.18s;
 }
-.gplus .control:focus-within,
+.gplus .control:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  border-color: var(--focus);
+  outline-offset: 0;
+}
 .gplus .find:focus-within {
   border-color: var(--red);
   box-shadow: 0 0 0 3px #d8094116;
@@ -1846,7 +1885,7 @@ html:has(dialog[open]) {
   .gplus .textbtn:hover svg {
     transform: translate(3px, -3px);
   }
-  .gplus .dates button:not(.picked):hover {
+  .gplus .dates button:not([aria-pressed='true']):hover {
     border-color: var(--red);
   }
   .gplus .placegrid button:hover i {
@@ -1906,23 +1945,8 @@ html:has(dialog[open]) {
   .gplus .auth {
     grid-template-columns: 45fr 55fr;
   }
-  .gplus .passArt {
-    display: none;
-  }
   .gplus .art-foot h2 {
     font-size: 40px;
-  }
-  .gplus .pass {
-    padding: 17px;
-  }
-  .gplus .pass .barcode {
-    width: 55px;
-  }
-  .gplus .pass p {
-    max-width: 16em;
-  }
-  .gplus .pass {
-    mask: none;
   }
   .gplus .footer {
     font-size: 14px;
@@ -2088,27 +2112,11 @@ html:has(dialog[open]) {
   .gplus .art-foot h2 {
     font-size: 33px;
   }
-  .gplus .pass .barcode {
-    display: none;
-  }
   .gplus .account-nav button {
     font-size: 13px;
   }
   .gplus .box h1 {
     font-size: 34px;
-  }
-  .gplus .slotline {
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .gplus .thumb {
-    width: 126px;
-  }
-  .gplus .slots {
-    margin-right: 0;
-  }
-  .gplus .slots button {
-    padding-inline: 14px;
   }
 }
 
@@ -2431,69 +2439,6 @@ html:has(dialog[open]) {
   .gplus .center .btn {
     font-size: 14px;
   }
-  .gplus .schedule {
-    padding: 23px 0 26px;
-  }
-  .gplus .navdays {
-    gap: 0;
-  }
-  .gplus .navdays b {
-    font-size: 13px;
-    margin: 0 3px;
-  }
-  .gplus .navdays button {
-    background: none;
-    border: 0;
-  }
-  .gplus .dates {
-    margin-inline: calc(0px - var(--side));
-    padding-inline: var(--side);
-    grid-template-columns: repeat(12, 69px);
-    gap: 7px;
-    scroll-padding-inline: var(--side);
-  }
-  .gplus .dates button {
-    font-size: 12px;
-    gap: 6px;
-    padding: 12px 0;
-  }
-  .gplus .dates button strong {
-    font-size: 22px;
-  }
-  .gplus .slotline {
-    margin-top: 10px;
-    border-radius: 15px;
-    padding: 14px;
-    display: grid;
-    grid-template-columns: 80px 1fr;
-  }
-  .gplus .slotline h3 {
-    font-size: 17px;
-    margin-bottom: 5px;
-  }
-  .gplus .slotline .line {
-    font-size: 12px;
-    align-items: flex-start;
-    gap: 4px;
-  }
-  .gplus .slotline .line svg {
-    width: 14px;
-    height: 17px;
-  }
-  .gplus .thumb {
-    width: 100%;
-    aspect-ratio: 1.2;
-    border-radius: 10px;
-  }
-  .gplus .slots {
-    grid-column: 1/-1;
-    margin: 0;
-    gap: 7px;
-  }
-  .gplus .slots .pill {
-    font-size: 13px;
-    flex: 1;
-  }
   .gplus .placegrid {
     display: flex;
     overflow: auto;
@@ -2616,17 +2561,6 @@ html:has(dialog[open]) {
   }
   .gplus .art-top .logo {
     font-size: 25px;
-  }
-  .gplus .art-top > span {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    background: #19000b4f;
-    backdrop-filter: blur(9px);
-    padding: 7px 13px;
-    border-radius: 22px;
   }
   .gplus .account {
     position: relative;
@@ -2773,9 +2707,6 @@ html:has(dialog[open]) {
   .gplus .tear svg {
     width: 13px;
   }
-  .gplus .navdays b {
-    font-size: 12px;
-  }
   .gplus .filters .pill {
     padding-inline: 8px;
   }
@@ -2840,10 +2771,6 @@ html:has(dialog[open]) {
 .gplus .meter button:focus-visible,
 .gplus .hero .btn:focus-visible {
   outline-color: white;
-}
-.gplus .pass:after,
-.gplus .pass:before {
-  display: none;
 }
 .gplus .common {
   display: grid;
@@ -2934,34 +2861,12 @@ html:has(dialog[open]) {
   .gplus .feature:not(.f0) h3 {
     line-height: 1.16;
   }
-  .gplus .slotline .slots .pill {
-    min-height: 44px;
-  }
   .gplus .hero .headline {
     margin-top: 0;
   }
   .gplus .f0 .sprite {
     width: max(115cqw, 150cqh);
     left: 56%;
-  }
-  .gplus .pass .barcode {
-    display: none;
-  }
-}
-@media (min-width: 681px) and (max-width: 940px) {
-  .gplus .pass {
-    padding: 14px;
-    overflow: hidden;
-  }
-  .gplus .pass .barcode {
-    display: block;
-    width: 26px;
-  }
-  .gplus .pass .barcode:before {
-    left: -6px;
-  }
-  .gplus .pass p {
-    max-width: 13em;
   }
 }
 @media (max-width: 360px) {
@@ -3041,9 +2946,6 @@ html:has(dialog[open]) {
 .gplus .bg-festival {
   background-image: url(./assets/festival.webp);
 }
-.gplus .bg-live {
-  background-image: url(./assets/live.webp);
-}
 .art .bg-locations {
   background-image: url(./assets/locations.webp);
   background-size: 300% 100%;
@@ -3092,12 +2994,8 @@ html:has(dialog[open]) {
   min-height: 44px;
 }
 .gplus .account,
-.gplus .authart,
-.gplus .pass > div {
+.gplus .authart {
   min-width: 0;
-}
-.gplus .art-top > span {
-  display: none;
 }
 .gplus .gbar:has(.bar-actions) .citybtn,
 .gplus .gbar:has(.bar-actions) .calbtn span {
@@ -3196,22 +3094,6 @@ html:has(dialog[open]) {
   position: absolute;
   inset: 0;
 }
-.gplus .dates {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(84px, 1fr);
-}
-.gplus .dates button {
-  max-width: 150px;
-}
-.gplus .slots {
-  flex-wrap: wrap;
-}
-.gplus .slotline .thumb,
-.gplus .resultpic {
-  position: relative;
-  overflow: hidden;
-}
 .gplus .result a {
   display: flex;
   gap: 12px;
@@ -3272,9 +3154,6 @@ html:has(dialog[open]) {
 }
 .gplus .hero-actions {
   flex-wrap: wrap;
-}
-.gplus .slotline .slots a {
-  display: flex;
 }
 .gplus button {
   min-width: 44px;
@@ -3344,9 +3223,6 @@ html:has(dialog[open]) {
   .gplus .feature.f0 > div:not(.art) {
     max-width: 83%;
   }
-  .gplus .dates {
-    grid-auto-columns: 69px;
-  }
   .gplus .filters {
     gap: 6px;
   }
@@ -3363,9 +3239,6 @@ html:has(dialog[open]) {
   }
   .gplus .sectop {
     flex-wrap: wrap;
-  }
-  .gplus .navdays {
-    gap: 3px;
   }
   .gplus :is(.section, .show, #upcoming) {
     scroll-margin-top: 136px;
@@ -3651,11 +3524,6 @@ html:has(dialog[open]) {
   }
 }
 
-.gplus .control input:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 0;
-  border-radius: 6px;
-}
 .gplus .feature span {
   display: flex;
 }
@@ -3697,9 +3565,6 @@ html:has(dialog[open]) {
 }
 .gplus .section:first-child .categories {
   margin-inline: 0;
-}
-.gplus .slots .pill {
-  white-space: nowrap;
 }
 @media (min-width: 681px) and (max-width: 940px) {
   .gplus .feature.f0 h3 {

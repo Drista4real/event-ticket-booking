@@ -88,18 +88,18 @@ async function stubPurchase(page: Page) {
   return {bookingId, ticketId}
 }
 
-async function tabTo(page: Page, target: Locator) {
+async function tabTo(page: Page, target: Locator, focusRing = target) {
   await expect(target).toBeVisible()
   await expect(target).toBeEnabled()
   for (let step = 0; step < 24; step++) {
     if (await target.evaluate(element => element === document.activeElement && element.matches(':focus-visible'))) {
-      await expect(target).not.toHaveCSS('outline-style', 'none')
+      await expect(focusRing).not.toHaveCSS('outline-style', 'none')
       return
     }
     await page.keyboard.press('Tab')
   }
   await expect(target).toBeFocused()
-  await expect(target).not.toHaveCSS('outline-style', 'none')
+  await expect(focusRing).not.toHaveCSS('outline-style', 'none')
 }
 
 test('booking guide illustrates the same journey from search to a confirmed ticket', async ({ page }) => {
@@ -195,9 +195,9 @@ for (const [layout, viewport] of [
       await password.fill('test-password')
       await expect(password).toBeInViewport()
     } else {
-      await tabTo(page, emailField)
+      await tabTo(page, emailField, emailField.locator('..'))
       await page.keyboard.insertText(email)
-      await tabTo(page, password)
+      await tabTo(page, password, password.locator('..'))
       await page.keyboard.insertText('test-password')
     }
     await activate(visibility, 'Space')

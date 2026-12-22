@@ -366,88 +366,99 @@ function EventTile({ row, mini, saved, toggle }: { row: Row; mini: boolean; save
   )
 }
 
-function Schedule({ rows }: { rows: Row[] }) {
+function ScheduleEvent({ row, day }: Readonly<{ row: Row; day: string }>) {
+  const { event, slots, genre } = row
+  const today = slots.filter((slot) => localDay(slot.startsAt) === day)
+  if (!today.length) return null
+  return (
+    <div className="slotline">
+      <div className="thumb"><Cover event={event} /></div>
+      <div className="slot-info">
+        <div className="slot-meta">
+          {genre !== 'Khác' && <strong>{genre}</strong>}
+          {event.priceFrom != null && <span>Từ {money(event.priceFrom, 'đ')}</span>}
+        </div>
+        <h3>{posterTitle(event.name)}</h3>
+        {event.location && (
+          <span className="line">
+            <MapPin size={16} aria-hidden="true" />
+            {event.location}
+          </span>
+        )}
+      </div>
+      <div className="slots">
+        {today.map((slot) => (
+          <a
+            className="pill"
+            key={slot.sessionId || slot.startsAt}
+            href={slot.sessionId ? eventSessionHref(event.eventId, slot.sessionId, false) : href(event)}
+          >
+            <time dateTime={slot.startsAt}>{time.format(new Date(slot.startsAt))}</time>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Schedule({ rows, days }: Readonly<{ rows: Row[]; days: string[] }>) {
   const [selected, pick] = useState('')
   const strip = useRef<HTMLDivElement>(null)
-  const days = [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>
-    a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join(''))
-  )
   if (!days.length) return null
   const day = days.includes(selected) ? selected : days[0]
-  function step(delta: number) {
-    const i = (days.indexOf(day) + delta + days.length) % days.length
+  const spansMonths = days[0].slice(3) !== days.at(-1)?.slice(3)
+  function selectDay(index: number, focus = false) {
+    const i = (index + days.length) % days.length
     pick(days[i])
-    strip.current?.children[i].scrollIntoView({
+    const target = strip.current?.querySelectorAll('button')[i]
+    if (focus) target?.focus({ preventScroll: true })
+    target?.scrollIntoView?.({
       behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       inline: 'center',
       block: 'nearest',
     })
   }
   return (
-    <section className="schedule section show" id="lich">
-      <div className="wrap">
-        <div className="sectop">
-          <h2>Lịch sự kiện</h2>
+    <section className="schedule wrap section show" id="lich" aria-labelledby="schedule-title">
+      <h2 id="schedule-title">Lịch sự kiện</h2>
+      <div className="schedule-sheet">
+        <div className="schedule-picker">
           <div className="navdays">
-            <b>{displayMonth(day.slice(3))}</b>
+            <b aria-live="polite">{displayMonth(day.slice(3))}</b>
             {days.length > 1 && (
               <>
-                <button className="circle outline" aria-label="Ngày trước" onClick={() => step(-1)}>
+                <button className="circle outline" aria-label="Ngày trước" onClick={() => selectDay(days.indexOf(day) - 1)}>
                   <ChevronLeft size={20} />
                 </button>
-                <button className="circle outline" aria-label="Ngày tiếp theo" onClick={() => step(1)}>
+                <button className="circle outline" aria-label="Ngày tiếp theo" onClick={() => selectDay(days.indexOf(day) + 1)}>
                   <ChevronRight size={20} />
                 </button>
               </>
             )}
           </div>
+          <div className="dates" ref={strip}>
+            {days.map((d, index) => (
+              <button
+                aria-label={'Xem ngày ' + d}
+                key={d}
+                aria-pressed={d === day}
+                onClick={() => selectDay(index)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                  event.preventDefault()
+                  selectDay(index + (event.key === 'ArrowLeft' ? -1 : 1), true)
+                }}
+              >
+                {weekday(d)}
+                <strong>{d.slice(0, spansMonths ? 5 : 2)}</strong>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="dates" ref={strip}>
-          {days.map((d) => (
-            <button
-              aria-label={'Xem ngày ' + d}
-              key={d}
-              aria-pressed={d === day}
-              className={d === day ? 'picked' : ''}
-              onClick={() => pick(d)}
-            >
-              {weekday(d)}
-              <strong>{d.slice(0, 2)}</strong>
-              <i />
-            </button>
-          ))}
+        <div className="schedule-events" aria-live="polite">
+          {rows.map((row) => <ScheduleEvent key={row.event.eventId + day} row={row} day={day} />)}
         </div>
-        {rows.map(({ event: e, slots }) => {
-          const today = slots.filter((s) => localDay(s.startsAt) === day)
-          return !today.length ? null : (
-            <div className="slotline" key={e.eventId + day}>
-              <div className="thumb">
-                <Cover event={e} />
-              </div>
-              <div>
-                <h3>{posterTitle(e.name)}</h3>
-                {e.location && (
-                  <span className="line">
-                    <MapPin size={17} />
-                    {e.location}
-                  </span>
-                )}
-              </div>
-              <div className="slots">
-                {today.map((s) => (
-                  <a
-                    className="pill"
-                    key={s.sessionId || s.startsAt}
-                    href={s.sessionId ? eventSessionHref(e.eventId, s.sessionId, false) : href(e)}
-                  >
-                    {time.format(new Date(s.startsAt))}
-                    <ArrowUpRight size={17} />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )
-        })}
       </div>
     </section>
   )
@@ -786,7 +797,7 @@ function Results({ events, discovery: d, update, account, query }: {
       </section>
       {full && (
         <>
-          <Schedule rows={rows} />
+          <Schedule rows={rows} days={days} />
           <section className="wrap section places show">
             <div className="sectop">
               <h2>Khám phá theo thành phố</h2>
