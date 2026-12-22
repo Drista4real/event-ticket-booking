@@ -7,6 +7,13 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/catalog/events', (r) => r.fulfill({ json: [] }))
 })
 
+async function expectInboxHelp(page: Page) {
+  const help = page.getByRole('note', { name: 'Tìm email' })
+  await expect(help).toContainText('Đặt vé')
+  await expect(help).toContainText('Thư rác (Spam)')
+  await expect(page.getByRole('button', { name: /Gửi lại sau/ })).toBeDisabled()
+}
+
 async function credentials(page: Page) {
   await page.getByLabel('Email', { exact: true }).fill(address)
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
@@ -39,7 +46,9 @@ test('registration checks confirmation and passes only the name to Supabase befo
   await expect(page.getByRole('heading', { name: 'Xác nhận email' })).toBeVisible()
   expect(calls).toBe(1)
   await expect(page.locator('input[type=password]')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Gửi lại sau/ })).toBeDisabled()
+  await expectInboxHelp(page)
+  await page.getByRole('button', { name: 'Dùng email khác' }).click()
+  await expect(page.getByRole('note', { name: 'Tìm email' })).toHaveCount(0)
 })
 
 test('reset requests use the app origin and disclose no account status; a hash alone cannot reset a password', async ({
@@ -59,6 +68,7 @@ test('reset requests use the app origin and disclose no account status; a hash a
   await page.getByLabel('Email', { exact: true }).fill(address)
   await page.getByRole('button', { name: 'Gửi liên kết' }).click()
   await expect(page.getByText(/Nếu địa chỉ/)).toBeVisible()
+  await expectInboxHelp(page)
   expect(calls).toBe(1)
   await page.goto('/#/reset-password')
   await expect(page.getByRole('heading', { name: 'Liên kết không còn hiệu lực' })).toBeVisible()
@@ -112,4 +122,22 @@ test('a real SDK recovery event opens the reset form and a successful update clo
   await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible()
   expect(requests).toEqual(['change', 'logout'])
   await expect(page.getByText(/Đã đặt lại mật khẩu/)).toBeVisible()
+})
+
+test('recovery retry keeps the inbox guidance visible and announces one new request', async ({ page }) => {
+  let calls = 0
+  await page.route(auth + '/recover**', async (route) => {
+    calls++
+    await route.fulfill({ json: {} })
+  })
+  await page.clock.install()
+  await page.goto('/#/forgot-password')
+  await page.getByLabel('Email', { exact: true }).fill(address)
+  await page.getByRole('button', { name: 'Gửi liên kết' }).click()
+  await expectInboxHelp(page)
+  await page.clock.fastForward(61000)
+  await page.getByRole('button', { name: 'Gửi lại email' }).click()
+  await expect(page.getByRole('status')).toHaveText('Đã nhận yêu cầu gửi lại email.')
+  await expectInboxHelp(page)
+  expect(calls).toBe(2)
 })

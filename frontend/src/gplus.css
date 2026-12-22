@@ -3575,3 +3575,48 @@ html:has(dialog[open]) {
     margin-block: 4px;
   }
 }
+.gplus .box .lead:has(~ .mail-tip) {
+  margin-bottom: 18px;
+}
+.gplus .mail-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 16px;
+  background: #fff2f5;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  border-radius: 16px;
+}
+.gplus .mail-tip svg {
+  color: var(--red);
+}
+.gplus .mail-tip p {
+  margin: 4px 0 0;
+  color: #50434a;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.gplus .box .mail-feedback:empty {
+  margin: 0;
+  padding: 0;
+}
+.gplus .mail-tip ~ .cross {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.gplus .mail-tip ~ .cross button {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gplus .mail-tip ~ .cross button:disabled {
+  color: #62626e;
+  opacity: 1;
+}

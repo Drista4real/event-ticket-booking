@@ -67,7 +67,7 @@ export const time = new Intl.DateTimeFormat('vi-VN', {
   hourCycle: 'h23',
 })
 
-export function Cover({ event, banner = false }: { event: EventCard; banner?: boolean }) {
+export function Cover({ event, banner = false }: { event: Pick<EventCard, 'name' | 'imageUrl'>; banner?: boolean }) {
   const [failedUrl, fail] = useState<string>()
   const custom = failedUrl === event.imageUrl ? null : event.imageUrl
   const art = artwork(event.name)

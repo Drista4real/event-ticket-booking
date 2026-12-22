@@ -26,6 +26,7 @@ import { CatalogResource, readList, readResource } from '../api/CatalogList'
 import { eventHref, eventSessionHref } from '../bookings/bookingLinks'
 import { money } from '../bookings/format'
 import { artwork, category, Cover, date, posterTitle, searchable, time, type EventCard } from './EventArt'
+import { useSavedEvents } from './useSavedEvents'
 import { Hero } from './Hero'
 import { About, scrollToSection } from './About'
 import './discovery.css'
@@ -556,29 +557,12 @@ function Options({
 function Results({ events, discovery: d, update, account }: { events: EventCard[]; account?: string } & Controls) {
   const [list, setList] = useState(false),
     [all, setAll] = useState(false)
-  const storageKey = 'saved-events:' + (account || 'guest')
-  const [saved, setSaved] = useState<string[]>(() => {
-    try {
-      const ids = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-      return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []
-    } catch {
-      return []
-    }
-  })
+  const { saved, toggle } = useSavedEvents(account)
   const rows = useSchedules(events)
   const count = rows.filter((r) => saved.includes(r.event.eventId)).length
   useEffect(() => {
     if (count !== (d.savedCount ?? 0)) update({ ...d, savedCount: count })
   }, [d, count, update])
-  function toggle(id: string) {
-    const next = saved.includes(id) ? saved.filter((s) => s !== id) : [...saved, id]
-    setSaved(next)
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
-    } catch {
-      /* Private browsing can restrict storage. */
-    }
-  }
   const query = searchable(d.query)
   const active = !!(query || d.city || d.genre || d.month || d.weekend || d.day)
   const days = [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>

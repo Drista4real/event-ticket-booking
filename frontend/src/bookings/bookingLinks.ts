@@ -5,6 +5,14 @@ export const eventsHref = '#/'
 export const signInHref = '#/sign-in'
 export const myBookingsHref = '#/bookings'
 
+export const accountHref = '#/account'
+export const securityHref = '#/account/security'
+export const savedHref = '#/account/saved'
+
+export function isAccountHref(hash: string) {
+  return hash === accountHref || hash === securityHref || hash === savedHref
+}
+
 export interface HoldConfirmation {
   eventName: string
   sessionId: string
@@ -49,7 +57,7 @@ export function eventRouteFromHash(hash: string) {
 }
 
 export function needsSignIn(hash: string) {
-  return hash === myBookingsHref || bookingIdFromHash(hash) !== null || eventRouteFromHash(hash)?.demo === true
+  return isAccountHref(hash) || hash === myBookingsHref || bookingIdFromHash(hash) !== null || eventRouteFromHash(hash)?.demo === true
     || adminRouteFromHash(hash) !== null
 }
 
