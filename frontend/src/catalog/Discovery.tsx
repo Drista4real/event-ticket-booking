@@ -98,7 +98,8 @@ export function CatalogTools({ discovery: d, update }: Controls) {
         !(event.target instanceof HTMLInputElement)
       ) {
         event.preventDefault()
-        expand(true)
+        if (field.current) field.current.focus()
+        else expand(true)
       }
     }
     window.addEventListener('keydown', shortcut)
@@ -114,21 +115,10 @@ export function CatalogTools({ discovery: d, update }: Controls) {
         {d.city || 'Toàn quốc'}
         <ChevronDown size={15} />
       </button>
-      <button
-        ref={trigger}
-        className="search"
-        onClick={() => (expanded ? close() : expand(true))}
-        aria-label="Tìm sự kiện"
-        aria-expanded={expanded}
-      >
-        <Search size={21} />
-        <span>{d.query || 'Tìm sự kiện, địa điểm...'}</span>
-        <kbd>/</kbd>
-      </button>
-      {expanded && (
+      {expanded ? (
         <form
           role="search"
-          className="find search-pop"
+          className="find catalog-search"
           onSubmit={(e) => {
             e.preventDefault()
             expand(false)
@@ -157,6 +147,12 @@ export function CatalogTools({ discovery: d, update }: Controls) {
             <X />
           </button>
         </form>
+      ) : (
+        <button ref={trigger} className="search" onClick={() => expand(true)} aria-label="Tìm sự kiện">
+          <Search size={21} />
+          <span>{d.query || 'Tìm sự kiện, địa điểm...'}</span>
+          <kbd>/</kbd>
+        </button>
       )}
       <button
         className="calbtn"

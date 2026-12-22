@@ -11,10 +11,7 @@ export function BookingGuide({ step }: { step: number }) {
     <div className="print" role="img" aria-label={'Minh họa bước ' + (step + 1) + '. ' + examples[step]}>
       <span className="star">✦</span>
       <div className="walkthrough" key={step}>
-        <div className="walk-label">
-          <span>Minh họa</span>
-          <span>{step + 1} / 3</span>
-        </div>
+        <span className="walk-label">{step + 1} / 3</span>
         {step === 0 ? (
           <>
             <div className="walk-search">
