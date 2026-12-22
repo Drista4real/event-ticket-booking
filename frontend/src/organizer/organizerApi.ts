@@ -1,3 +1,5 @@
+import type { EventMetadata } from '../catalog/eventMetadata'
+
 export const organizerEventsPath = '/organizer/events'
 export const organizerEventsHref = '#' + organizerEventsPath
 
@@ -16,7 +18,7 @@ export interface EventSummary {
   state: 'DRAFT' | 'PUBLISHED'
 }
 
-export interface OrganizerEvent extends EventSummary {
+export interface OrganizerEvent extends EventSummary, EventMetadata {
   description: string | null
   location: string | null
 }

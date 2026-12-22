@@ -4,6 +4,7 @@ import { money } from '../bookings/format'
 import { eventHref } from '../bookings/bookingLinks'
 import { Cover, date, time, artwork, posterTitle, type EventCard } from './EventArt'
 import sunTitle from '../assets/sun-title.webp'
+import { cityOf } from './eventMetadata'
 
 const motion = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 export function Hero({ events, overlay }: { events: EventCard[]; overlay: boolean }) {
@@ -45,6 +46,7 @@ export function Hero({ events, overlay }: { events: EventCard[]; overlay: boolea
   const when = e.nextStartsAt ? new Date(e.nextStartsAt) : null
   const sun = artwork(e.name) === 'live'
   const title = posterTitle(e.name)
+  const place = cityOf(e) || e.location
   const style = sun ? 0 : artwork(e.name) === 'moon' ? 2 : 1
   return (
     <div className="hero-stage">
@@ -136,12 +138,12 @@ export function Hero({ events, overlay }: { events: EventCard[]; overlay: boolea
                 </span>
               </>
             )}
-            {e.location && (
+            {place && (
               <>
                 <b />
                 <span>
                   <MapPin size={18} />
-                  <span className="venue">{e.location}</span>
+                  <span className="venue">{place}</span>
                 </span>
               </>
             )}

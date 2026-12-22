@@ -3011,13 +3011,22 @@ html:has(dialog[open]) {
   line-height: 1.18;
   font-size: clamp(36px, 5vw, 78px);
 }
-.gplus .venue,
-.gplus .desc .line span {
+.gplus .hero .facts .venue {
   display: block;
   min-width: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.gplus .desc .line span { min-width: 0; white-space: normal; text-wrap: pretty }
+.gplus .desc .tile-category { font-weight: inherit; white-space: nowrap }
+.gplus .desc .tile-category::before { content: ' ·' }
+@media (max-width: 460px) {
+  .gplus .event:not(.mini) .tile-category.multiple { display: block }
+  .gplus .event:not(.mini) .tile-category.multiple::before { content: none }
+}
+.gplus .desc .line { align-items: flex-start }
+.gplus .desc .line svg { flex: none; margin-top: .2em }
+.gplus .feature > div > span:first-child { overflow-wrap: anywhere }
 .gplus .hero-body {
   min-width: 0;
   max-width: 90%;
@@ -3335,7 +3344,7 @@ html:has(dialog[open]) {
 .gplus .search-results .sectop {
   margin-bottom: 18px;
 }
-.gplus .search-results h1 small {
+.gplus .sectop h1 small {
   display: block;
   margin-top: 6px;
   color: var(--muted);
@@ -3343,6 +3352,29 @@ html:has(dialog[open]) {
   font-weight: 500;
   letter-spacing: normal;
 }
+.gplus .city-label {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gplus .other-cities:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 1rem;
+}
+.gplus .other-cities .pill,
+.gplus .options button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.gplus .other-cities .pill {
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.gplus .other-cities .pill:hover { background: var(--rose) }
+.gplus .options svg { flex-shrink: 0 }
 .gplus .search-results .mini .cardbutton {
   --poster-width: 33%;
   mask-image: none;

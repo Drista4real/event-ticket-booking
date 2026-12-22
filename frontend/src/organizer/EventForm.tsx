@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Access } from '../api/CatalogList'
+import { categoryLabels, featuredCities } from '../catalog/eventMetadata'
 import { organizerRequest, OrganizerRequestError, type OrganizerEvent } from './organizerApi'
 import type { PublishIssue } from './PublishEvent'
 
@@ -37,11 +38,17 @@ export function EventForm({ access, path, event, onSaved, locked = false, onEdit
       nameInput.current?.focus()
       return
     }
-    const data: { name?: string, description?: string | null, location?: string | null } = {}
+    const data: Record<string, string | null> = {}
     if (!published) data.name = name
     if (event) {
       data.description = String(fields.get('description') ?? '').trim() || null
-      if (!published) data.location = String(fields.get('location') ?? '').trim() || null
+      if (!published) {
+        data.location = String(fields.get('location') ?? '').trim() || null
+        for (const key of ['category', 'city', 'address'] as const) {
+          const value = String(fields.get(key) ?? '').trim() || null
+          if (value !== (event[key] ?? null)) data[key] = value
+        }
+      }
     }
     const request = new AbortController()
     activeRequest.current = request
@@ -82,13 +89,23 @@ export function EventForm({ access, path, event, onSaved, locked = false, onEdit
       {(nameError || nameIssue) && <p id={id + '-name-error'} role="alert">{nameIssue ?? 'Nhập tên sự kiện.'}</p>}
     </div>
     {event && <>
-      <div className="organizer-field">
-        <label htmlFor={id + '-description'}>Mô tả</label>
-        <textarea id={id + '-description'} name="description" rows={5} defaultValue={event.description ?? ''}
-          required={published} readOnly={inactive}
-          aria-invalid={Boolean(descriptionIssue)}
-          aria-describedby={descriptionIssue ? id + '-description-error' : undefined} />
-        {descriptionIssue && <p id={id + '-description-error'} className="organizer-field-error">{descriptionIssue}</p>}
+      <div className="organizer-attributes">
+        <div className="organizer-field">
+          <label htmlFor={id + '-category'}>Danh mục</label>
+          <select id={id + '-category'} name="category" defaultValue={event.category ?? ''}
+            disabled={published || inactive}>
+            <option value="">Chưa chọn</option>
+            {Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </div>
+        <div className="organizer-field">
+          <label htmlFor={id + '-city'}>Tỉnh, thành phố</label>
+          <input id={id + '-city'} name="city" list={id + '-cities'} maxLength={80}
+            defaultValue={event.city ?? ''} readOnly={published || inactive} />
+          <datalist id={id + '-cities'}>
+            {featuredCities.map(city => <option key={city} value={city} />)}
+          </datalist>
+        </div>
       </div>
       <div className="organizer-field">
         <label htmlFor={id + '-location'}>Địa điểm</label>
@@ -96,6 +113,19 @@ export function EventForm({ access, path, event, onSaved, locked = false, onEdit
           readOnly={published || inactive} aria-invalid={Boolean(locationIssue)}
           aria-describedby={locationIssue ? id + '-location-error' : undefined} />
         {locationIssue && <p id={id + '-location-error'} className="organizer-field-error">{locationIssue}</p>}
+      </div>
+      <div className="organizer-field">
+        <label htmlFor={id + '-address'}>Địa chỉ</label>
+        <input id={id + '-address'} name="address" maxLength={240} defaultValue={event.address ?? ''}
+          readOnly={published || inactive} placeholder="Số nhà, đường, phường hoặc xã" />
+      </div>
+      <div className="organizer-field">
+        <label htmlFor={id + '-description'}>Mô tả</label>
+        <textarea id={id + '-description'} name="description" rows={4} defaultValue={event.description ?? ''}
+          required={published} readOnly={inactive}
+          aria-invalid={Boolean(descriptionIssue)}
+          aria-describedby={descriptionIssue ? id + '-description-error' : undefined} />
+        {descriptionIssue && <p id={id + '-description-error'} className="organizer-field-error">{descriptionIssue}</p>}
       </div>
     </>}
     <button className="primary" type="submit" disabled={inactive}>

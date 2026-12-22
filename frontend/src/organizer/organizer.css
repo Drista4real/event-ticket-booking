@@ -60,7 +60,10 @@
 .organizer-form { display: grid; gap: 1rem }
 .organizer-field { display: grid; gap: .3rem }
 .organizer-field label { font-weight: 650 }
-.organizer-field :is(input, textarea) {
+.organizer-attributes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(13rem,100%),1fr)) }
+.organizer-field select:disabled { color: var(--muted); background: var(--paper); opacity: 1 }
+.organizer-field :is(input, textarea, select) {
+  min-inline-size: 0;
   font: inherit;
   font-size: max(1rem, 1em);
   min-block-size: 3rem;

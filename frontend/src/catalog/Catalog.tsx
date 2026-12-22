@@ -6,6 +6,7 @@ import { money } from '../bookings/format'
 import { bookingHref, eventsHref, myBookingsHref, type HoldConfirmation, type SetHoldUnresolved, type SignInToHold,
   type UnresolvedHold } from '../bookings/bookingLinks'
 import { Cover, date, posterTitle, time, type EventCard } from './EventArt'
+import { categoryLabels, eventPlace } from './eventMetadata'
 import { Seats } from './Seats'
 import { useSavedEvents } from './useSavedEvents'
 import './event-detail.css'
@@ -14,7 +15,6 @@ interface Session { sessionId: string, startsAt: string, priceVnd?: string | nul
 interface EventDetail extends EventCard {
   sessions: Session[]
   description?: string | null
-  location?: string | null
 }
 
 interface EventFlow {
@@ -55,6 +55,7 @@ function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, 
   const prefix = demo ? '/demo/catalog' : '/catalog'
 
   const title = posterTitle(event.name)
+  const place = eventPlace(event, true)
   const edition = event.name.slice(title.length).replace(/^ · /, '')
   const firstDate = selected?.startsAt ?? event.nextStartsAt ?? event.sessions[0]?.startsAt
   const day = firstDate ? new Date(firstDate) : undefined
@@ -63,13 +64,15 @@ function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, 
     <div className="detail-intro">
       <Cover event={event} banner />
       <div className="detail-copy">
-        {edition && <span className="event-edition" aria-hidden="true">{edition}</span>}
+        {(edition || event.category) && <span className="event-edition">
+          {[event.category && categoryLabels[event.category], edition].filter(Boolean).join(' · ')}
+        </span>}
         <h1 ref={heading} tabIndex={-1} aria-label={event.name}>{title}</h1>
         {day && <p className="event-location"><CalendarDays size={19} />
           <time dateTime={firstDate}>{weekday.format(day)}, {date.format(day)}</time>
           {event.sessions.length > 0 && <span>· {event.sessions.length} suất</span>}
         </p>}
-        {event.location && <p className="event-location"><MapPin size={19} /><span>{event.location}</span></p>}
+        {place && <p className="event-location"><MapPin size={19} /><span>{place}</span></p>}
         {(event.priceFrom != null || !demo) && <div className="detail-footer">
           {event.priceFrom != null && <strong>Từ {money(event.priceFrom, 'đ')}</strong>}
           {!demo && <SaveEvent key={access?.userId} id={event.eventId} account={access?.userId} />}

@@ -26,6 +26,40 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class OrganizerCatalogBookingTest extends OrganizerPublishFixture {
     @Test
+    void discoveryFieldsBelongToTheDraftAndAreLockedOnPublication() throws Exception {
+        completeDetails();
+        details("""
+                {"category":"ART","city":" Cần  Thơ ","address":" 12 đường Đề Thám ","location":"Xưởng Mộc"}
+                """).andExpect(status().isOk()).andExpect(jsonPath("$.city").value("Cần Thơ"));
+        read(draftPath(), "mai").andExpect(jsonPath("$.category").value("ART"))
+                .andExpect(jsonPath("$.address").value("12 đường Đề Thám"));
+        mvc.perform(patch(draftPath()).header("Authorization", bearer("an"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"category\":\"MUSIC\"}"))
+                .andExpect(status().isNotFound());
+        catalog().andExpect(status().isNotFound());
+        for (String invalid : new String[]{"{\"category\":\"UNKNOWN\"}", "{\"city\":123}",
+                "{\"city\":\"" + "a".repeat(81) + "\"}", "{\"address\":\"" + "x".repeat(241) + "\"}"}) {
+            details(invalid).andExpect(status().isBadRequest());
+        }
+        details("{\"address\":null}").andExpect(status().isOk()).andExpect(jsonPath("$.address").isEmpty());
+        details("{\"address\":\"15 đường Đề Thám\"}").andExpect(status().isOk());
+        slot(EARLY, "12", "180000");
+        publish("mai").andExpect(status().isOk());
+        for (String field : new String[]{"category", "city", "address"}) {
+            details("{\"" + field + "\":null}").andExpect(status().isConflict());
+        }
+        mvc.perform(get(PUBLIC)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].category").value("ART"))
+                .andExpect(jsonPath("$[0].city").value("Cần Thơ"))
+                .andExpect(jsonPath("$[0].location").value("Xưởng Mộc"))
+                .andExpect(jsonPath("$[0].address").value("15 đường Đề Thám"))
+                .andExpect(jsonPath("$[0].ownerSubject").doesNotExist());
+        catalog().andExpect(jsonPath("$.category").value("ART"))
+                .andExpect(jsonPath("$.city").value("Cần Thơ"))
+                .andExpect(jsonPath("$.address").value("15 đường Đề Thám"));
+    }
+
+    @Test
     void lanBuysExactlyOneA01AndTheSecondTimeslotRemainsAvailable() throws Exception {
         completeDetails();
         String early = slot(EARLY, "20", "150000");

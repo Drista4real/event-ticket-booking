@@ -36,7 +36,8 @@
 }
 .detail-copy h1 { font-size: clamp(1.9rem, 3.4vw, 3.05rem); margin-bottom: .85rem; line-height: 1.16; max-width: 100%; text-wrap: balance }
 .event-location { display: flex; align-items: center; gap: .4rem; max-width: 100%; margin: .25rem 0; color: #f2eaf2 }
-.event-location span { min-width: 0 }
+.event-location span { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty }
+.event-location svg { flex: none }
 .event-location time { text-wrap: balance }
 .event-location time + span { white-space: nowrap }
 .detail-footer {

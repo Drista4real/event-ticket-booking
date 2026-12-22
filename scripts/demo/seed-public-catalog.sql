@@ -7,12 +7,18 @@ LOCK TABLE booking_app.events, booking_app.event_sessions, booking_app.seats, bo
     IN SHARE ROW EXCLUSIVE MODE;
 
 CREATE TEMP TABLE public_events AS
-SELECT event_id::uuid AS id, name, days_ahead, price
+SELECT event_id::uuid AS id, name, days_ahead, price, category, city, location, address, description
 FROM (VALUES
-    ('00500000-0000-4000-8000-000000000001', 'Workshop làm gốm', 1, 150000.00),
-    ('00500000-0000-4000-8000-000000000002', 'Đêm nhạc Ánh Dương', 2, 250000.00),
-    ('00500000-0000-4000-8000-000000000003', 'Hội thảo Thiết kế đô thị', 3, 120000.00)
-) AS sample(event_id, name, days_ahead, price);
+    ('00500000-0000-4000-8000-000000000001', 'Workshop làm gốm', 1, 150000.00,
+     'WORKSHOP', 'Hà Nội', 'Xưởng Gốm Mộc', '12 phố Trúc Bạch',
+     'Tự tay tạo hình và trang trí một chiếc cốc gốm dưới sự hướng dẫn của nghệ nhân tại xưởng.'),
+    ('00500000-0000-4000-8000-000000000002', 'Đêm nhạc Ánh Dương', 2, 250000.00,
+     'MUSIC', 'TP. HCM', 'Sân khấu Ánh Dương', '28 đường Nguyễn Du',
+     'Thưởng thức các ca khúc pop và acoustic cùng ban nhạc trong một đêm diễn trực tiếp.'),
+    ('00500000-0000-4000-8000-000000000003', 'Hội thảo Thiết kế đô thị', 3, 120000.00,
+     'CONFERENCE', 'Đà Nẵng', 'Trung tâm Hội nghị', '20 đường Bạch Đằng',
+     'Cùng các kiến trúc sư thảo luận về không gian công cộng và những tuyến phố dành cho người đi bộ.')
+) AS sample(event_id, name, days_ahead, price, category, city, location, address, description);
 
 CREATE TEMP TABLE public_sessions AS
 SELECT md5(event.id || '/session/' || slots.slot)::uuid AS id, event.id AS event_id,
@@ -51,8 +57,9 @@ BEGIN
 END;
 $$;
 
-INSERT INTO booking_app.events(id, name, visibility)
-SELECT id, name, 'PUBLIC' FROM public_events ON CONFLICT (id) DO NOTHING;
+INSERT INTO booking_app.events(id, name, visibility, category, city, location, address, description)
+SELECT id, name, 'PUBLIC', category, city, location, address, description
+FROM public_events ON CONFLICT (id) DO NOTHING;
 INSERT INTO booking_app.event_sessions(id, event_id, starts_at, sale_status)
 SELECT id, event_id, starts_at, 'OPEN' FROM public_sessions ON CONFLICT (id) DO NOTHING;
 INSERT INTO booking_app.seats(id, venue_id, seat_number)

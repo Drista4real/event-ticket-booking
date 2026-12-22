@@ -13,6 +13,37 @@ async function visit(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sự kiện sắp tới')
 }
 
+test('009 combines an explicit category, a new city, address words and a later weekend session', async ({ page }) => {
+  const first = { ...events[0], category: 'ART', city: 'Cần Thơ', location: 'Xưởng Mộc', address: '12 đường Đề Thám',
+    sessions: [{ startsAt: events[0].nextStartsAt }, { startsAt: '2027-02-07T12:00:00Z' }] }
+  const other = { ...first, eventId: 'other', category: 'WORKSHOP', city: 'Huế' }
+  await page.route('**/api/v1/catalog/events', route => route.fulfill({ json: [first, other] }))
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/')
+  const tiles = page.getByRole('list', { name: 'Danh sách sự kiện' }).getByRole('link')
+  const field = page.getByRole('searchbox')
+  await field.fill('DE THAM, gom moc')
+  await expect(tiles).toHaveCount(2)
+  const city = page.getByRole('button', { name: 'Lọc theo thành phố' })
+  await city.press('Enter')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Hà Nội' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Cần Thơ' }).press('Enter')
+  await expect(city).toBeFocused()
+  await expect(tiles).toHaveCount(1)
+  await page.getByRole('button', { name: 'Lọc theo danh mục' }).click()
+  await dialog.getByRole('button', { name: 'Nghệ thuật' }).click()
+  await page.getByRole('button', { name: 'Cuối tuần' }).click()
+  await expect(tiles).toContainText('07/02')
+  await expect(tiles).toContainText('Cần Thơ')
+  await expect(tiles).toHaveAttribute('href', '#/events/workshop')
+  await field.fill('Hue')
+  await expect(page.getByRole('status')).toContainText('Không tìm thấy')
+  await page.getByRole('button', { name: 'Xóa bộ lọc' }).click()
+  await expect(tiles).toHaveCount(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
 test('shows the demo artwork and same-day starts without replacing the public event link', async ({ page }) => {
   const cards = events.map(event => ({ ...event, name: event.name + ' · Demo tháng 1' }))
   const details: string[] = []

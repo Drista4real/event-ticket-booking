@@ -80,6 +80,12 @@ class EventSalesDecisionSchemaTest {
                 new ClassPathResource("fixtures/event-sales-v7.sql")).execute(source);
         var db = new JdbcTemplate(source);
         db.update("""
+                INSERT INTO booking_app.events (id, name, visibility) VALUES
+                    ('01202701-0000-4000-8000-000000000001', 'Workshop làm gốm · Demo tháng 1', 'PUBLIC'),
+                    ('01202701-0000-4000-8000-000000000002', 'Sự kiện khác', 'PUBLIC'),
+                    ('00500000-0000-4000-8000-000000000003', 'Hội thảo Thiết kế đô thị', 'INTERNAL')
+                """);
+        db.update("""
                 INSERT INTO booking_app.event_sales_stops (event_id, admin_subject, stopped_at, reason)
                 VALUES (?, ?, ?, ?), (?, ?, ?, ?)
                 """, WORKSHOP, FORMER_ADMIN, STOPPED_AT, REASON, STOPPED_OTHER, ADMIN, OTHER_STOPPED_AT, OTHER_REASON);
@@ -117,9 +123,19 @@ class EventSalesDecisionSchemaTest {
     }
 
     @Test
+    void discoveryBackfillRequiresTheReservedIdNameAndPublicVisibility() {
+        assertThat(jdbc.queryForList("""
+                SELECT city FROM booking_app.events WHERE category IS NOT NULL
+                """, String.class)).containsExactly("Hà Nội");
+        assertThat(jdbc.queryForObject("""
+                SELECT location FROM booking_app.events WHERE id='01202701-0000-4000-8000-000000000001'
+                """, String.class)).isEqualTo("Xưởng Gốm Mộc");
+    }
+
+    @Test
     void upgradesEveryVersionSevenStopWithTheOriginalActorReasonAndInstant() {
         flyway.validate();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("10");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM booking_app.account_avatars", Long.class)).isZero();
         var decisions = jdbc.query("""
                 SELECT event_id, revision, kind, admin_subject, decided_at, reason FROM booking_app.event_sales_decisions
