@@ -9,6 +9,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -32,8 +33,10 @@ class CatalogQuery {
     record Session(UUID sessionId, Instant startsAt,
                    @JsonInclude(JsonInclude.Include.NON_NULL)
                    @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceVnd) {}
+    record ShowTime(UUID sessionId, Instant startsAt) {}
     record EventCard(UUID eventId, String name, String imageUrl, Instant nextStartsAt,
-                     @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceFrom) {}
+                     @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceFrom,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) String location, List<ShowTime> sessions) {}
     record EventDetail(UUID eventId, String name, String imageUrl, Instant nextStartsAt,
                        @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceFrom, List<Session> sessions,
                        @JsonInclude(JsonInclude.Include.NON_NULL) String description,
@@ -84,19 +87,39 @@ class CatalogQuery {
     }
 
     List<EventCard> publicEvents() {
-        return db.query(CARD_QUERY + "AND NOT " + IS_STOPPED + """
-
+        var now = Timestamp.from(clock.instant());
+        var cards = new LinkedHashMap<UUID, EventCard>();
+        // Aggregate prices before joining the open times. A seat must not multiply a show.
+        db.query("WITH cards AS (" + CARD_QUERY + "AND NOT " + IS_STOPPED + """
                 GROUP BY e.id
                 HAVING min(s.starts_at) IS NOT NULL
-                ORDER BY next_start, e.id
-                """, (row, index) -> card(row), Timestamp.from(clock.instant()), Scope.PUBLIC.visibility());
+            )
+            SELECT c.*, o.location, s.id AS session_id, s.starts_at
+            FROM cards c
+            LEFT JOIN booking_app.organizer_events o ON o.id=c.id AND o.state='PUBLISHED'
+            LEFT JOIN booking_app.event_sessions s
+                ON s.event_id=c.id AND s.sale_status='OPEN' AND s.starts_at>?
+            ORDER BY c.next_start, c.id, s.starts_at, s.id
+            """, row -> {
+            UUID id = row.getObject("id", UUID.class);
+            EventCard item = cards.get(id);
+            if (item == null) {
+                item = card(row, row.getString("location"));
+                cards.put(id, item);
+            }
+            UUID sessionId = row.getObject("session_id", UUID.class);
+            if (sessionId != null) {
+                item.sessions().add(new ShowTime(sessionId, row.getTimestamp("starts_at").toInstant()));
+            }
+        }, now, Scope.PUBLIC.visibility(), now);
+        return List.copyOf(cards.values());
     }
 
     EventDetail event(UUID eventId, Scope scope) {
         Instant now = clock.instant();
         var card = db.query(CARD_QUERY + "AND e.id=? GROUP BY e.id", rows -> {
             requireAvailable(rows);
-            return card(rows);
+            return card(rows, null);
         }, Timestamp.from(now), scope.visibility(), eventId);
         var text = db.query("""
                 SELECT description, location FROM booking_app.organizer_events
@@ -166,11 +189,11 @@ class CatalogQuery {
                 }, Timestamp.from(now), sessionId, scope.visibility(), scope.visibility());
     }
 
-    private static EventCard card(ResultSet row) throws SQLException {
+    private static EventCard card(ResultSet row, String location) throws SQLException {
         Timestamp next = row.getTimestamp("next_start");
         return new EventCard(row.getObject("id", UUID.class), row.getString("name"),
                 CoverUrls.safeImageUrl(row.getString("image_url")), next == null ? null : next.toInstant(),
-                row.getBigDecimal("price_from"));
+                row.getBigDecimal("price_from"), location, new ArrayList<>());
     }
 
     private static void requireAvailable(ResultSet rows) throws SQLException {

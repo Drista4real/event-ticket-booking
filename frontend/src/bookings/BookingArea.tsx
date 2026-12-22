@@ -15,8 +15,8 @@ const SeatStats = lazy(() => import('../organizer/SeatStats'))
 const OrganizerArea = lazy(() => import('../organizer/OrganizerArea').then(m => ({ default: m.OrganizerArea })))
 const AdminArea = lazy(() => import('../admin/AdminArea'))
 
-export function BookingArea({ access, onSignIn, resume, onResumeHandled, discovery, resetDiscovery }: {
-  discovery?: Discovery, resetDiscovery?: () => void
+export function BookingArea({ access, onSignIn, resume, onResumeHandled, discovery, updateDiscovery }: {
+  discovery?: Discovery, updateDiscovery?: (value:Discovery) => void
   access?: CustomerAccess, onSignIn: SignInToHold, resume?: HoldConfirmation, onResumeHandled?: () => void
 }) {
   const hash = useBookingHash()
@@ -67,6 +67,6 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled, discove
         : event ? <EventDetails key={hash} {...event} access={access} onSignIn={onSignIn} onHeld={openNewBooking}
           resume={resume} onResumeHandled={onResumeHandled}
           unresolvedHolds={unresolvedHolds} setHoldUnresolved={setHoldUnresolved} />
-          : <Catalog discovery={discovery} resetDiscovery={resetDiscovery} />}
+          : <Catalog discovery={discovery} update={updateDiscovery} account={access?.userId} />}
   </div>
 }
