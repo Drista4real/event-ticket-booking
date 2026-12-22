@@ -1,4 +1,14 @@
-.admin-area { max-width: 58rem }
+.admin-area { max-width: 65rem; margin-inline: auto; overflow-wrap: anywhere }
+.admin-area :is(.admin-results li, .admin-table-scroll, .admin-history, .admin-search) { box-shadow: var(--shadow); border-radius: 1rem }
+.admin-area > .admin-event-meta { background: white; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem }
+.admin-history h2 { display: flex; align-items: center; gap: .6rem }
+.admin-history h2 svg { color: var(--accent) }
+.admin-results li:has(a:hover) { border-color: var(--accent) }
+.admin-results a:hover { color: var(--accent) }
+.admin-table-scroll thead th, .admin-table-scroll thead th:first-child { background: #f0f1f4; font-size: .92rem }
+.admin-table-scroll td { font-weight: 700 }
+.admin-area .admin-sales-action { background: white; color: var(--accent); border-color: currentColor }
+.admin-area .admin-sales-action:hover { background: var(--accent-light) }
 .admin-search {
   padding: clamp(1rem, 3vw, 1.5rem);
   margin-block-end: 1rem;
@@ -13,7 +23,7 @@
   min-inline-size: 0;
   min-block-size: 44px;
   padding: .55rem .7rem;
-  border: 1px solid #b5a4bb;
+  border: 1px solid var(--stroke);
   border-radius: .55rem;
   background: var(--card);
   color: var(--ink);
@@ -28,18 +38,22 @@
 .admin-results li {
   display: flex;
   flex-wrap: wrap;
-  align-items: start;
+  align-items: baseline;
   justify-content: space-between;
   gap: .5rem 1rem;
-  padding: .85rem 1rem;
+  padding: 1.15rem 1.5rem;
   border: 1px solid var(--line);
   border-radius: .7rem;
   background: var(--card);
 }
 .admin-results li > div { min-inline-size: 0 }
 .admin-results a {
-  color: var(--accent);
-  font-weight: 700;
+  color: var(--ink);
+  gap: .5rem;
+  font-size: 1.23rem;
+  letter-spacing: -.035em;
+  text-decoration: none;
+  font-weight: 800;
   text-underline-offset: .2em;
   overflow-wrap: anywhere;
   display: inline-flex;
@@ -59,8 +73,8 @@
 .admin-area code { font-size: .92em }
 .admin-sale-status {
   display: inline-block;
-  border-radius: .35rem;
-  padding: .16rem .48rem;
+  border-radius: 1.25rem;
+  padding: .28rem .7rem;
   background: var(--accent-light);
   color: var(--accent);
   font-size: .88rem;
@@ -118,7 +132,8 @@
 }
 .admin-sales-dialog:modal { overscroll-behavior: contain }
 .admin-sales-dialog::backdrop {
-  background: rgb(41 27 49 / 58%);
+  background: rgb(20 15 22 / 55%);
+  backdrop-filter: blur(5px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -128,7 +143,7 @@
   inline-size: 100%;
   padding: .6rem .7rem;
   resize: vertical;
-  border: 1px solid #b5a4bb;
+  border: 1px solid var(--stroke);
   border-radius: .55rem;
   background: var(--card);
   color: var(--ink);
@@ -145,4 +160,41 @@
   gap: .5rem;
   padding-block: .35rem;
   border-block-end: 1px solid var(--line);
+}
+@media (max-width: 40rem) {
+  .admin-search button { width: 100% }
+  .admin-results li { padding: .9rem 1rem }
+  .admin-results a { font-size: 1.08rem }
+  .admin-result-meta, .admin-event-meta { grid-template-columns: minmax(0,1fr); gap: 0; font-size: .9rem }
+  .admin-area dt { font-size: .82rem; margin-top: .55rem }
+  .admin-table-scroll table { font-size: .9rem }
+  .admin-table-scroll :is(th,td) { padding: .75rem }
+  .admin-table-scroll th:first-child { max-width: 8rem; white-space: normal }
+  .admin-sales-dialog, .admin-area > .admin-event-meta { padding: 1rem }
+  .admin-sales-actions button { flex: auto }
+}
+
+.admin-cover {
+  margin-top: 1rem; padding: 1.15rem 1.25rem;
+  display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: center; gap: 1.4rem;
+  border: 1px solid var(--line); border-radius: 1rem; background: var(--card);
+}
+.cover-frame {
+  aspect-ratio: 16/9; display: grid; place-items: center; background: var(--paper);
+  border-radius: .75rem; color: var(--muted); overflow: hidden;
+}
+.cover-frame img { width: 100%; height: 100%; min-height: 0; max-height: none; object-fit: contain }
+.cover-frame > div { padding: .5rem }
+.admin-cover h2 { margin: 0; font-size: 1.25rem }
+.admin-cover p { margin: .35rem 0; font-size: .94rem }
+.admin-cover .admin-muted { text-wrap: pretty }
+.admin-cover [role=status] { color: #09613b }
+.cover-buttons, .remove-cover { display: flex; align-items: center; gap: .65rem }
+.cover-buttons { flex-wrap: wrap; margin-top: .7rem }
+.remove-cover { color: var(--accent-hover); font-weight: 700; padding-inline: .75rem; border-radius: 2rem }
+.remove-cover:hover { background: var(--accent-light) }
+@media (max-width: 40rem) {
+  .admin-cover { grid-template-columns: minmax(0, 1fr); padding: 1rem; gap: .9rem }
+  .cover-buttons .secondary, .cover-buttons .primary { padding-inline: .9rem }
+  .cover-frame:has(> svg) { aspect-ratio: auto; min-height: 5rem }
 }

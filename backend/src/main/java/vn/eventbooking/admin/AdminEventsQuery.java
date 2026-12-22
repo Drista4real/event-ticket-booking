@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.eventbooking.admin.AdminStopSalesService.Decision;
 import vn.eventbooking.booking.api.ApiIds;
+import vn.eventbooking.catalog.CoverUrls;
 import vn.eventbooking.inventory.SessionSeatCounts;
 
 @Repository
@@ -26,8 +27,9 @@ class AdminEventsQuery {
 
     record Organizer(UUID subject, String displayName) {}
     record Event(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus) {}
+    record Cover(UUID version, String imageUrl) {}
     record Detail(UUID eventId, String name, Organizer organizer, SaleStatus saleStatus, Instant asOf,
-                  List<Session> sessions, Stop stop, long revision, List<Decision> history) {}
+                  List<Session> sessions, Stop stop, long revision, List<Decision> history, Cover cover) {}
     record Session(UUID sessionId, Instant startsAt, SaleStatus saleStatus, long available, long held, long sold,
                    boolean eligibleIfReopened) {}
     record Stop(UUID eventId, UUID adminSubject, Instant stoppedAt, String reason) {
@@ -82,10 +84,12 @@ class AdminEventsQuery {
         Instant asOf = now();
         return jdbc.query("""
                 SELECT e.id AS event_id, e.name, o.owner_subject, a.display_name,
+                    e.image_url, c.version AS cover_version,
                     d.kind, COALESCE(d.revision, 0) AS revision, d.admin_subject, d.decided_at, d.reason,
                     s.id AS session_id, s.starts_at, s.sale_status,
                     counts.capacity, counts.held, counts.sold
                 """ + EVENT_SOURCE + """
+                LEFT JOIN booking_app.event_covers c ON c.event_id=e.id
                 LEFT JOIN booking_app.event_sessions s ON s.event_id=e.id
                 """ + SessionSeatCounts.JOIN + """
                 WHERE e.visibility='PUBLIC' AND e.id=?
@@ -105,6 +109,8 @@ class AdminEventsQuery {
         UUID eventId = rows.getObject("event_id", UUID.class);
         String name = rows.getString("name");
         Organizer organizer = organizer(rows);
+        Cover cover = new Cover(rows.getObject("cover_version", UUID.class),
+                CoverUrls.safeImageUrl(rows.getString("image_url")));
         long revision = rows.getLong("revision");
         Stop stop = "STOP".equals(rows.getString("kind")) ? Stop.read(eventId, rows) : null;
         SaleStatus eventStatus = stop == null ? SaleStatus.CLOSED : SaleStatus.STOPPED;
@@ -120,7 +126,7 @@ class AdminEventsQuery {
             var seats = SessionSeatCounts.read(rows);
             sessions.add(new Session(id, startsAt, sessionStatus, seats.available(), seats.held(), seats.sold(), eligible));
         } while (rows.next());
-        return new Detail(eventId, name, organizer, eventStatus, asOf, List.copyOf(sessions), stop, revision, List.copyOf(history));
+        return new Detail(eventId, name, organizer, eventStatus, asOf, List.copyOf(sessions), stop, revision, List.copyOf(history), cover);
     }
 
     private static Organizer organizer(ResultSet row) throws SQLException {

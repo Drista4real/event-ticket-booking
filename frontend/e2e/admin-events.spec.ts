@@ -741,3 +741,79 @@ async function expectReceipt(page: Page, bookingId: string, expiresAt: string) {
   await expect(page.getByText(/150\.000\s+VND/)).toBeVisible()
   await expect(page.locator('time[datetime="' + expiresAt + '"]')).toBeVisible()
 }
+
+test('admin previews, replaces and confirms removal of an event cover', async ({ page }) => {
+  const token = await mockLogin(page, 'admin', subject)
+  const detail = path + '/' + eventId
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3ioAAAAASUVORK5CYII=', 'base64')
+  let version: string | null = 'original'
+  const writes: string[] = []
+  await page.route('**/api/v1/**', async route => {
+    const req = route.request()
+    const url = new URL(req.url())
+    expect(req.headers().authorization).toBe('Bearer ' + token)
+    if (url.pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true } })
+    if (url.pathname === detail) return route.fulfill({ json: {
+      ...event, cover: { version, imageUrl: null }, asOf: '2027-01-20T11:30:00Z',
+      stop: null, history: [], revision: 0, sessions: [{ sessionId: 'early', startsAt: '2027-01-20T12:00:00Z',
+        available: 18, held: 1, sold: 1, saleStatus: 'OPEN', eligibleIfReopened: true }],
+    } })
+    expect(url.pathname).toBe(detail + '/cover')
+    if (req.method() === 'GET') {
+      expect(url.searchParams.get('v')).toBe(version)
+      return route.fulfill({ path: 'src/assets/ceramic.webp', contentType: 'image/webp' })
+    }
+    expect(req.headers()['if-match']).toBe('"' + (version ?? 'none') + '"')
+    writes.push(req.method())
+    if (req.method() === 'PUT') {
+      expect(req.postDataBuffer()).toEqual(png)
+      version = 'updated'
+      return route.fulfill({ json: { version, imageUrl: '/saved.png' } })
+    }
+    version = null
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto('/#/admin/events/' + eventId)
+  await signIn(page, 'admin')
+  const image = page.getByAltText('Ảnh bìa đã lưu')
+  await expect(image).toBeVisible()
+  await image.evaluate(img => (img as HTMLImageElement).decode())
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const capture = async (state: string) => {
+    for (const width of [360, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.evaluate(() => document.fonts.ready)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      if (process.env.COVER_SHOTS) {
+        await page.screenshot({ path: process.env.COVER_SHOTS + '/' + state + '-' + width + '.png',
+          fullPage: state !== 'confirm', animations: 'disabled' })
+      }
+    }
+  }
+  await capture('cover')
+  const chooser = page.waitForEvent('filechooser')
+  await button('Thay ảnh').click()
+  await (await chooser).setFiles({ name: 'poster.png', mimeType: 'image/png', buffer: png })
+  await expect(page.getByAltText('Xem trước ảnh mới')).toBeVisible()
+  expect(writes).toEqual([])
+  await button('Lưu ảnh').click()
+  await expect(page.getByText('Đã lưu ảnh bìa.')).toBeVisible()
+  await expect(image).toBeVisible()
+  await button('Gỡ ảnh').click()
+  await expect(button('Giữ ảnh')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(button('Gỡ ảnh')).toBeFocused()
+  expect(writes).toEqual(['PUT'])
+  await button('Gỡ ảnh').click()
+  await capture('confirm')
+  await button('Xác nhận gỡ').click()
+  await expect(button('Thêm ảnh')).toBeFocused()
+  await expect(image).toHaveCount(0)
+  await page.reload()
+  await expect(button('Thêm ảnh')).toBeVisible()
+  await capture('empty')
+  await page.getByLabel('Chọn ảnh bìa').setInputFiles({ name: 'new.png', mimeType: 'image/png', buffer: png })
+  await button('Lưu ảnh').click()
+  await expect(image).toBeVisible()
+  expect(writes).toEqual(['PUT', 'DELETE', 'PUT'])
+})

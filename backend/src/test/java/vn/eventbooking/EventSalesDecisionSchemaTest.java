@@ -87,6 +87,15 @@ class EventSalesDecisionSchemaTest {
                 INSERT INTO booking_app.tickets (id, booking_id, session_seat_id)
                 SELECT ?, booking_id, session_seat_id FROM booking_app.booking_items WHERE booking_id=?
                 """, OLD_TICKET, OLD_ORDER);
+        db.update("INSERT INTO booking_app.organizer_accounts (subject) VALUES (?)", ADMIN);
+        db.update("""
+                INSERT INTO booking_app.organizer_events (id, owner_subject, name, state, description, location)
+                VALUES (?, ?, 'Workshop', 'PUBLISHED', 'Tranh', 'Hà Nội'), (?, ?, 'Nháp', 'DRAFT', NULL, NULL)
+                """, STOPPED_OTHER, ADMIN, OLD_OWNER, ADMIN);
+        db.update("""
+                INSERT INTO booking_app.organizer_covers (event_id, version, content_type, content)
+                VALUES (?, ?, 'image/png', decode('89504e47', 'hex')), (?, ?, 'image/png', decode('01', 'hex'))
+                """, STOPPED_OTHER, OLD_TICKET, OLD_OWNER, OLD_ORDER);
         properties.add("spring.datasource.url", postgres::getJdbcUrl);
         properties.add("spring.datasource.username", postgres::getUsername);
         properties.add("spring.datasource.password", postgres::getPassword);
@@ -110,7 +119,7 @@ class EventSalesDecisionSchemaTest {
     @Test
     void upgradesEveryVersionSevenStopWithTheOriginalActorReasonAndInstant() {
         flyway.validate();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("8");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("9");
         var decisions = jdbc.query("""
                 SELECT event_id, revision, kind, admin_subject, decided_at, reason FROM booking_app.event_sales_decisions
                 """, (row, index) -> new Decision(row.getObject("event_id", UUID.class), row.getLong("revision"),
@@ -119,6 +128,17 @@ class EventSalesDecisionSchemaTest {
         assertThat(decisions).containsExactlyInAnyOrder(
                 new Decision(WORKSHOP, 1, "STOP", FORMER_ADMIN, STOPPED_AT.toInstant(), REASON),
                 new Decision(STOPPED_OTHER, 1, "STOP", ADMIN, OTHER_STOPPED_AT.toInstant(), OTHER_REASON));
+    }
+
+    @Test
+    void movesOnlyPublishedBytesAndPreservesTheirVersion() {
+        assertThat(jdbc.queryForObject("""
+                SELECT encode(content, 'hex') FROM booking_app.event_covers WHERE event_id=? AND version=?
+                """, String.class, STOPPED_OTHER, OLD_TICKET)).isEqualTo("89504e47");
+        assertThat(jdbc.queryForList("SELECT event_id FROM booking_app.organizer_covers", UUID.class))
+                .containsExactly(OLD_OWNER);
+        assertThat(jdbc.queryForList("SELECT event_id FROM booking_app.event_covers", UUID.class))
+                .containsExactly(STOPPED_OTHER);
     }
 
     @Test
@@ -140,7 +160,7 @@ class EventSalesDecisionSchemaTest {
     @Test
     void keepsSalesHistoryPrivateAndLetsRuntimeReadAndAppend() {
         for (String role : List.of("public_probe", "anon", "authenticated")) {
-            for (String relation : List.of(JOURNAL, CURRENT)) {
+            for (String relation : List.of(JOURNAL, CURRENT, "booking_app.event_covers")) {
                 assertThat(jdbc.queryForObject("""
                         SELECT has_table_privilege(?, ?, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
                             OR has_any_column_privilege(?, ?, 'SELECT, INSERT, UPDATE, REFERENCES')

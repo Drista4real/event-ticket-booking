@@ -24,7 +24,10 @@ export interface SalesDecision {
   reason: string
 }
 
+export type EventCover = { version: string | null; imageUrl: string | null }
+
 export interface EventDetail extends EventSummary {
+  cover?: EventCover
   asOf: string
   revision: number
   sessions: { sessionId: string; startsAt: string; available: number; held: number; sold: number;

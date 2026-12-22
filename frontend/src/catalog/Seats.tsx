@@ -179,11 +179,11 @@ export function Seats({sessionId, startsAt, eventName, inventoryPath, access, de
         {!open ? <p role="status">Suất diễn đã đóng bán.</p> :
           !inventory.seats.some(seat => seat.status === 'AVAILABLE') && <p role="status">Suất diễn đã kín chỗ.</p>}
         <fieldset><legend>Chọn ghế</legend>
-          {inventory.seats.map(seat => <label className="slot" key={seat.seatId}>
+          <div className="seat-grid">{inventory.seats.map(seat => <label className="slot" key={seat.seatId} data-status={seat.status}>
             <input type="radio" name="seat" disabled={!open || busy || seat.status !== 'AVAILABLE'}
               checked={selected?.seatId === seat.seatId} onChange={() => choose(seat)} />
             <strong>{seat.seatNumber}</strong><span>{money(seat.price, seat.currency)} · {labels[seat.status]}</span>
-          </label>)}
+          </label>)}</div>
         </fieldset>
         <div className="seat-actions">
           {selected && <p><strong>Ghế {selected.seatNumber}</strong><span>{money(selected.price, selected.currency)}</span></p>}

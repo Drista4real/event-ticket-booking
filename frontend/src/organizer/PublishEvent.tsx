@@ -108,7 +108,7 @@ export function PublishEvent({ access, event, path, blocked, onBusy, onPublished
 
   if (event.state === 'PUBLISHED') {
     return <div className="organizer-publish">
-      <p className="organizer-state">Đã xuất bản</p>
+      <p className="organizer-state" data-state="PUBLISHED">Đã xuất bản</p>
       <div className="organizer-actions">
         <a className="route-link" href={eventHref(event.id)} ref={publicLink}>Xem trang sự kiện</a>
         <a className="route-link" href={organizerEventHref(event.id) + '/stats'}>Thống kê ghế</a>

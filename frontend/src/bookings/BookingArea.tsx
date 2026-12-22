@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { adminRouteFromHash } from '../admin/adminRoutes'
 import type { Access } from '../api/CatalogList'
-import { Catalog, EventDetails } from '../catalog/Catalog'
-import { OrganizerArea } from '../organizer/OrganizerArea'
+import { EventDetails } from '../catalog/Catalog'
+import { Catalog, type Discovery } from '../catalog/Discovery'
 import { organizerRouteFromHash } from '../organizer/organizerApi'
 import { Booking } from './Booking'
 import { MyBookings } from './MyBookings'
@@ -12,9 +12,11 @@ import { bookingHref, bookingIdFromHash, eventRouteFromHash, myBookingsHref, use
 export type CustomerAccess = Access & { userId: string }
 
 const SeatStats = lazy(() => import('../organizer/SeatStats'))
+const OrganizerArea = lazy(() => import('../organizer/OrganizerArea').then(m => ({ default: m.OrganizerArea })))
 const AdminArea = lazy(() => import('../admin/AdminArea'))
 
-export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
+export function BookingArea({ access, onSignIn, resume, onResumeHandled, discovery, resetDiscovery }: {
+  discovery?: Discovery, resetDiscovery?: () => void
   access?: CustomerAccess, onSignIn: SignInToHold, resume?: HoldConfirmation, onResumeHandled?: () => void
 }) {
   const hash = useBookingHash()
@@ -50,11 +52,13 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
   }
 
   if (access && organizer) {
-    return <div ref={view}>{organizer.showStats && organizer.eventId
-      ? <Suspense fallback={<p role="status">Đang tải thống kê…</p>}>
-        <SeatStats key={hash} access={access} eventId={organizer.eventId} />
+    return <div ref={view}>
+      <Suspense fallback={<p role="status">Đang tải {organizer.showStats ? 'thống kê' : 'sự kiện'}…</p>}>
+        {organizer.showStats && organizer.eventId
+          ? <SeatStats key={hash} access={access} eventId={organizer.eventId} />
+          : <OrganizerArea key={hash} access={access} eventId={organizer.eventId} />}
       </Suspense>
-      : <OrganizerArea key={hash} access={access} eventId={organizer.eventId} />}</div>
+    </div>
   }
 
   return <div ref={view}>
@@ -63,6 +67,6 @@ export function BookingArea({ access, onSignIn, resume, onResumeHandled }: {
         : event ? <EventDetails key={hash} {...event} access={access} onSignIn={onSignIn} onHeld={openNewBooking}
           resume={resume} onResumeHandled={onResumeHandled}
           unresolvedHolds={unresolvedHolds} setHoldUnresolved={setHoldUnresolved} />
-          : <Catalog />}
+          : <Catalog discovery={discovery} resetDiscovery={resetDiscovery} />}
   </div>
 }

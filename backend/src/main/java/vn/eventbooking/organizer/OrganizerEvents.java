@@ -74,7 +74,10 @@ class OrganizerEvents {
 
     UUID coverVersion(UUID id) {
         return DataAccessUtils.optionalResult(jdbc.query("""
-                SELECT version FROM booking_app.organizer_covers WHERE event_id=?
+                SELECT version FROM (
+                    SELECT event_id, version FROM booking_app.organizer_covers
+                    UNION ALL SELECT event_id, version FROM booking_app.event_covers
+                ) covers WHERE event_id=?
                 """, (row, index) -> row.getObject("version", UUID.class), id)).orElse(null);
     }
 

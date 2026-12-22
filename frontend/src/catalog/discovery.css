@@ -1,0 +1,229 @@
+.catalog-search, .calendar-toggle, .open-search, .catalog-search button, .show-info, .show-info span,
+.show-link, .slides, .slide-arrows, .slide-arrows button, .catalog-heading, .month-select, .view-controls,
+.view-controls button, .genres, .genres button, .ticket-time, .tear-line { display: flex; align-items: center }
+.catalog-search {
+  flex: 1; gap: .8rem; background: #ebedf0; border-radius: 2rem; padding: 0 1.4rem;
+  min-height: clamp(2.85rem, 3.5vw, 3.25rem); margin-inline: 3% 2%;
+}
+.catalog-search input { flex: 1; width: 100%; padding: .45rem 0; border: 0; background: none; font-size: clamp(1rem, 1.45vw, 1.3rem) }
+.catalog-search input::placeholder { color: #555862; opacity: 1 }
+.catalog-search input::-webkit-search-cancel-button { display: none }
+.catalog-search:focus-within { outline: 2px solid var(--focus) }
+.catalog-search input:focus { outline: none }
+.catalog-search button { justify-content: center; margin-right: -.75rem }
+.open-search { display: none }
+.calendar-toggle { justify-content: center; gap: .6em; font-weight: 500; font-size: clamp(1rem, 1.4vw, 1.25rem) }
+.calendar-toggle svg { width: 1.4em; height: 1.4em }
+.calendar-toggle[aria-pressed=true], .calendar-toggle:hover { color: var(--accent) }
+.bar:has(.bar-actions) .catalog-search { margin-inline: 0 }
+.bar:has(.bar-actions) .calendar-toggle span { display: none }
+
+/* Poster art never carries the date, title or purchase controls. */
+.cover { background: #431024 center/cover no-repeat; overflow: hidden }
+.cover img { width: 100%; height: 100%; display: block; object-fit: cover }
+.cover[data-art=concert] { background-image: url(../assets/concert.webp); background-position: 73% 20% }
+.cover[data-art=ceramic] { background-image: url(../assets/ceramic.webp) }
+.cover[data-art=city] { background-image: url(../assets/city.webp) }
+.cover[data-art=live] { background-image: url(../assets/live.webp); background-position: 57% center }
+.cover[data-art=ticket] {
+  display: grid; place-items: center; color: #ffb5bf;
+  background: repeating-radial-gradient(circle at 82% 105%, transparent 0 15px, #ffb5bf36 16px 17px), #94113b;
+}
+.cover[data-art=ticket] svg { width: 38%; height: 56%; stroke-width: 1.2; transform: rotate(-18deg) }
+.spotlight {
+  isolation: isolate; position: relative; display: flex; align-items: center; border-radius: clamp(1rem, 1.85vw, 1.7rem);
+  overflow: hidden; color: white; background: #350817; min-height: clamp(19rem, 28vw, 27rem);
+  padding: 2.8% 5%; touch-action: pan-y pinch-zoom;
+}
+.spotlight .cover, .spotlight::before, .poster .cover { position: absolute; inset: 0; z-index: -2 }
+.spotlight .cover { animation: reveal .28s ease-out }
+@keyframes reveal { from { opacity: .55 } }
+.spotlight::before {
+  content: ""; z-index: -1; background: linear-gradient(90deg,#180611eb,#18061199 38%,transparent 77%);
+}
+.spotlight:has([data-art=concert])::before { background: linear-gradient(90deg, #32031445, #25031155 38%, transparent 68%) }
+.spotlight .cover[data-art=ticket] svg { justify-self: end; margin-right: 4% }
+.spotlight-copy { width: 62%; min-width: 0 }
+.show-title {
+  margin: 0; color: white; font-size: clamp(2.1rem, 3.7vw, 3.6rem); font-weight: 800;
+  line-height: 1.12; letter-spacing: -.04em; text-wrap: balance;
+}
+.show-title img { display: block; width: 70%; height: clamp(5.75rem, 10.4vw, 10rem); margin: -.15em 0 -.1em -.4em }
+.show-info {
+  gap: .35em 1.25em; flex-wrap: wrap; font-size: clamp(1rem, 1.46vw, 1.4rem);
+  font-weight: 700; margin: .48em 0 .95em; text-shadow: 0 1px 5px #200611;
+}
+.show-info span { gap: .5em }
+.show-info span:nth-child(3) { border-left: 2px solid #ffffffa3; padding-left: 1.1em; line-height: 1.1 }
+.show-info svg { width: 1.25em; height: 1.25em }
+.show-link {
+  width: max-content; gap: .4em; padding: .45em 1.25em; min-height: 44px; text-decoration: none;
+  background: white; color: #101012; font-size: clamp(1.05rem, 1.7vw, 1.65rem); font-weight: 800;
+  letter-spacing: -.03em; border-radius: 3rem;
+}
+.show-link svg { width: 1.25em; height: 1.25em; stroke-width: 2.8 }
+.show-link:hover { color: var(--accent) }
+.spotlight :focus-visible { outline-color: white }
+.slides, .slide-arrows { position: absolute }
+.slides { bottom: 0; left: 50%; transform: translateX(-50%) }
+.slides button::after { content: ""; display: block; height: 5px; width: 72%; margin: auto; border-radius: 1rem; background: #ffffff82 }
+.slides button[aria-pressed=true]::after, .slides button:hover::after { background: white }
+.slide-arrows { bottom: 7%; right: 2%; gap: 1rem }
+.slide-arrows button {
+  border-radius: 50%; width: clamp(2.75rem,3.55vw,3.45rem); aspect-ratio: 1;
+  justify-content: center; background: #2b161588; border: 1px solid #ffffffcd; backdrop-filter: blur(8px);
+}
+.slide-arrows button:hover { background: #341320 }
+.slide-arrows svg { width: 60%; height: 60% }
+.catalog-heading { gap: 1.5rem; margin: 1.8rem 1.1% .5rem }
+.catalog-heading h1 { margin: 0 auto 0 0; font-size: clamp(1.85rem, 3.15vw, 3rem); letter-spacing: -.052em }
+.month-select { position: relative; font-size: clamp(1rem,1.4vw,1.3rem); font-weight: 700 }
+.month-select select { appearance: none; background: none; border: none; height: 44px; padding: 0 1.35em 0 2em; letter-spacing: -.035em }
+.month-select svg { pointer-events: none; position: absolute; width: 1.45em; height: 1.45em }
+.month-select svg:last-child { right: 0; width: 1.15em }
+.view-controls { gap: .4rem; border-left: 1px solid var(--line); padding-left: 1.4rem }
+.view-controls button { background: var(--paper); border-radius: .65rem; justify-content: center; width: 3.4rem }
+.view-controls button[aria-pressed=true], .genres button[aria-pressed=true], .date-strip button[aria-pressed=true] {
+  background: #ffdee5; color: #bc0035; font-weight: 700;
+}
+.genres, .date-strip { flex-wrap: wrap; gap: .7rem; margin: .68rem 1% 1.35rem }
+.date-strip { display: flex; margin-block: 1.2rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line) }
+.genres button, .date-strip button {
+  justify-content: center; border-radius: 2rem; gap: .6em; padding: .38em 1.15em;
+  font-size: clamp(.95rem, 1.33vw, 1.25rem); font-weight: 500; letter-spacing: -.035em;
+}
+.date-strip button { font-size: .93rem; border: 1px solid var(--line) }
+.genres button:hover, .date-strip button:hover { background: var(--paper); color: var(--accent) }
+.genres svg { width: 1.3em; height: 1.3em }
+.event-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.15rem 1%; list-style: none; padding: 0; margin: 0 1% }
+.event-grid[data-list=true] { grid-template-columns: 1fr }
+.event-card {
+  display: flex; flex-direction: column; height: 100%; border-radius: 1rem; overflow: hidden;
+  color: inherit; box-shadow: inset 0 0 0 1px #bec2cb; text-decoration: none; background: white; position: relative;
+}
+.event-card:hover { box-shadow: inset 0 0 0 1px var(--accent), 0 6px 18px #39041912 }
+.event-card:hover h2 { color: var(--accent) }
+.poster { position: relative; isolation: isolate; aspect-ratio: 1.94; overflow: hidden }
+.day {
+  display: grid; line-height: 1.15; justify-items: center; color: var(--accent); font-weight: 800;
+  background: white; font-size: clamp(.76rem,1.26vw,1.2rem); position: absolute; top: 6%; left: 4%;
+  border-radius: .55em; padding: .32em .53em .4em; letter-spacing: -.035em;
+}
+.day b { font-size: 2.2em; font-weight: 800; line-height: 1; color: #0c0c0f }
+.ticket-info { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: .55rem 0 0; overflow-wrap: anywhere }
+.ticket-info h2 { font-weight: 800; font-size: clamp(1.17rem, 2vw, 1.94rem); margin: 0 7% .3em }
+.ticket-time { margin: 0 7% .55em; gap: .5em; font-size: clamp(.9rem, 1.32vw, 1.27rem); font-weight: 500 }
+.ticket-time svg { width: 1.2em; height: 1.2em }
+.tear-line {
+  position: relative; justify-content: space-between; margin-top: auto; padding: .4em 7%; border-top: 2px dashed #b8bbc2;
+  font-size: clamp(1.1rem, 1.88vw, 1.8rem); line-height: 1.35; letter-spacing: -.04em;
+}
+.tear-line strong { font-weight: 800; color: var(--accent) }
+.tear-line svg { margin-left: auto; width: 1.32em; height: 1.32em }
+.tear-line::before, .tear-line::after {
+  content: ""; position: absolute; top: -1px; width: 1.05em; aspect-ratio: 1;
+  background: white; border: 1px solid #bec2cb; border-radius: 50%; transform: translate(-50%,-50%); left: 0;
+}
+.tear-line::after { left: 100% }
+@media (min-width: 44rem) {
+  [data-list=true] .event-card { flex-direction: row }
+  [data-list=true] .poster { width: 28%; min-height: 10rem }
+  [data-list=true] .ticket-info { justify-content: center; padding: 1rem 3% }
+  [data-list=true] .ticket-info > * { margin: .2rem 0 }
+  [data-list=true] .tear-line { padding: .5rem 0 0 }
+  [data-list=true] .tear-line::before, [data-list=true] .tear-line::after { display: none }
+}
+@media (max-width: 64rem) {
+  .catalog-search { margin-inline: 0 }
+  .catalog-heading { gap: 1rem }
+  .view-controls { padding-left: 1rem }
+  .spotlight-copy { width: 68% }
+  .show-title img { width: 78% }
+  .bar:has(.bar-actions) .brand { margin-right: 0 }
+  .show-info { gap: .5em .85em }
+  .spotlight { padding: 2rem 4% }
+  .event-grid { gap: .8rem }
+  .genres { gap: .25rem }
+  .ticket-info h2, .ticket-time { margin-inline: 6% }
+}
+@media (max-width: 47rem) {
+  .calendar-toggle span { display: none }
+  .view-controls { display: none }
+}
+@media (max-width: 43rem) {
+  .open-search { display: flex; justify-content: center }
+  .bar:has(.bar-actions) .brand { margin-right: auto }
+  .catalog-search { display: none; order: 2; flex: 1 0 100%; margin-block: .4rem }
+  .catalog-search[data-expanded=true] { display: flex }
+  .calendar-toggle svg { width: 1.45rem; height: 1.45rem }
+  .spotlight {
+    align-items: flex-end; min-height: min(102vw, 32rem); padding: 47% 6% 5%;
+    background: #2d0712; border-radius: 1rem;
+  }
+  .spotlight .cover { bottom: 34%; background-position: center }
+  .spotlight .cover[data-art=concert] { background-position: 89% top }
+  .spotlight::before, .spotlight:has([data-art=concert])::before {
+    background: linear-gradient(0deg, #2d0712 34.5%, #2d0712c9 45%, transparent 66%);
+  }
+  .spotlight-copy { width: 100% }
+  .show-title { font-size: clamp(1.6rem, 7vw, 2.2rem) }
+  .show-title img { width: 98%; max-width: 25rem; height: min(20vw, 6.5rem); margin: -.05em 0 0 -.15em }
+  .show-info { font-size: clamp(.76rem, 3.45vw, 1.1rem); margin: .45em 0 1.1em; gap: .5em 1em }
+  .show-info span:nth-child(3) { padding-left: .9em }
+  .show-link { font-size: 1rem; padding: .55em 1.15em }
+  .slide-arrows { display: none }
+  .slides { right: 3%; bottom: 4.5%; left: auto; transform: none }
+  .slides button::after { height: 4px; width: 58% }
+  .catalog-heading { margin: 1.1rem .25rem .4rem; gap: .1rem .45rem; flex-wrap: wrap }
+  .catalog-heading h1 { font-size: clamp(1.18rem,6.15vw,1.65rem); letter-spacing: -.055em }
+  .month-select { font-size: clamp(.76rem, 3.55vw, 1rem) }
+  .genres { gap: .1rem; justify-content: space-between; margin: .25rem 0 1rem }
+  .genres button { padding-inline: .35em; font-size: clamp(.75rem,3.5vw,.95rem); gap: .32em }
+  .genres button:first-child { padding-inline: .8em }
+  .genres svg { width: 1.33em; height: 1.33em }
+  .event-grid { margin: 0; grid-template-columns: minmax(0,1fr); gap: .85rem }
+  .event-card { flex-direction: row; border-radius: .8rem; min-height: 8.7rem }
+  .poster { width: 46%; aspect-ratio: auto; overflow: visible }
+  .poster::before, .poster::after {
+    content: ""; position: absolute; width: 1.25rem; aspect-ratio: 1;
+    border-radius: 50%; top: 0; left: 100%; transform: translate(-50%,-50%);
+    background: white; border: 1px solid #bec2cb; border-left-color: transparent;
+  }
+  .poster::after { top: 100% }
+  .day { left: 5%; top: 6%; font-size: .72rem; padding: .32em .45em }
+  .day b { font-size: 1.95em }
+  .ticket-info { padding: .92rem 0 .65rem; justify-content: center }
+  .ticket-info h2 { font-size: clamp(1.03rem,4.95vw,1.4rem); margin: 0 9% .33em; line-height: 1.12; text-wrap: balance }
+  .ticket-time { margin-inline: 9%; font-size: clamp(.8rem, 3.7vw, 1rem); gap: .45em }
+  .tear-line { margin: .05em 6% 0; padding: .45em 2% 0; font-size: clamp(.95rem,4.45vw,1.25rem); border-width: 1px }
+  .tear-line::before, .tear-line::after { display: none }
+}
+@media (max-width: 23.5rem) {
+  .genres button { padding-inline: .24em }
+  .show-info { gap: .4rem }
+  .show-info span:nth-child(3) { padding-left: .55em }
+  .show-link { padding-inline: .8em }
+  .poster { width: 42% }
+}
+@media (max-width: 21.8rem) {
+  .slides { right: 0 }
+  .genres button:not(:first-child) svg { display: none }
+  .catalog-heading h1 { font-size: 1.08rem }
+  .show-info { font-size: .75rem }
+  .show-info span { gap: .25em }
+  .ticket-info h2, .ticket-time { margin-inline: 6% }
+  .show-link { font-size: .9rem }
+}
+/* At high text zoom the two halves of the ticket need a full line each. */
+@media (max-width: 18rem) {
+  .event-card, .spotlight { flex-direction: column }
+  .spotlight { align-items: center; padding-bottom: 0 }
+  .slides { position: static; margin-top: .3rem }
+  .show-link { max-width: 100% }
+  .show-info span:nth-child(3) { border: 0; padding: 0 }
+  .poster { width: 100%; aspect-ratio: 1.8; overflow: hidden }
+  .poster::before, .poster::after { display: none }
+  .tear-line { flex-wrap: wrap }
+  .genres { justify-content: start }
+  .bar-actions { flex-wrap: wrap }
+}

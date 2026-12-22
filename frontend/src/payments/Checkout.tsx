@@ -3,6 +3,7 @@ import type { Access } from '../api/CatalogList'
 import { bookingStatusLabels } from '../bookings/bookingList'
 import { showTime } from '../bookings/format'
 import { checkoutApi, CheckoutError, type BookingStatus, type Summary } from './checkoutApi'
+import { Ticket } from 'lucide-react'
 
 interface Intent {
   key: string
@@ -66,7 +67,7 @@ function CheckoutResult({summary, orderStatus, snapshot, enabled}: {
       <h2 id="issued-tickets-title">Vé của bạn</h2>
       <ul role="list">{summary.tickets.map(ticket => <li key={ticket.ticketId}>
         <article className="ticket-card">
-          <h3>{snapshot.eventName}</h3>
+          <h3><Ticket />{snapshot.eventName}</h3>
           <time dateTime={snapshot.startsAt}>{showTime.format(new Date(snapshot.startsAt))}</time>
           <dl>
             <div><dt>Ghế</dt><dd>{ticket.seatNumber}</dd></div>

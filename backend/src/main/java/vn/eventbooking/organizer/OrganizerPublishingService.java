@@ -1,5 +1,6 @@
 package vn.eventbooking.organizer;
 
+import vn.eventbooking.catalog.CoverUrls;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ class OrganizerPublishingService {
         var slots = events.slots(id);
         validate(event, slots, clock.instant());
         UUID coverVersion = events.coverVersion(id);
-        String coverUrl = coverVersion == null ? null : OrganizerCovers.publicUrl(id, coverVersion);
+        String coverUrl = coverVersion == null ? null : CoverUrls.publicUrl(id, coverVersion);
 
         jdbc.update("""
                 INSERT INTO booking_app.events (id, name, visibility, image_url)
@@ -59,6 +60,16 @@ class OrganizerPublishingService {
                 INSERT INTO booking_app.event_sessions (id, event_id, starts_at, sale_status)
                 SELECT id, event_id, starts_at, 'OPEN' FROM booking_app.organizer_slots WHERE event_id=?
                 """, id);
+        if (coverVersion != null) {
+            jdbc.update("""
+                    WITH draft AS (
+                        DELETE FROM booking_app.organizer_covers WHERE event_id=?
+                        RETURNING event_id, version, content_type, content
+                    )
+                    INSERT INTO booking_app.event_covers (event_id, version, content_type, content)
+                    SELECT event_id, version, content_type, content FROM draft
+                    """, id);
+        }
         createInventory(id, slots.stream().mapToInt(OrganizerSlots.Slot::seatCount).max().orElseThrow());
         jdbc.update("UPDATE booking_app.organizer_events SET state='PUBLISHED' WHERE id=?", id);
         return new Published(id, "PUBLISHED");

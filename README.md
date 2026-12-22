@@ -10,7 +10,7 @@
 |---|---|
 | Khách mua vé | Xem sự kiện và chọn suất trên điện thoại hoặc máy tính. Chọn ghế, đăng nhập, xác nhận giá và giữ ghế. Thanh toán thử trong hạn rồi mở lại vé trong **Đơn của tôi**. |
 | Người tổ chức | Vào **Sự kiện của tôi**, tạo bản nháp, thêm ảnh, lịch, giá và số ghế. Xuất bản rồi xem số ghế trống, đang giữ và đã bán theo suất. |
-| Quản trị viên | Vào [Quản trị sự kiện](https://event-ticket-booking-demo.onrender.com/admin), tìm theo tên hoặc mã, ngừng bán, mở bán lại và xem lịch sử quyết định. |
+| Quản trị viên | Vào [Quản trị sự kiện](https://event-ticket-booking-demo.onrender.com/admin), tìm theo tên hoặc mã, thay hoặc gỡ ảnh bìa, ngừng bán, mở bán lại và xem lịch sử quyết định. |
 
 Nếu demo vừa khởi động, chờ tối đa hai phút rồi kiểm tra [trạng thái ứng dụng](https://event-ticket-booking-demo.onrender.com/healthz) và [danh mục công khai](https://event-ticket-booking-demo.onrender.com/api/v1/catalog/events). Khi ứng dụng trả `UP` và danh mục trả `[]`, kiểm tra lịch suất tương lai và trạng thái mở bán. Xem [hướng dẫn vận hành demo](specs/004-shared-demo/quickstart.md).
 
@@ -36,7 +36,7 @@ Pop-Location
 
 ## Chạy ứng dụng với Supabase dev
 
-**Backend.** Cấu hình kết nối JDBC, tài khoản Flyway và JWT theo [hướng dẫn backend](backend/README.md). Dùng project phát triển riêng. Đối chiếu [quyền JDBC sau Flyway V8](specs/008-reopen-event-sales/quickstart.md#quyền-jdbc-sau-flyway-v8) nếu dùng role runtime riêng. Trong cửa sổ PowerShell thứ nhất, chạy từ gốc repo.
+**Backend.** Cấu hình kết nối JDBC, tài khoản Flyway và JWT theo [hướng dẫn backend](backend/README.md). Dùng project phát triển riêng. Đối chiếu [quyền JDBC sau Flyway V8](specs/008-reopen-event-sales/quickstart.md#quyền-jdbc-sau-flyway-v8) và [quyền quản lý ảnh bìa sau V9](backend/README.md#ảnh-bìa-sự-kiện-v9) nếu dùng role runtime riêng. Trong cửa sổ PowerShell thứ nhất, chạy từ gốc repo.
 
 ```powershell
 Set-Location backend
