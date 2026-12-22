@@ -48,7 +48,8 @@ it('opens the public catalog with three event types, a price and an image fallba
   expect(screen.getByRole('link', { name: /Đêm nhạc Ánh Dương/ })).toBeDefined()
   const talk = screen.getByRole('link', { name: /Hội thảo Thiết kế đô thị/ })
   expect(talk.textContent).not.toContain('Từ')
-  expect(screen.getByText(/150\.000/)).toBeDefined()
+  expect(workshop.textContent).toContain('150.000')
+  expect(screen.getByRole('region', { name: 'Lịch sự kiện' }).textContent).toContain('150.000')
   const image = workshop.querySelector('img')!
   fireEvent.error(image)
   expect(workshop.querySelector('img')).toBeNull()
