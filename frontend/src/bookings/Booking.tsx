@@ -5,6 +5,7 @@ import type { BookingStatus } from '../payments/checkoutApi'
 import { money, showTime } from './format'
 import { eventSessionHref, eventsHref, myBookingsHref } from './bookingLinks'
 import { Timer } from 'lucide-react'
+import { BookingCode } from './BookingCode'
 
 interface Detail {
   eventName: string, startsAt: string, seatNumber: string, bookedPrice: string, currency: string,
@@ -87,7 +88,7 @@ export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bo
     ? eventSessionHref(detail.eventId, detail.sessionId, detail.eventVisibility === 'DEMO_ONLY') : null
   const finished = status === 'EXPIRED' || status === 'CONFIRMED'
   const orderDetails = detail && <dl className="receipt">
-    <dt>Mã đơn</dt><dd><code>{bookingId}</code></dd>
+    <dt>Mã đơn</dt><dd><BookingCode id={bookingId} /></dd>
     <dt>Giờ tham dự · Giờ Việt Nam</dt><dd><time dateTime={detail.startsAt}>{showTime.format(new Date(detail.startsAt))}</time></dd>
     <dt>Ghế</dt><dd>{detail.seatNumber}</dd>
     <dt>Giá đã chốt</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>

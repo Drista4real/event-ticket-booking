@@ -4,6 +4,7 @@ import { bookingHref, myBookingsHref, type HoldConfirmation, type SetHoldUnresol
   type UnresolvedHold } from '../bookings/bookingLinks'
 import { myBookingsPath, type BookingListEntry } from '../bookings/bookingList'
 import { money } from '../bookings/format'
+import { time } from './EventArt'
 
 interface Seat { seatId: string, seatNumber: string, price: string, currency: string, status: 'AVAILABLE' | 'HELD' | 'SOLD' }
 interface Inventory { sessionId: string, saleStatus: string, serverNow: string, seats: Seat[] }
@@ -94,6 +95,7 @@ export function Seats({sessionId, startsAt, eventName, inventoryPath, access, de
   }, [attempt, inventoryPath, inventoryToken, inventoryUnauthorized, sessionId, startsAt, onResumeHandled, setBusy])
 
   const open = isOpen(inventory, startsAt)
+  const available = open && inventory?.seats.some(seat => seat.status === 'AVAILABLE')
   const selectedUnresolved = unresolvedHolds.some(hold => hold.seatId === selected?.seatId)
   function refresh(message: string) {
     setNotice(message)
@@ -177,19 +179,21 @@ export function Seats({sessionId, startsAt, eventName, inventoryPath, access, de
       <button className="secondary" onClick={() => retry(n => n + 1)}>Thử lại</button></> :
       !inventory ? <p role="status">Đang tải ghế…</p> : <>
         {!open ? <p role="status">Suất diễn đã đóng bán.</p> :
-          !inventory.seats.some(seat => seat.status === 'AVAILABLE') && <p role="status">Suất diễn đã kín chỗ.</p>}
-        <fieldset><legend>Chọn ghế</legend>
+          !available && <p role="status">Suất diễn đã kín chỗ.</p>}
+        <fieldset><legend>Chọn ghế <span className="field-hint">{time.format(new Date(startsAt))}</span></legend>
           <div className="seat-grid">{inventory.seats.map(seat => <label className="slot" key={seat.seatId} data-status={seat.status}>
             <input type="radio" name="seat" disabled={!open || busy || seat.status !== 'AVAILABLE'}
               checked={selected?.seatId === seat.seatId} onChange={() => choose(seat)} />
-            <strong>{seat.seatNumber}</strong><span>{money(seat.price, seat.currency)} · {labels[seat.status]}</span>
+            <strong>{seat.seatNumber}</strong><span>{money(seat.price, seat.currency)}</span>
+            <span>{labels[seat.status]}</span>
           </label>)}</div>
         </fieldset>
         <div className="seat-actions">
-          {selected && <p><strong>Ghế {selected.seatNumber}</strong><span>{money(selected.price, selected.currency)}</span></p>}
+          {selected ? <p><strong>Ghế {selected.seatNumber}</strong><span>{money(selected.price, selected.currency)}</span></p> :
+            <span>{available && 'Chọn một ghế còn trống'}</span>}
           <button className="primary" disabled={!open || !selected || busy || selectedUnresolved} onClick={() => void hold()}>
             {busy ? 'Đang giữ ghế…' : 'Giữ ghế'}</button>
-          {!access && <small>Đăng nhập để giữ ghế.</small>}
+          {!access && available && <small>Đăng nhập để giữ ghế.</small>}
         </div>
       </>}
   </section>

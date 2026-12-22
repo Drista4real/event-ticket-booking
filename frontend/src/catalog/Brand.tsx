@@ -1,5 +1,7 @@
 import { eventsHref } from '../bookings/bookingLinks'
 
+export const brandName = 'VéPop'
+
 export function Logo({
   dark = false,
   footer = false,
@@ -13,14 +15,14 @@ export function Logo({
     <a
       href={eventsHref}
       className={'logo' + (dark ? ' inverse' : '')}
-      aria-label={footer ? 'Đặt vé · Trang chủ' : 'Đặt vé'}
+      aria-label={footer ? brandName + ' · Trang chủ' : brandName}
       onClick={() => {
         onClick?.()
         document.documentElement.scrollTop = 0
       }}
     >
       <i />
-      Đặt vé
+      {brandName}
     </a>
   )
 }

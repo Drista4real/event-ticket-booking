@@ -1059,42 +1059,134 @@
   font-size: 9cqw;
   font-style: normal;
 }
-.gplus .paper {
-  width: 74%;
-  aspect-ratio: 2.22;
-  display: flex;
-  filter: drop-shadow(0 12px 14px #8c2f3f2b);
-  animation: stamp 0.62s var(--ease) both;
-}
-.gplus .paperart,
-.gplus .stub {
-  border-radius: 2.7cqw;
+.gplus .walkthrough {
+  display: grid;
+  align-content: center;
+  gap: 0.85em;
   position: relative;
-  overflow: hidden;
-}
-.gplus .paperart {
-  width: 43%;
-}
-.gplus .stub {
-  width: 57%;
-  padding: 3.6cqw;
+  width: min(80%, 410px);
+  margin-block: 2em;
   background: white;
-  border-left: 2px dashed #999;
+  padding: 1.3em 1.45em;
+  border-radius: 1.25em;
+  box-shadow: 0 1em 2em #a01a431c;
+  font-size: clamp(12px, 3.45cqw, 17px);
+  line-height: 1.35;
+  animation: enter 0.35s var(--ease) both;
+}
+.gplus .walkthrough svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.gplus .walkthrough > div,
+.gplus .walkthrough strong,
+.gplus .walkthrough .walk-options span,
+.gplus .walk-action span {
   display: flex;
-  flex-direction: column;
-  align-items: start;
+  align-items: center;
+  gap: 0.45em;
 }
-.gplus .stub span {
+.gplus .walk-label {
+  justify-content: space-between;
+  color: var(--gray);
+  font-weight: 600;
+  font-size: 0.84em;
+}
+.gplus .walk-search {
+  border: 1.5px solid var(--red);
+  padding: 0.64em 1em;
+  border-radius: 2em;
+}
+.gplus .walk-search svg,
+.gplus .walk-orders svg {
   color: var(--red);
-  font-size: 2.1cqw;
+}
+.gplus .walk-search span {
+  height: 1.2em;
+  border-left: 2px solid var(--red);
+  margin-left: -0.35em;
+}
+.gplus .walkthrough .walk-result {
+  position: relative;
+  gap: 0.8em;
+  padding: 0.58em;
+  border-radius: 0.8em;
+  background: var(--rose);
+}
+.gplus .walk-result .bg-ceramic {
+  flex: 0 0 25%;
+  aspect-ratio: 1.08;
+  background-size: cover;
+  background-position: center;
+  border-radius: 0.55em;
+}
+.gplus .walk-result > svg:first-of-type {
+  margin-left: auto;
+}
+.gplus .walk-result div span,
+.gplus .walk-order span {
+  font-size: 0.87em;
+  color: var(--gray);
+}
+.gplus .walk-options span {
+  justify-content: center;
+  min-width: 5em;
+  font-size: 0.93em;
+  font-weight: 600;
+  border-radius: 0.65em;
+  border: 1px solid #c6c9d0;
+  padding: 0.55em 0;
+}
+.gplus .walk-options .chosen {
+  margin-left: auto;
+  color: var(--red);
+  background: var(--rose);
+  border-color: currentColor;
+}
+.gplus .walkthrough .walk-order {
+  display: grid;
+  gap: 0.25em;
+  border-block: 1px dashed #cacbd5;
+  padding-block: 0.78em;
+}
+.gplus .walk-action {
+  position: relative;
+}
+.gplus .walk-action strong {
+  color: #107044;
+  font-size: 0.88em;
+}
+.gplus .walk-action span {
+  background: var(--red);
+  color: white;
   font-weight: 700;
+  margin-left: auto;
+  border-radius: 2em;
+  padding: 0.67em 1.25em;
 }
-.gplus .stub h3 {
-  margin: 1cqw 0;
-  font-size: 4.4cqw;
+.gplus .walkthrough .walk-pointer {
+  width: 2em;
+  height: 2em;
+  fill: var(--ink);
+  stroke: white;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 2px 3px #20162538);
+  position: absolute;
+  bottom: -1em;
+  right: -0.1em;
+  animation: pointAtAction 0.7s 0.1s var(--ease) both;
 }
-.gplus .stub p {
-  font-size: 2.3cqw;
+@keyframes pointAtAction {
+  from { opacity: 0; transform: translate(60%, 55%) }
+  70% { transform: scale(0.85) }
+  to { opacity: 1; transform: none }
+}
+.gplus .explain button[aria-disabled='true'] {
+  opacity: 1;
+  cursor: default;
+}
+@container (width < 340px) {
+  .gplus .walkthrough { width: 89%; padding: 1em }
 }
 .gplus .barcode {
   width: 64px;
@@ -1112,11 +1204,6 @@
     transparent 15px 19px
   );
   color: #18181b;
-}
-.gplus .stub .barcode {
-  width: 100%;
-  height: 5cqw;
-  margin-top: auto;
 }
 .gplus .org {
   border-radius: 26px;
@@ -1742,15 +1829,6 @@ html:has(dialog[open]) {
     opacity: 0;
   }
 }
-@keyframes stamp {
-  0% {
-    transform: rotate(4deg) translateY(10%);
-    opacity: 0.1;
-  }
-  100% {
-    transform: rotate(-9deg);
-  }
-}
 .gplus .sparks,
 .gplus .confetti {
   container-type: size;
@@ -2002,21 +2080,6 @@ html:has(dialog[open]) {
   }
   .gplus .print:before {
     bottom: -85%;
-  }
-  .gplus .paper {
-    width: 86%;
-  }
-  .gplus .stub {
-    padding: 4cqw;
-  }
-  .gplus .stub h3 {
-    font-size: 5cqw;
-  }
-  .gplus .stub p {
-    font-size: 2.8cqw;
-  }
-  .gplus .stub span {
-    font-size: 2.6cqw;
   }
   .gplus .placegrid button {
     aspect-ratio: 0.96;
@@ -2502,7 +2565,7 @@ html:has(dialog[open]) {
     gap: 17px;
   }
   .gplus .print {
-    aspect-ratio: 1.5;
+    min-height: 15rem;
     border-radius: 18px;
   }
   .gplus .explain {
@@ -3413,9 +3476,6 @@ html:has(dialog[open]) {
 }
 .gplus .bg-ceramic {
   background-image: url(./assets/ceramic.webp);
-}
-.gplus .paperart .bg-bill {
-  background-position: 0 0;
 }
 .gplus .section:first-child {
   margin-top: 28px;

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { showTime } from '../bookings/format'
 import { eventsHref, signInHref, type HoldConfirmation } from '../bookings/bookingLinks'
-import { Logo } from '../catalog/Brand'
+import { brandName, Logo } from '../catalog/Brand'
 
 export const registerHref = '#/register'
 export const forgotHref = '#/forgot-password'
@@ -309,14 +309,14 @@ export function SignIn({
           {reset ? (
             <span className="logo inverse">
               <i />
-              Đặt vé
+              {brandName}
             </span>
           ) : (
             <Logo dark />
           )}
           <span>
             <Ticket size={17} />
-            Đặt vé
+            Vé điện tử
           </span>
         </div>
         <div className="art-foot">
@@ -408,8 +408,9 @@ export function SignIn({
                 <div>
                   <strong>Chưa thấy email?</strong>
                   <p>
-                    Tìm thư từ <strong>Đặt vé</strong> trong mục <strong>Thư rác (Spam)</strong>. Nếu vẫn chưa
-                    thấy, hãy kiểm tra lại địa chỉ email hoặc yêu cầu gửi lại.
+                    Tìm email {create ? 'xác nhận đăng ký' : 'đặt lại mật khẩu'} của <strong>{brandName}</strong>{' '}
+                    trong mục <strong>Thư rác (Spam)</strong>. Nếu vẫn chưa thấy, hãy kiểm tra lại địa chỉ email
+                    hoặc yêu cầu gửi lại.
                   </p>
                 </div>
               </div>
@@ -516,7 +517,7 @@ export function SignIn({
         </div>
         <div className="legal">
           {!reset && <a href={eventsHref}>Khám phá sự kiện</a>}
-          <span>Đặt vé · {new Date().getFullYear()}</span>
+          <span>{brandName} · {new Date().getFullYear()}</span>
         </div>
       </div>
     </main>

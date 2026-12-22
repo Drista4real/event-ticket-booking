@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 async function expectInboxHelp(page: Page) {
   const help = page.getByRole('note', { name: 'Tìm email' })
-  await expect(help).toContainText('Đặt vé')
+  await expect(help).toContainText('VéPop')
   await expect(help).toContainText('Thư rác (Spam)')
   await expect(page.getByRole('button', { name: /Gửi lại sau/ })).toBeDisabled()
 }

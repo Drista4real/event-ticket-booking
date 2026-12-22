@@ -18,7 +18,7 @@ import {
   type SignInToHold,
 } from '../bookings/bookingLinks'
 import { organizerEventsHref, organizerRouteFromHash } from '../organizer/organizerApi'
-import { Logo } from '../catalog/Brand'
+import { brandName, Logo } from '../catalog/Brand'
 import { SignIn, forgotHref, registerHref, resetHref, isAuthPage } from './SignIn'
 import { useCapabilities } from './useCapabilities'
 
@@ -186,7 +186,7 @@ export function App({ client }: { client: SupabaseClient }) {
             <Logo onClick={resetDiscovery} />
           ) : (
             <a className="brand" href={eventsHref} onClick={resetDiscovery}>
-              Đặt vé
+              {brandName}
             </a>
           )}
           {home && <CatalogTools discovery={discovery} update={setDiscovery} />}

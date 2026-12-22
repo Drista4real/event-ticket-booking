@@ -21,5 +21,5 @@ if (window.location.pathname === '/admin') window.history.replaceState(null, '',
 if (url && key) {
   root.render(<App client={createClient(url, key)} />)
 } else {
-  root.render(<main><h1>Đặt vé sự kiện</h1><p role="alert">Chưa cấu hình kết nối đăng nhập.</p></main>)
+  root.render(<main><h1>VéPop · Đặt vé sự kiện</h1><p role="alert">Chưa cấu hình kết nối đăng nhập.</p></main>)
 }
