@@ -17,6 +17,10 @@ export interface HoldConfirmation {
   eventName: string
   sessionId: string
   startsAt: string
+  seats: SeatChoice[]
+}
+
+export interface SeatChoice {
   seatId: string
   seatNumber: string
   price: string
@@ -25,7 +29,7 @@ export interface HoldConfirmation {
 
 export type SignInToHold = (choice: HoldConfirmation, rejectedToken?: string) => void
 
-export type UnresolvedHold = Pick<HoldConfirmation, 'sessionId' | 'seatId' | 'seatNumber'>
+export type UnresolvedHold = Pick<HoldConfirmation, 'sessionId' | 'seats'>
 export type SetHoldUnresolved = (hold: UnresolvedHold, unresolved: boolean) => void
 
 export function bookingHref(id: string) {

@@ -42,18 +42,18 @@ public class PaymentAttemptService {
         this.clock = clock;
     }
 
-    private record Locked(SessionSeat seat, SeatHoldReceipt order) {
+    private record Locked(List<SessionSeat> seats, SeatHoldReceipt order) {
         boolean eligible() {
-            return "PENDING_PAYMENT".equals(order.status()) && "HELD".equals(seat.status())
-                    && order.bookingId().equals(seat.currentBookingId());
+            return "PENDING_PAYMENT".equals(order.status()) && seats.size() == order.items().size()
+                    && seats.stream().allMatch(seat -> seat.heldBy(order.bookingId()));
         }
     }
 
     private Locked lock(UUID owner, UUID booking) {
-        SessionSeat seat = inventory.lockSeatForBooking(owner, booking)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        expiry.expireIfDue(seat, booking, clock.instant().truncatedTo(ChronoUnit.MICROS));
-        return new Locked(seat, bookings.receipt(booking));
+        var seats = inventory.lockSeatsForBooking(owner, booking);
+        if (seats.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        expiry.expireIfDue(seats, booking, clock.instant().truncatedTo(ChronoUnit.MICROS));
+        return new Locked(seats, bookings.receipt(booking));
     }
 
     private record KeyedAttempt(String key, Attempt value) {}
@@ -82,10 +82,9 @@ public class PaymentAttemptService {
         }
         Attempt attempt = jdbc.queryForObject("""
                 INSERT INTO booking_app.payment_attempts(booking_id, request_key, amount, currency, status)
-                SELECT booking_id, ?, booked_price, 'VND', 'PENDING' FROM booking_app.booking_items
-                WHERE booking_id=? AND session_seat_id=? RETURNING id, amount, currency, status
+                VALUES (?, ?, ?, 'VND', 'PENDING') RETURNING id, amount, currency, status
                 """, (r, n) -> new Attempt(r.getObject("id", UUID.class), r.getBigDecimal("amount"),
-                r.getString("currency"), r.getString("status"), expires), key, booking, current.seat().id());
+                r.getString("currency"), r.getString("status"), expires), booking, key, current.order().total());
         return new Opened(attempt, true);
     }
 
@@ -94,8 +93,14 @@ public class PaymentAttemptService {
         Locked current = lock(owner, booking);
         var order = current.order();
         var attempts = attempts(booking, order.expiresAt()).stream().map(KeyedAttempt::value).toList();
-        var tickets = jdbc.query("SELECT id FROM booking_app.tickets WHERE booking_id=?",
-                (r, n) -> new Ticket(r.getObject(1, UUID.class), order.sessionId(), order.seatId(), order.seatNumber()), booking);
+        var tickets = jdbc.query("""
+                SELECT t.id, s.session_id, s.seat_id, p.seat_number
+                FROM booking_app.tickets t
+                JOIN booking_app.session_seats s ON s.id=t.session_seat_id
+                JOIN booking_app.seats p ON p.id=s.seat_id
+                WHERE t.booking_id=? ORDER BY p.seat_number, s.id
+                """, (r, n) -> new Ticket(r.getObject("id", UUID.class), r.getObject("session_id", UUID.class),
+                r.getObject("seat_id", UUID.class), r.getString("seat_number")), booking);
         var reviews = jdbc.query("""
                 SELECT DISTINCT r.reference,
                     CASE WHEN r.reason='HOLD_UNAVAILABLE' AND b.status='EXPIRED' THEN 'HOLD_EXPIRED'

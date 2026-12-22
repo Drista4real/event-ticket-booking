@@ -2,6 +2,7 @@ package vn.eventbooking.booking.api;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -34,14 +35,34 @@ class SeatHoldController {
         this.holds = holds;
     }
 
-    record HoldRequest(String seatId, JsonNode expectedPrice) {}
     record HoldError(String code) {}
 
     @PostMapping("/sessions/{sessionId}/holds")
     @ResponseStatus(HttpStatus.CREATED)
-    SeatHoldReceipt hold(Principal principal, @PathVariable String sessionId, @RequestBody HoldRequest request) {
-        return holds.hold(UUID.fromString(principal.getName()), requestId(sessionId), requestId(request.seatId()),
-                expectedPrice(request.expectedPrice()));
+    SeatHoldReceipt hold(Principal principal, @PathVariable String sessionId, @RequestBody JsonNode request) {
+        var customer = UUID.fromString(principal.getName());
+        var session = requestId(sessionId);
+        if (!request.has("seats")) {
+            var single = selection(request, false);
+            return holds.hold(customer, session, single.seatId(), single.expectedPrice());
+        }
+        var seats = request.path("seats");
+        if (request.size() != 1 || !seats.isArray() || seats.size() > SeatHoldService.MAX_SEATS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        var group = new ArrayList<SeatHoldService.Selection>();
+        for (var seat : seats) group.add(selection(seat, true));
+        return holds.holdGroup(customer, session, group);
+    }
+
+    private static SeatHoldService.Selection selection(JsonNode item, boolean requirePrice) {
+        boolean priced = item.has("expectedPrice");
+        if (!item.isObject() || !item.path("seatId").isString() || item.size() != (priced ? 2 : 1)
+                || (requirePrice && !priced)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return new SeatHoldService.Selection(requestId(item.path("seatId").stringValue()),
+                expectedPrice(item.path("expectedPrice")));
     }
 
     @GetMapping("/bookings")
@@ -57,6 +78,7 @@ class SeatHoldController {
     @ExceptionHandler(SeatHoldException.class)
     ResponseEntity<HoldError> holdFailed(SeatHoldException exception) {
         HttpStatus status = switch (exception.reason()) {
+            case INVALID_SELECTION -> HttpStatus.BAD_REQUEST;
             case SESSION_NOT_FOUND, SEAT_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case SESSION_CLOSED, EVENT_SALES_STOPPED, SEAT_HELD, SEAT_SOLD, PRICE_CHANGED -> HttpStatus.CONFLICT;
         };

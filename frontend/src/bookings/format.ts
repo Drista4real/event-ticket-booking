@@ -9,3 +9,15 @@ export function money(amount: string, currency: string) {
 export const showTime = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh'
 })
+
+export function seatNumbers(seats: {seatNumber: string}[]) {
+  return seats.map(seat => seat.seatNumber).join(', ')
+}
+
+export function seatTotal(seats: {price: string}[]) {
+  const cents = seats.reduce((sum, {price}) => {
+    const [whole, fraction = ''] = price.split('.')
+    return sum + BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))
+  }, 0n)
+  return (cents / 100n).toString() + '.' + (cents % 100n).toString().padStart(2, '0')
+}

@@ -135,7 +135,7 @@ class EventSalesDecisionSchemaTest {
     @Test
     void upgradesEveryVersionSevenStopWithTheOriginalActorReasonAndInstant() {
         flyway.validate();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("12");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM booking_app.account_avatars", Long.class)).isZero();
         var decisions = jdbc.query("""
                 SELECT event_id, revision, kind, admin_subject, decided_at, reason FROM booking_app.event_sales_decisions

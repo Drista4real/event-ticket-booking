@@ -43,14 +43,15 @@ public class WebMockCheckout {
 
     @Transactional
     public void simulate(UUID customer, UUID booking, UUID attempt) {
-        seats.lockSeatForBooking(customer, booking)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (seats.lockSeatsForBooking(customer, booking).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         Target target = jdbc.query("""
                 SELECT amount, status FROM booking_app.payment_attempts WHERE id=? AND booking_id=?
                 """, (row, index) -> new Target(row.getBigDecimal("amount"), row.getString("status")), attempt, booking)
                 .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        // The seat lock serializes this check with verified gateway results. The first final
+        // Locking the whole group serializes this check with verified gateway results. The first final
         // result commits its receipt and attempt status together, so replay preserves both.
         if (!"PENDING".equals(target.status())) return;
         var delivery = gateway.result("web-mock-" + attempt, attempt, booking, target.amount(), outcome);

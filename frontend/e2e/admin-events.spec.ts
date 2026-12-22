@@ -141,7 +141,7 @@ test('cancels safely, stops the exact event and rejects the seat page Minh alrea
     await signIn(customer, 'minh')
     await expect(customer.getByRole('link', { name: 'Tài khoản của tôi', exact: true })).toBeVisible()
     await customer.goto(oldUrl)
-    await customer.getByRole('radio', { name: /A01/ }).check()
+    await customer.getByRole('checkbox', { name: /A01/ }).check()
 
     await page.goto('/#/admin/events/' + eventId)
     await signIn(page, 'admin')
@@ -419,7 +419,7 @@ test('reopens only Mai’s workshop and accepts A01 only at 19:00 on an old link
     const staleTabs = await Promise.all(['past', 'late'].map(async slotId => {
       const tab = await context.newPage()
       await tab.goto(oldUrl(slotId))
-      await tab.getByRole('radio', { name: /A01/ }).check()
+      await tab.getByRole('checkbox', { name: /A01/ }).check()
       return tab
     }))
 
@@ -455,7 +455,7 @@ test('reopens only Mai’s workshop and accepts A01 only at 19:00 on an old link
     await expect(sessionChoices).toHaveCount(1)
     await expect(sessionChoices).toBeChecked()
     await expect(sessionChoices).toHaveAccessibleName(/19:00/)
-    await minh.getByRole('radio', { name: /A01/ }).check()
+    await minh.getByRole('checkbox', { name: /A01/ }).check()
     await minh.getByRole('button', { name: 'Giữ ghế', exact: true }).click()
     await expect(minh.getByText(bookingId, { exact: true })).toBeVisible()
 
@@ -713,7 +713,7 @@ for (const [scenario, late] of [
       if (late) {
         await expect(lan.getByText('0 vé')).toBeVisible()
         await expect(lan.getByRole('link', { name: 'Quay lại chọn ghế' })).toHaveAttribute('href', oldSession.slice(1))
-        await minh.getByRole('radio', { name: /A01.*Còn trống/ }).check()
+        await minh.getByRole('checkbox', { name: /A01.*Còn trống/ }).check()
         await minh.getByRole('button', { name: 'Giữ ghế', exact: true }).click()
         await expectReceipt(minh, minhId, minhsDeadline)
 
@@ -730,14 +730,14 @@ for (const [scenario, late] of [
         await expect(minh.getByRole('timer')).toBeVisible()
         expect(minhHolds).toBe(1)
       } else {
-        await expect(minh.getByRole('radio', { name: /A01.*Đang được giữ/ })).toBeDisabled()
+        await expect(minh.getByRole('checkbox', { name: /A01.*Đang được giữ/ })).toBeDisabled()
         await lan.getByRole('button', { name: 'Thanh toán thử', exact: true }).click()
         const tickets = lan.getByRole('region', { name: 'Vé của bạn' })
         await expect(tickets.getByText(ticketId, { exact: true })).toBeVisible()
         await expect(tickets.getByRole('listitem')).toHaveCount(1)
         await expectReceipt(lan, lanId, lansDeadline)
         await minh.reload()
-        await expect(minh.getByRole('radio', { name: /A01.*Đã bán/ })).toBeDisabled()
+        await expect(minh.getByRole('checkbox', { name: /A01.*Đã bán/ })).toBeDisabled()
         expect(minhHolds).toBe(0)
       }
     } finally {

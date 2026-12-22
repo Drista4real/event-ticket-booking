@@ -16,7 +16,7 @@ type Attempt = { attemptId: string; expiresAt: string; status: string }
 const base = () => required('BOOKING_WEB_BASE_URL')
 const fixture = (name: string) => required('BOOKING_WEB_EXPECTED_RUN') + ' ' + name
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const seat = (page: Page, number: string) => page.getByRole('radio', { name: new RegExp(number) })
+const seat = (page: Page, number: string) => page.getByRole('checkbox', { name: new RegExp(number) })
 const slot = (page: Page, time: string) => page.getByRole('radio', { name: new RegExp(time) })
 const text = (page: Page, value: string) => page.getByText(value, { exact: true })
 const history = (page: Page) => page.getByRole('link', { name: 'Đơn của tôi', exact: true })

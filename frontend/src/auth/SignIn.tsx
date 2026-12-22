@@ -13,7 +13,7 @@ import {
   MailCheck,
   UserRound,
 } from 'lucide-react'
-import { showTime } from '../bookings/format'
+import { seatNumbers, showTime } from '../bookings/format'
 import { eventsHref, signInHref, type HoldConfirmation } from '../bookings/bookingLinks'
 import { brandName, Logo } from '../catalog/Brand'
 import { ThemeButton } from '../ThemeButton'
@@ -381,7 +381,7 @@ export function SignIn({
               </div>
               <div>
                 <span>Ghế đang chọn</span>
-                <strong>{choice.seatNumber}</strong>
+                <strong>{seatNumbers(choice.seats)}</strong>
               </div>
             </div>
           )}

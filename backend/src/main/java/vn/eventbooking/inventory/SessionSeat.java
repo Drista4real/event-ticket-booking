@@ -36,6 +36,14 @@ public class SessionSeat {
         return id;
     }
 
+    public UUID seatId() {
+        return seatId;
+    }
+
+    public boolean heldBy(UUID booking) {
+        return "HELD".equals(status) && booking.equals(currentBookingId);
+    }
+
     public BigDecimal price() {
         return price;
     }
@@ -54,7 +62,7 @@ public class SessionSeat {
     }
 
     public void sellTo(UUID booking) {
-        if (!"HELD".equals(status) || !booking.equals(currentBookingId)) {
+        if (!heldBy(booking)) {
             throw new IllegalStateException("Booking no longer holds this seat");
         }
         status = "SOLD";

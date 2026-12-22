@@ -52,8 +52,9 @@ public class PaymentResultService {
             return;
         }
         Target attempt = target.get();
-        // All booking transitions serialize on the historical session-seat row, including expiry and re-holds.
-        var seat = seats.lockSeatForBooking(attempt.customer(), attempt.booking()).orElseThrow();
+        // Lock historical rows in the same order as a new hold, even after some were reclaimed.
+        var group = seats.lockSeatsForBooking(attempt.customer(), attempt.booking());
+        if (group.isEmpty()) throw new IllegalStateException("Payment has no booking items");
         if (!insertReceipt(event, event.attemptId())) {
             checkReplay(event);
             return;
@@ -69,11 +70,12 @@ public class PaymentResultService {
         }
 
         var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        expiry.expireIfDue(seat, attempt.booking(), now);
+        expiry.expireIfDue(group, attempt.booking(), now);
         var order = bookings.receipt(attempt.booking());
         jdbc.update("UPDATE booking_app.payment_attempts SET status='SUCCESS' WHERE id=?", event.attemptId());
         if (!"PENDING_PAYMENT".equals(order.status()) || !now.isBefore(order.expiresAt())
-                || !"HELD".equals(seat.status()) || !attempt.booking().equals(seat.currentBookingId())) {
+                || group.size() != order.items().size() || order.total().compareTo(attempt.amount()) != 0
+                || group.stream().anyMatch(seat -> !seat.heldBy(attempt.booking()))) {
             String reason = switch (order.status()) {
                 case "EXPIRED" -> "HOLD_EXPIRED";
                 case "CONFIRMED" -> "EXTRA_PAYMENT";
@@ -83,10 +85,14 @@ public class PaymentResultService {
             return;
         }
 
-        seat.sellTo(attempt.booking());
+        group.forEach(seat -> seat.sellTo(attempt.booking()));
         jdbc.update("UPDATE booking_app.bookings SET status='CONFIRMED' WHERE id=?", attempt.booking());
         jdbc.update("UPDATE booking_app.payment_receipts SET applied_booking_id=? WHERE reference=?", attempt.booking(), event.reference());
-        jdbc.update("INSERT INTO booking_app.tickets(booking_id, session_seat_id) VALUES (?,?)", attempt.booking(), seat.id());
+        int issued = jdbc.update("""
+                INSERT INTO booking_app.tickets(booking_id, session_seat_id)
+                SELECT booking_id, session_seat_id FROM booking_app.booking_items WHERE booking_id=?
+                """, attempt.booking());
+        if (issued != group.size()) throw new IllegalStateException("Incomplete ticket issue");
     }
 
     private boolean insertReceipt(GatewayResult e, UUID linkedAttempt) {

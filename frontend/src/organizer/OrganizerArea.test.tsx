@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '../auth/App'
+// Load the real lazy account module before timing the sign-out interaction on a busy test runner.
+import '../account/Account'
 
 const listHref = '#/organizer/events'
 const draftHref = listHref + '/mai-draft'
