@@ -132,7 +132,8 @@ test('avatar preview, upload, reload, failed replacement and removal use the sig
   await input.setInputFiles({name:'image.png', mimeType:'image/png', buffer:Buffer.from('broken')})
   await expect(dialog.getByRole('alert')).toContainText('Không đọc được')
   await input.setInputFiles('src/assets/live.webp')
-  await expect(dialog.getByRole('img')).toHaveJSProperty('naturalWidth',256)
+  await expect(dialog.getByRole('img')).toHaveJSProperty('width',256)
+  await expect(dialog.getByRole('img')).toHaveJSProperty('height',256)
   await page.keyboard.press('Escape')
   await expect(edit).toBeFocused()
   expect(writes).toBe(0)
@@ -156,6 +157,57 @@ test('avatar preview, upload, reload, failed replacement and removal use the sig
   await dialog.getByRole('button', {name:'Xác nhận xóa'}).click()
   await expect(header).toContainText('MA')
   expect(jpeg).toBeNull()
+})
+
+test('crop controls keep the chosen part of a wide image and save only the preview', async ({page}) => {
+  await setup(page)
+  await page.route('**/api/v1/me/avatar', route => route.fulfill({ status: 204 }))
+  await login(page)
+  await page.getByRole('button', { name: 'Đổi ảnh đại diện' }).click()
+  const source = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 256
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = 'red'
+    ctx.fillRect(0, 0, 256, 256)
+    ctx.fillStyle = 'blue'
+    ctx.fillRect(256, 0, 256, 256)
+    return canvas.toDataURL().split(',')[1]
+  })
+  await page.getByLabel('Tải ảnh đại diện').setInputFiles({
+    name: 'two-colors.png', mimeType: 'image/png', buffer: Buffer.from(source, 'base64'),
+  })
+  const frame = page.getByRole('button', { name: 'Căn giữa ảnh' })
+  const zoom = page.getByRole('slider', { name: 'Độ phóng đại' })
+  const preview = page.locator('.crop-frame canvas')
+  const pixel = (x: number) => preview.evaluate((canvas: HTMLCanvasElement, col) =>
+    Array.from(canvas.getContext('2d')!.getImageData(col, 128, 1, 1).data), x)
+  await expect(frame).toBeFocused()
+  expect(await pixel(150)).toEqual([0, 0, 255, 255])
+  await frame.press('Shift+ArrowRight')
+  expect(await pixel(150)).toEqual([255, 0, 0, 255])
+  await zoom.press('End')
+  await expect(zoom).toHaveValue('400')
+  await page.getByRole('button', { name: 'Đặt lại' }).click()
+  await expect(zoom).toHaveValue('100')
+  expect(await pixel(150)).toEqual([0, 0, 255, 255])
+  const bounds = (await frame.boundingBox())!
+  const cy = bounds.y + bounds.height / 2
+  await page.mouse.move(bounds.x + 15, cy)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + bounds.width - 15, cy, { steps: 5 })
+  await page.mouse.up()
+  expect(await pixel(250)).toEqual([255, 0, 0, 255])
+  await page.getByRole('button', { name: 'Lưu ảnh' }).click()
+  const photo = page.locator('.avatar-edit img')
+  await expect(photo).toHaveJSProperty('naturalWidth', 256)
+  const red = await photo.evaluate((img: HTMLImageElement) => {
+    const ctx = document.createElement('canvas').getContext('2d')!
+    ctx.drawImage(img, 0, 0)
+    return ctx.getImageData(250, 128, 1, 1).data[0]
+  })
+  expect(red).toBeGreaterThan(245)
 })
 
 test('theme follows device defaults and remembers explicit choices across pages and sign-out', async ({page}) => {

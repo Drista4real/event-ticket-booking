@@ -1,36 +1,26 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Camera, Upload, X } from 'lucide-react'
-import { useImageUrl, type Avatar } from './useAvatar'
+import { AvatarCropper, centered, type Crop } from './AvatarCropper'
+import type { Avatar } from './useAvatar'
 
-async function crop(file: File): Promise<Blob> {
-  const image = await createImageBitmap(file)
-  try {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 256
-    const context = canvas.getContext('2d')!
-    context.fillStyle = 'white'
-    context.fillRect(0, 0, 256, 256)
-    const side = Math.min(image.width, image.height)
-    context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256)
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((blob) => blob ? resolve(blob) : reject(), 'image/jpeg', 0.88)
-    )
-  } finally {
-    image.close()
-  }
+function jpeg(canvas: HTMLCanvasElement) {
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('JPEG encoding failed')), 'image/jpeg', 0.88)
+  )
 }
 
 export function AvatarEditor({ avatar, initials }: { avatar: Avatar; initials: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const picker = useRef<HTMLInputElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
   const [busy, setBusy] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState('')
-  const [draft, setDraft] = useState<Blob>()
-  const preview = useImageUrl(draft) ?? avatar.src
+  const [draft, setDraft] = useState<Crop>()
+  const image = draft?.image
+  useEffect(() => () => image?.close(), [image])
 
   async function choose(file: File) {
-    setDraft(undefined)
     setError('')
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
       setError('Chọn ảnh JPG, PNG hoặc WebP không quá 5 MB.')
@@ -38,7 +28,9 @@ export function AvatarEditor({ avatar, initials }: { avatar: Avatar; initials: s
     }
     setBusy(true)
     try {
-      setDraft(await crop(file))
+      const selected = await createImageBitmap(file)
+      if (dialog.current?.open) setDraft(centered(selected))
+      else selected.close()
     } catch {
       setError('Không đọc được ảnh. Hãy chọn ảnh khác.')
     } finally {
@@ -47,10 +39,18 @@ export function AvatarEditor({ avatar, initials }: { avatar: Avatar; initials: s
   }
 
   async function save() {
+    if (!removing && !canvas.current) return
     setBusy(true)
-    if (await avatar.save(draft)) dialog.current?.close()
-    else setError('Không lưu được ảnh đại diện. Vui lòng thử lại.')
-    setBusy(false)
+    setError('')
+    try {
+      const photo = removing ? undefined : await jpeg(canvas.current!)
+      if (await avatar.save(photo)) dialog.current?.close()
+      else setError('Không lưu được ảnh đại diện. Vui lòng thử lại.')
+    } catch {
+      setError('Không xử lý được ảnh. Hãy chọn ảnh khác.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -66,8 +66,14 @@ export function AvatarEditor({ avatar, initials }: { avatar: Avatar; initials: s
           <h2 id="avatar-title">Ảnh đại diện</h2>
           <button aria-label="Đóng" disabled={busy} onClick={() => dialog.current?.close()}><X size={20} /></button>
         </div>
-        <div className="avatar-preview">{preview ? <img src={preview} alt="Ảnh đại diện" /> : initials}</div>
-        <p>{removing ? 'Xóa ảnh này và dùng tên viết tắt?' : 'JPG, PNG hoặc WebP · Tối đa 5 MB'}</p>
+        {draft ? (
+          <AvatarCropper canvas={canvas} crop={draft} change={setDraft} busy={busy} />
+        ) : (
+          <>
+            <div className="avatar-preview">{avatar.src ? <img src={avatar.src} alt="Ảnh đại diện" /> : initials}</div>
+            <p>{removing ? 'Xóa ảnh này và dùng tên viết tắt?' : 'JPG, PNG hoặc WebP · Tối đa 5 MB'}</p>
+          </>
+        )}
         <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden
           aria-label="Tải ảnh đại diện" onChange={(event) => {
             const file = event.target.files?.[0]
