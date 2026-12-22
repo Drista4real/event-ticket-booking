@@ -3,7 +3,9 @@ package vn.eventbooking.booking.application;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -24,22 +26,24 @@ public class SeatExpiryService {
         this.clock = clock;
     }
 
-    // The caller holds the session-seat row lock until both updates commit.
-    public boolean expireIfDue(SessionSeat seat, UUID expectedOwner, Instant now) {
-        if ("HELD".equals(seat.status()) && expectedOwner.equals(seat.currentBookingId())
-                && bookings.expirePending(expectedOwner, now)) {
-            seat.release();
-            return true;
+    // Callers hold every row in the original group. A late callback may see a different owner.
+    public void expireIfDue(List<SessionSeat> seats, UUID booking, Instant now) {
+        if (seats.stream().noneMatch(seat -> seat.heldBy(booking))) return;
+        if (bookings.expirePending(booking, now)) {
+            seats.stream().filter(seat -> seat.heldBy(booking)).forEach(SessionSeat::release);
         }
-        return false;
+    }
+
+    void expireGroups(List<SessionSeat> seats, Instant now) {
+        seats.stream().filter(seat -> "HELD".equals(seat.status()))
+                .collect(Collectors.groupingBy(SessionSeat::currentBookingId))
+                .forEach((owner, group) -> expireIfDue(group, owner, now));
     }
 
     @Scheduled(cron = "${booking.expiry-cron:*/30 * * * * *}")
     @Transactional
     public void releaseOverdueBatch() {
         Instant cutoff = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        for (SessionSeat seat : inventory.lockOverdueBatch(cutoff)) {
-            expireIfDue(seat, seat.currentBookingId(), cutoff);
-        }
+        expireGroups(inventory.lockOverdueBatch(cutoff), cutoff);
     }
 }

@@ -14,7 +14,7 @@ import {
   savedHref,
   securityHref,
 } from '../bookings/bookingLinks'
-import { myBookingsPath, type BookingListEntry } from '../bookings/bookingList'
+import { bookedSeats, myBookingsPath, type BookingListEntry } from '../bookings/bookingList'
 import { Cover, date, time, type EventCard } from '../catalog/EventArt'
 import { useSavedEvents } from '../catalog/useSavedEvents'
 import { PersonalInfo, Security, type AccountProps } from './AccountForms'
@@ -174,7 +174,7 @@ function Upcoming({ access }: { access: CustomerAccess }) {
                   <CalendarDays size={16} />
                   {time.format(new Date(next.startsAt))} · {date.format(new Date(next.startsAt))}
                 </time>
-                <p>Ghế {next.seatNumber}</p>
+                <p>Ghế {bookedSeats(next)}</p>
               </div>
               <a className="primary" href={bookingHref(next.bookingId)}>
                 Xem vé <ArrowUpRight size={18} />

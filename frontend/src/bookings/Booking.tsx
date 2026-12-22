@@ -5,9 +5,11 @@ import type { BookingStatus } from '../payments/checkoutApi'
 import { money, showTime } from './format'
 import { eventSessionHref, eventsHref, myBookingsHref } from './bookingLinks'
 import { Timer } from 'lucide-react'
+import { bookedSeats, type BookedSeat } from './bookingList'
 import { BookingCode } from './BookingCode'
 
 interface Detail {
+  items?: BookedSeat[]
   eventName: string, startsAt: string, seatNumber: string, bookedPrice: string, currency: string,
   status: BookingStatus, expiresAt: string, serverNow: string, sessionId: string,
   eventId?: string | null, eventVisibility?: string | null, eventSalesStopped?: boolean
@@ -90,8 +92,16 @@ export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bo
   const orderDetails = detail && <dl className="receipt">
     <dt>Mã đơn</dt><dd><BookingCode id={bookingId} /></dd>
     <dt>Giờ tham dự · Giờ Việt Nam</dt><dd><time dateTime={detail.startsAt}>{showTime.format(new Date(detail.startsAt))}</time></dd>
-    <dt>Ghế</dt><dd>{detail.seatNumber}</dd>
-    <dt>Giá đã chốt</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>
+    <dt>Ghế</dt>
+    <dd>{bookedSeats(detail)}
+      {detail.items && detail.items.length > 1 && <details className="seat-prices">
+        <summary>Xem giá từng ghế</summary>
+        {detail.items.map(item => <div key={item.seatId}>
+          <span>{item.seatNumber}</span> {money(item.bookedPrice, detail.currency)}
+        </div>)}
+      </details>}
+    </dd>
+    <dt>{detail.items && detail.items.length > 1 ? 'Tổng tiền' : 'Giá đã chốt'}</dt><dd>{money(detail.bookedPrice, detail.currency)}</dd>
     <dt>Hạn giữ ghế · Giờ Việt Nam</dt><dd><time dateTime={detail.expiresAt}>{showTime.format(new Date(detail.expiresAt))}</time></dd>
   </dl>
   return <section className="booking-view"><h1 tabIndex={-1}>{finished ? 'Kết quả đặt vé' : 'Thông tin giữ ghế'}</h1>

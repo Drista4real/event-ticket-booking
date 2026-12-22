@@ -1,12 +1,11 @@
 package vn.eventbooking.inventory;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
@@ -31,32 +30,38 @@ public interface SessionSeatRepository extends Repository<SessionSeat, UUID> {
 
     @Query(value = """
             SELECT sale_status AS "saleStatus", starts_at AS "startsAt"
-            FROM booking_app.event_sessions WHERE id=:sessionId FOR SHARE
+            FROM booking_app.event_sessions WHERE id=:sessionId FOR NO KEY UPDATE
             """, nativeQuery = true)
     Optional<SessionSale> lockSessionSale(UUID sessionId);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<SessionSeat> findBySessionIdAndSeatId(UUID sessionId, UUID seatId);
+    // Lock both the selection and the rest of any old holds. Every writer takes rows in id order.
+    @Query(value = """
+            SELECT s.* FROM booking_app.session_seats s
+            WHERE s.session_id = :sessionId AND (s.seat_id IN (:seatIds) OR s.current_booking_id IN (
+                SELECT h.current_booking_id FROM booking_app.session_seats h
+                WHERE h.session_id = :sessionId AND h.seat_id IN (:seatIds) AND h.status = 'HELD'
+            ))
+            ORDER BY s.id FOR UPDATE OF s
+            """, nativeQuery = true)
+    List<SessionSeat> lockForHold(UUID sessionId, Collection<UUID> seatIds);
 
     @Query(value = """
             SELECT s.* FROM booking_app.session_seats s
             JOIN booking_app.booking_items i ON i.session_seat_id = s.id
             JOIN booking_app.bookings b ON b.id = i.booking_id
             WHERE b.id = :bookingId AND b.customer_id = :customerId
-            FOR UPDATE OF s
+            ORDER BY s.id FOR UPDATE OF s
             """, nativeQuery = true)
-    Optional<SessionSeat> lockSeatForBooking(UUID customerId, UUID bookingId);
+    List<SessionSeat> lockSeatsForBooking(UUID customerId, UUID bookingId);
 
     @Query(value = """
-            SELECT s.* FROM booking_app.bookings b
-            JOIN booking_app.booking_items i ON i.booking_id = b.id
-            JOIN booking_app.session_seats s ON s.id = i.session_seat_id AND s.current_booking_id = b.id
-            WHERE s.status = 'HELD' AND b.status = 'PENDING_PAYMENT' AND b.expires_at <= :cutoff
-            ORDER BY b.expires_at, s.id
-            LIMIT 100 FOR UPDATE OF s SKIP LOCKED
+            SELECT s.* FROM booking_app.session_seats s
+            WHERE s.status = 'HELD' AND s.current_booking_id IN (
+                SELECT b.id FROM booking_app.bookings b
+                WHERE b.status = 'PENDING_PAYMENT' AND b.expires_at <= :cutoff
+                ORDER BY b.expires_at, b.id LIMIT 100
+            )
+            ORDER BY s.id FOR UPDATE OF s
             """, nativeQuery = true)
     List<SessionSeat> lockOverdueBatch(Instant cutoff);
-
-    @Query(value = "SELECT seat_number FROM booking_app.seats WHERE id = :seatId", nativeQuery = true)
-    String seatNumber(UUID seatId);
 }

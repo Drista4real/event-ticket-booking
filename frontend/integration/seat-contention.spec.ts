@@ -6,7 +6,7 @@ function required(name: string): string {
   return value
 }
 
-const seat = (page: Page, number: string) => page.getByRole('radio', { name: new RegExp(number) })
+const seat = (page: Page, number: string) => page.getByRole('checkbox', { name: new RegExp(number) })
 const slot = (page: Page, time: string) => page.getByRole('radio', { name: new RegExp(time) })
 const submit = (page: Page) => page.getByRole('button', { name: 'Giữ ghế', exact: true })
 

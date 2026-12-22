@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-Ứng dụng đặt vé theo số ghế cho từng suất diễn, dùng React, TypeScript, Spring Boot và PostgreSQL trên Supabase. Bản demo dùng tài khoản cấp sẵn và cổng thanh toán mô phỏng. Mỗi đơn giữ một ghế của một suất.
+Ứng dụng đặt vé theo số ghế cho từng suất diễn, dùng React, TypeScript, Spring Boot và PostgreSQL trên Supabase. Bản demo dùng tài khoản cấp sẵn và cổng thanh toán mô phỏng. Mỗi đơn giữ từ 1 đến 6 ghế cùng suất, có một hạn giữ và một lần thanh toán cho cả nhóm. Mỗi ghế được cấp một vé riêng.
 
 [Mở bản demo](https://event-ticket-booking-demo.onrender.com/) · [Lộ trình và kết quả nghiệm thu 001–008](docs/mvp-roadmap.md) · [Quy ước đóng góp](AGENTS.md)
 
@@ -8,11 +8,17 @@
 
 | Vai trò | Thao tác |
 |---|---|
-| Khách mua vé | Tìm theo tên, danh mục hoặc địa điểm, kể cả khi gõ không dấu. Lọc theo tỉnh/thành và lịch, chọn suất, chọn ghế, đăng nhập rồi giữ ghế. Thanh toán thử trong hạn rồi mở lại vé trong **Đơn của tôi**. |
+| Khách mua vé | Tìm theo tên, danh mục hoặc địa điểm, kể cả khi gõ không dấu. Lọc theo tỉnh/thành và lịch, chọn suất, chọn tối đa 6 ghế, kiểm tra tổng tiền, đăng nhập rồi giữ ghế. Thanh toán thử trong hạn rồi mở lại vé trong **Đơn của tôi**. |
 | Người tổ chức | Vào **Sự kiện của tôi**, tạo bản nháp, nhập danh mục và địa điểm, thêm ảnh, lịch, giá và số ghế. Xuất bản rồi xem số ghế trống, đang giữ và đã bán theo suất. |
 | Quản trị viên | Vào [Quản trị sự kiện](https://event-ticket-booking-demo.onrender.com/admin), tìm theo tên hoặc mã, thay hoặc gỡ ảnh bìa, ngừng bán, mở bán lại và xem lịch sử quyết định. |
 
 Nếu demo vừa khởi động, chờ tối đa hai phút rồi kiểm tra [trạng thái ứng dụng](https://event-ticket-booking-demo.onrender.com/healthz) và [danh mục công khai](https://event-ticket-booking-demo.onrender.com/api/v1/catalog/events). Khi ứng dụng trả `UP` và danh mục trả `[]`, kiểm tra lịch suất tương lai và trạng thái mở bán. Xem [hướng dẫn vận hành demo](specs/004-shared-demo/quickstart.md).
+
+## Đặt nhiều ghế trong một đơn
+
+Chọn lại ghế để bỏ chọn. Nếu có ghế vừa đổi giá hoặc bị người khác giữ, cả yêu cầu sẽ bị từ chối. Xem lại nhóm ghế trước khi gửi lại. Khi hết hạn, cả nhóm được trả về kho ghế.
+
+Xem [đặc tả 010](specs/010-multi-seat-booking/spec.md) và [hướng dẫn kiểm tra, nâng cấp V12](specs/010-multi-seat-booking/quickstart.md). Áp dụng V12 trước khi chạy phiên bản này trên demo.
 
 ## Chạy kiểm thử cục bộ
 

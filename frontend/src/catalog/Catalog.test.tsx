@@ -70,9 +70,9 @@ it('changes sessions and clears the seat selected for the previous session', asy
   }, '#/events/workshop')
   const early = await screen.findByRole('radio', { name: /19:00/ })
   fireEvent.click(early)
-  fireEvent.click(await screen.findByRole('radio', { name: /A01.*150\.000/ }))
+  fireEvent.click(await screen.findByRole('checkbox', { name: /A01.*150\.000/ }))
   fireEvent.click(screen.getByRole('radio', { name: /21:00/ }))
-  expect((await screen.findByRole<HTMLInputElement>('radio', { name: /A01.*210\.000/ })).checked).toBe(false)
+  expect((await screen.findByRole<HTMLInputElement>('checkbox', { name: /A01.*210\.000/ })).checked).toBe(false)
 })
 
 it('shows public venue, description and the price for each new timeslot with or without a cover', async () => {

@@ -44,7 +44,7 @@ export function BookingArea({ access, account, onSignIn, resume, onResumeHandled
 
   function setHoldUnresolved(hold: UnresolvedHold, unresolved: boolean) {
     setUnresolvedHolds(current => {
-      const remaining = current.filter(item => item.sessionId !== hold.sessionId || item.seatId !== hold.seatId)
+      const remaining = current.filter(item => item.sessionId !== hold.sessionId || item.seats !== hold.seats)
       return unresolved ? [...remaining, hold] : remaining
     })
   }

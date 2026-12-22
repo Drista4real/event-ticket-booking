@@ -120,6 +120,13 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
 .booking-code summary code { font-size: 1rem; color: var(--ink) }
 .booking-code > code { display: block; user-select: all; font-size: .9rem }
 .booking-code [role=status] { display: block; color: var(--muted); font-size: .85rem; font-weight: 500 }
+.seat-prices { font-size: .94em; font-weight: 500 }
+.seat-prices summary {
+  width: fit-content; margin: .25rem 0 .25rem auto; padding: 0 .45rem; color: var(--accent);
+  cursor: pointer; font-weight: 700; line-height: 44px; border-radius: .5rem; outline-offset: 0;
+}
+.seat-prices div + div { margin-top: .3rem }
+.seat-prices span { color: var(--muted); margin-right: .45rem }
 .receipt dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: end }
 .hold-clock {
   display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; padding: .75rem 1.25rem;

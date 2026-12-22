@@ -25,7 +25,7 @@ const label = (page: Page, text: string) => page.getByText(text, { exact: true }
 const historyLink = (page: Page) => page.getByRole('link', { name: 'Đơn của tôi', exact: true })
 const orderCardLink = (page: Page, eventName: string) =>
   page.getByRole('article', { name: eventName, exact: true }).getByRole('link')
-const seat = (page: Page, number: string) => page.getByRole('radio', { name: new RegExp(number) })
+const seat = (page: Page, number: string) => page.getByRole('checkbox', { name: new RegExp(number) })
 const slot = (page: Page, time: string) => page.getByRole('radio', { name: new RegExp(time) })
 const price = /150\.000,50\s+VND/
 const priceAndAvailability = /150\.000,50\s+VND.*Còn trống/

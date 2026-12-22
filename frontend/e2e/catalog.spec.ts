@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 
-const id = '00000000-0000-4000-8000-000000000001'
-const email = 'lan@example.test'
+import { email, signIn, stubAuth } from './catalog-auth'
+
 const startsAt = '2027-01-20T12:00:00Z'
 const cards = [
   {eventId: 'workshop', name: 'Workshop làm gốm', priceFrom: '150000.00', nextStartsAt: startsAt, imageUrl: '/broken-cover.jpg'},
@@ -13,29 +13,6 @@ const sessions = [{sessionId: 'early', startsAt}, {sessionId: 'late', startsAt: 
 function inventory(sessionId: string, status: 'AVAILABLE' | 'HELD' | 'SOLD' = 'AVAILABLE') {
   return { sessionId, saleStatus: 'OPEN', serverNow: '2027-01-20T10:00:00Z',
     seats: [{seatId: 's1', seatNumber: 'A01', price: '150000.00', currency: 'VND', status}] }
-}
-
-async function stubAuth(page: Page, guest = {id, email}) {
-  const expires = Math.floor(Date.now() / 1000) + 3600
-  const encode = (data: unknown) => Buffer.from(JSON.stringify(data)).toString('base64url')
-  const token = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ sub: guest.id, exp: expires, role: 'authenticated' }), 'dGVzdA'].join('.')
-  await page.route('http://127.0.0.1:54321/auth/v1/**', async route => {
-    if (route.request().url().includes('/logout')) return route.fulfill({status: 204})
-    const credentials = route.request().postDataJSON()
-    if (credentials.email !== guest.email || credentials.password !== 'test-password') {
-      return route.fulfill({status: 400, json: { error: 'invalid_grant', error_description: 'Invalid credentials' }})
-    }
-    return route.fulfill({ json: { token_type: 'bearer', access_token: token, refresh_token: 'local-refresh',
-      expires_in: 3600, expires_at: expires, user: {...guest, aud: 'authenticated', role: 'authenticated',
-        app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString()} } })
-  })
-  return token
-}
-
-async function signIn(page: Page, password = 'test-password', address = email) {
-  await page.getByLabel('Email').fill(address)
-  await page.getByLabel('Mật khẩu', {exact: true}).fill(password)
-  await page.getByRole('button', {name:'Đăng nhập', exact: true}).click()
 }
 
 async function stubCatalog(page: Page, earlyInventory = () => inventory('early')) {
@@ -137,10 +114,10 @@ test('sparse event details keep the edition, save state and explicit session cho
   await expect(page.getByText(/Chọn giờ tham dự để xem/)).toBeVisible()
   await expect(page.getByRole('radio', {checked:true})).toHaveCount(0)
   await page.getByRole('radio', {name:/19:00/}).click()
-  await expect(page.getByRole('radio', {name:/A01/})).toBeEnabled()
+  await expect(page.getByRole('checkbox', {name:/A01/})).toBeEnabled()
   await page.getByRole('radio', {name:/21:00/}).click()
   await expect(page.getByText('Suất diễn đã kín chỗ.')).toBeVisible()
-  await expect(page.getByRole('radio', {name:/A01/})).toBeDisabled()
+  await expect(page.getByRole('checkbox', {name:/A01/})).toBeDisabled()
 })
 
 for (const [layout, viewport] of [
@@ -176,9 +153,9 @@ for (const [layout, viewport] of [
     const session = page.getByRole('radio', {name:/19:00/})
     await screen(cards[0].name, session.locator('..'))
     await activate(session, 'Space')
-    const a01 = page.getByRole('radio', {name:/A01.*150\.000\s+VND.*Còn trống/})
-    await expect(page.getByRole('radio', {name:/A02.*Đang được giữ/})).toBeDisabled()
-    await expect(page.getByRole('radio', {name:/A03.*Đã bán/})).toBeDisabled()
+    const a01 = page.getByRole('checkbox', {name:/A01.*150\.000\s+VND.*Còn trống/})
+    await expect(page.getByRole('checkbox', {name:/A02.*Đang được giữ/})).toBeDisabled()
+    await expect(page.getByRole('checkbox', {name:/A03.*Đã bán/})).toBeDisabled()
     await activate(a01, 'Space')
     const hold = page.getByRole('button', {name:'Giữ ghế', exact:true})
     await screen(cards[0].name, hold)
@@ -258,11 +235,11 @@ test('a guest finds an event and reads the correct seats without signing in', as
   await page.goBack()
   await workshop.click()
   await page.getByRole('radio', {name:/19:00/}).check()
-  const available = page.getByRole('radio', {name:/A01.*Còn trống/})
+  const available = page.getByRole('checkbox', {name:/A01.*Còn trống/})
   await available.check()
   await page.getByRole('radio', {name:/21:00/}).check()
   await expect(page.getByText('Suất diễn đã kín chỗ.')).toBeVisible()
-  await expect(page.getByRole('radio', {name:/A01.*Đã bán/})).toBeDisabled()
+  await expect(page.getByRole('checkbox', {name:/A01.*Đã bán/})).toBeDisabled()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
   await page.getByRole('radio', {name:/19:00/}).check()
   await available.check()
@@ -282,7 +259,7 @@ test('a guest finds an event and reads the correct seats without signing in', as
     await visitor.goto('/')
     await visitor.getByRole('link', {name:/Workshop làm gốm/}).click()
     await visitor.getByRole('radio', {name:/21:00/}).check()
-    await expect(visitor.getByRole('radio', {name:/A01.*Đã bán/})).toBeDisabled()
+    await expect(visitor.getByRole('checkbox', {name:/A01.*Đã bán/})).toBeDisabled()
     await expect(visitor.getByRole('link', {name:'Đăng nhập', exact: true})).toBeVisible()
   } finally {
     await secondGuest.close()
@@ -339,7 +316,7 @@ test('an authenticated demo link loads only its fixture and keeps it out of the 
   await signIn(page)
   await expect(page.getByRole('heading', {name:'Demo · Tranh ghế'})).toBeVisible()
   await page.getByRole('radio', {name:/19:00/}).check()
-  await expect(page.getByRole('radio', {name:/A01/})).toBeEnabled()
+  await expect(page.getByRole('checkbox', {name:/A01/})).toBeEnabled()
   expect(demoReads).toBe(2)
   await page.getByRole('link', {name:'VéPop', exact: true}).click()
   await expect(page.getByRole('heading', {name:'Sự kiện sắp tới'})).toBeVisible()
@@ -350,7 +327,7 @@ test('both login paths converge on an explicit hold and only one guest wins A01'
   const other = await browser.newContext({baseURL})
   const minh = await other.newPage()
   const minhUser = {id: '00000000-0000-4000-8000-000000000002', email: 'minh@example.test'}
-  const seat = (guest: Page, number: string) => guest.getByRole('radio', {name: new RegExp(number)})
+  const seat = (guest: Page, number: string) => guest.getByRole('checkbox', {name: new RegExp(number)})
   const hold = (guest: Page) => guest.getByRole('button', {name:'Giữ ghế', exact:true})
   const requests: { owner: string, seatId: string, expectedPrice: string }[] = []
   const expiresAt = '2027-01-20T10:03:00Z'

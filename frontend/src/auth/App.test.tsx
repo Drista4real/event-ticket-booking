@@ -65,7 +65,7 @@ function startGuest(initial: Session | null = null, hash = '#/events/show',
 
 async function chooseA01() {
   fireEvent.click(await screen.findByRole('radio', {name:/19:00/}))
-  fireEvent.click(await screen.findByRole('radio', {name:/A01/}))
+  fireEvent.click(await screen.findByRole('checkbox', {name:/A01/}))
   fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
 }
 
@@ -84,7 +84,7 @@ it('cancels login and returns to the same seat without creating an order', async
   expect(screen.getByText(/19:00/)).toBeDefined()
   fireEvent.click(screen.getByRole('link', {name:'Quay lại chọn ghế'}))
   expect((await screen.findByRole<HTMLInputElement>('radio', {name:/19:00/})).checked).toBe(true)
-  expect((await screen.findByRole<HTMLInputElement>('radio', {name:/A01/})).checked).toBe(true)
+  expect((await screen.findByRole<HTMLInputElement>('checkbox', {name:/A01/})).checked).toBe(true)
   expect(signIn).not.toHaveBeenCalled()
   expect(requests).toEqual([])
 })
@@ -96,7 +96,7 @@ it('rechecks the price after login and only sends a hold when the customer confi
   state.price = '215000.50'
   fillSignIn()
   expect((await screen.findByRole<HTMLInputElement>('radio', {name:/19:00/})).checked).toBe(true)
-  expect((await screen.findByRole<HTMLInputElement>('radio', {name:/A01.*215\.000,50/})).checked).toBe(true)
+  expect((await screen.findByRole<HTMLInputElement>('checkbox', {name:/A01.*215\.000,50/})).checked).toBe(true)
   expect(screen.getByRole('alert').textContent).toMatch(/Giá ghế A01 đã thay đổi/)
   expect(requests).toEqual([])
   fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
@@ -110,10 +110,10 @@ it('returns to the same session and offers another seat when A01 is taken during
   state.available = false
   fillSignIn()
   expect((await screen.findByRole<HTMLInputElement>('radio', {name:/19:00/})).checked).toBe(true)
-  expect((await screen.findByRole<HTMLInputElement>('radio', {name:/A01/})).disabled).toBe(true)
+  expect((await screen.findByRole<HTMLInputElement>('checkbox', {name:/A01/})).disabled).toBe(true)
   expect(screen.getByRole('alert').textContent).toMatch(/A01 vừa được người khác giữ/)
   expect(requests).toEqual([])
-  fireEvent.click(screen.getByRole('radio', {name:/A02/}))
+  fireEvent.click(screen.getByRole('checkbox', {name:/A02/}))
   fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
   await waitFor(() => expect(requests).toEqual([{seatId: 's2', expectedPrice: '150000.00'}]))
 })
@@ -126,7 +126,7 @@ it('keeps the selected seat after a rejected hold token but requires a new confi
   expect(screen.getByText(/Phiên đăng nhập đã hết hạn/)).toBeDefined()
   state.rejectHold = false
   fillSignIn()
-  expect((await screen.findByRole<HTMLInputElement>('radio', {name:/A01/})).checked).toBe(true)
+  expect((await screen.findByRole<HTMLInputElement>('checkbox', {name:/A01/})).checked).toBe(true)
   expect(requests).toEqual([{seatId: 's1', expectedPrice: '150000.00'}])
 })
 
@@ -227,4 +227,17 @@ it('discards a payment summary that arrives after the account changes on the sam
   expect(screen.queryByText('Sự kiện của Lan')).toBeNull()
   expect(screen.queryByText('lan-payment')).toBeNull()
   expect(screen.queryByText('lan-private-ticket')).toBeNull()
+})
+
+it('restores every selected seat after sign in and asks the buyer to confirm the group', async () => {
+  const {requests} = startGuest()
+  fireEvent.click(await screen.findByRole('radio', {name:/19:00/}))
+  const seats = await screen.findAllByRole('checkbox', {name:/A0/})
+  seats.forEach(seat => fireEvent.click(seat))
+  fireEvent.click(screen.getByRole('button', {name:'Giữ ghế'}))
+  await screen.findByRole('heading', {name:'Đăng nhập để giữ ghế'})
+  expect(screen.getByText('A01, A02')).toBeDefined()
+  fillSignIn()
+  expect(await screen.findAllByRole('checkbox', {checked: true})).toHaveLength(2)
+  expect(requests).toEqual([])
 })

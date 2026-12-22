@@ -1,6 +1,6 @@
 import { CatalogList, type Access } from '../api/CatalogList'
 import { money, showTime } from './format'
-import { bookingStatusLabels, myBookingsPath, type BookingListEntry } from './bookingList'
+import { bookedSeats, bookingStatusLabels, myBookingsPath, type BookingListEntry } from './bookingList'
 import { bookingHref, eventsHref } from './bookingLinks'
 import { ArrowUpRight, CalendarDays } from 'lucide-react'
 import { artwork } from '../catalog/EventArt'
@@ -24,15 +24,15 @@ export function MyBookings(access: Access) {
           <time dateTime={order.startsAt}><CalendarDays size={18} />{startsAt}</time>
           <dl className="booking-card-details">
             <div><dt>Mã đơn</dt><dd><code>{shortBookingId(order.bookingId)}</code></dd></div>
-            <div><dt>Ghế</dt><dd>{order.seatNumber}</dd></div>
-            <div><dt>Giá đã chốt</dt><dd>{money(order.bookedPrice, order.currency)}</dd></div>
+            <div><dt>Ghế</dt><dd>{bookedSeats(order)}</dd></div>
+            <div><dt>{order.items && order.items.length > 1 ? 'Tổng tiền' : 'Giá đã chốt'}</dt><dd>{money(order.bookedPrice, order.currency)}</dd></div>
             <div><dt>Vé</dt><dd>{order.ticketCount} vé</dd></div>
             {order.status === 'PENDING_PAYMENT' && <div><dt>Giữ đến</dt>
               <dd><time dateTime={order.expiresAt}>{showTime.format(new Date(order.expiresAt))}</time></dd>
             </div>}
           </dl>
           <a className="primary route-link" href={bookingHref(order.bookingId)}
-            aria-label={action + ' · ' + order.eventName + ' · Ghế ' + order.seatNumber + ' · ' + startsAt}>{action}<ArrowUpRight size={19} /></a>
+            aria-label={action + ' · ' + order.eventName + ' · Ghế ' + bookedSeats(order) + ' · ' + startsAt}>{action}<ArrowUpRight size={19} /></a>
           </div>
         </article></li>
       })}</ul>}
