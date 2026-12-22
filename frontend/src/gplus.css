@@ -3397,6 +3397,7 @@ html:has(dialog[open]) {
 }
 
 .gplus .catalog-search {
+  position: relative;
   gap: 10px;
   padding: 0 0 0 18px;
   background: var(--card);
@@ -3408,7 +3409,27 @@ html:has(dialog[open]) {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
-.gplus .catalog-search:focus-within > svg {
+.gplus .catalog-search label {
+  display: flex;
+  cursor: text;
+}
+.gplus .catalog-search .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.gplus .catalog-search label::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.gplus .catalog-search input, .gplus .catalog-search button {
+  position: relative;
+}
+.gplus .catalog-search:focus-within label {
   color: var(--accent);
 }
 .gplus .catalog-search input {

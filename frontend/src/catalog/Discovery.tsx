@@ -118,12 +118,14 @@ export function CatalogTools({ discovery: d, update }: Controls) {
           if (d.query.trim()) document.documentElement.scrollTop = 0
           else scrollToSection('upcoming')
         }}
-        onClick={() => field.current?.focus()}
       >
-        <Search size={20} aria-hidden="true" />
+        <label htmlFor="event-search">
+          <Search size={20} aria-hidden="true" />
+          <span className="sr-only">Tìm sự kiện</span>
+        </label>
         <input
+          id="event-search"
           ref={field}
-          aria-label="Tìm sự kiện"
           aria-keyshortcuts="/"
           type="search"
           autoComplete="off"
@@ -484,6 +486,12 @@ function Options({
       ref={dialog}
       aria-labelledby="options-title"
       onCancel={close}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+          e.preventDefault()
+          close()
+        }
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}

@@ -99,6 +99,8 @@ test('mobile search matches Vietnamese without accents and clears empty filters'
   const field = page.getByRole('searchbox', { name: 'Tìm sự kiện' })
   const header = page.locator('header.home-header')
   const height = await header.evaluate(el => el.clientHeight)
+  await header.locator('label[for="event-search"]').click()
+  await expect(field).toBeFocused()
   await field.click()
   await expect(field).toBeFocused()
   await field.fill('anh duong')
