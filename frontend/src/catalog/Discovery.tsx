@@ -163,6 +163,12 @@ export function CatalogTools({ discovery: d, update }: Controls) {
 
 type Slot = { startsAt: string; sessionId?: string }
 type Row = { event: EventCard; genre: string; city: string; slots: Slot[]; stamp: string }
+function scheduleDays(rows: Row[]) {
+  return [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>
+    a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join(''))
+  )
+}
+
 function makeRow(event: EventCard, slots: Slot[]): Row {
   const stamp = event.nextStartsAt ? localDay(event.nextStartsAt) : ''
   return {
@@ -585,9 +591,7 @@ function Results({ events, discovery: d, update, account, query }: {
   }, [d, count, update])
   const list = layout ?? !!query
   const filtered = !!(d.city || d.genre || d.month || d.weekend || d.day)
-  const days = [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>
-    a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join(''))
-  )
+  const days = scheduleDays(rows)
   const months = [...new Set(days.map((day) => day.slice(3)))]
   const matches = rows.flatMap((r) => {
     if (d.city && searchTerms(d.city) !== searchTerms(r.city)) return []
@@ -798,7 +802,7 @@ function Results({ events, discovery: d, update, account, query }: {
       </section>
       {full && (
         <>
-          <Schedule rows={rows} days={days} />
+          <Schedule rows={matches} days={filtered ? scheduleDays(matches) : days} />
           {cities.length > 0 && <section className="wrap section places show">
             <div className="sectop">
               <h2>Khám phá theo tỉnh, thành</h2>
