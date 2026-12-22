@@ -1,0 +1,96 @@
+import { useRef, useState } from 'react'
+import { Camera, Upload, X } from 'lucide-react'
+import { useImageUrl, type Avatar } from './useAvatar'
+
+async function crop(file: File): Promise<Blob> {
+  const image = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 256
+    const context = canvas.getContext('2d')!
+    context.fillStyle = 'white'
+    context.fillRect(0, 0, 256, 256)
+    const side = Math.min(image.width, image.height)
+    context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256)
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(), 'image/jpeg', 0.88)
+    )
+  } finally {
+    image.close()
+  }
+}
+
+export function AvatarEditor({ avatar, initials }: { avatar: Avatar; initials: string }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [error, setError] = useState('')
+  const [draft, setDraft] = useState<Blob>()
+  const preview = useImageUrl(draft) ?? avatar.src
+
+  async function choose(file: File) {
+    setDraft(undefined)
+    setError('')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setError('Chọn ảnh JPG, PNG hoặc WebP không quá 5 MB.')
+      return
+    }
+    setBusy(true)
+    try {
+      setDraft(await crop(file))
+    } catch {
+      setError('Không đọc được ảnh. Hãy chọn ảnh khác.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function save() {
+    setBusy(true)
+    if (await avatar.save(draft)) dialog.current?.close()
+    else setError('Không lưu được ảnh đại diện. Vui lòng thử lại.')
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <button className="avatar-edit" aria-label="Đổi ảnh đại diện" onClick={() => dialog.current?.showModal()}>
+        {avatar.src ? <img src={avatar.src} alt="" /> : initials}
+        <span><Camera size={16} /></span>
+      </button>
+      <dialog ref={dialog} aria-labelledby="avatar-title" className="avatar-dialog"
+        onCancel={(event) => { if (busy) event.preventDefault() }}
+        onClose={() => { setDraft(undefined); setRemoving(false); setError('') }}>
+        <div className="account-heading">
+          <h2 id="avatar-title">Ảnh đại diện</h2>
+          <button aria-label="Đóng" disabled={busy} onClick={() => dialog.current?.close()}><X size={20} /></button>
+        </div>
+        <div className="avatar-preview">{preview ? <img src={preview} alt="Ảnh đại diện" /> : initials}</div>
+        <p>{removing ? 'Xóa ảnh này và dùng tên viết tắt?' : 'JPG, PNG hoặc WebP · Tối đa 5 MB'}</p>
+        <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden
+          aria-label="Tải ảnh đại diện" onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) void choose(file)
+          }} />
+        {error && <p role="alert">{error}</p>}
+        <div className="avatar-actions">
+          {removing ? (
+            <button className="secondary" disabled={busy} onClick={() => dialog.current?.close()}>Hủy</button>
+          ) : (
+            <button className="secondary" disabled={busy} onClick={() => picker.current?.click()}>
+              <Upload size={17} /> Chọn ảnh
+            </button>
+          )}
+          {draft || removing ? (
+            <button className="primary" disabled={busy} onClick={save}>{removing ? 'Xác nhận xóa' : 'Lưu ảnh'}</button>
+          ) : avatar.src && (
+            <button className="remove-avatar" disabled={busy} onClick={() => setRemoving(true)}>Xóa ảnh</button>
+          )}
+        </div>
+        {busy && <p role="status">Đang xử lý ảnh…</p>}
+      </dialog>
+    </>
+  )
+}

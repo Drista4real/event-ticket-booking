@@ -44,6 +44,7 @@ function start(initial: Session | null, handler: (url: string, init: RequestInit
   })
   const fetcher = vi.fn(async (url: string, init: RequestInit = {}) => {
     const bearer = new Headers(init.headers).get('Authorization')
+    if (url === '/api/v1/me/avatar') return new Response(null, { status: 204 })
     if (url === '/api/v1/me/capabilities') {
       return Response.json({ canOrganize: ['Bearer mai', 'Bearer mai-new-session', 'Bearer an'].includes(bearer ?? '') })
     }
@@ -80,9 +81,11 @@ it('offers the organizer link only to a provisioned account and refuses a custom
 })
 
 it('creates a draft with only a name, then saves and reopens it in a new session', async () => {
+  vi.stubGlobal('scrollTo', vi.fn())
   let saved: { id: string, state: string, name: string, description: string | null, location: string | null } | undefined
   start(sessionFor('mai'), (url, init) => {
     const token = new Headers(init.headers).get('Authorization')
+    if (url === '/api/v1/bookings') return Response.json([])
     if (url === api && init.method === 'POST' && token === 'Bearer mai') {
       expect(JSON.parse(String(init.body))).toEqual({ name: 'Workshop làm gốm' })
       saved = draft
@@ -111,7 +114,8 @@ it('creates a draft with only a name, then saves and reopens it in a new session
   fireEvent.change(screen.getByLabelText('Địa điểm'), { target: { value: 'Quận 3' } })
   fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }))
   await screen.findByText('Đã lưu bản nháp.')
-  fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Tài khoản của tôi' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Đăng xuất' }, { timeout: 3000 }))
   await screen.findByRole('link', { name: 'Đăng nhập' })
   go(draftHref)
   fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'mai@example.test' } })

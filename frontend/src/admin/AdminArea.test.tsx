@@ -56,6 +56,7 @@ function start(user: string | null, href: string,
   })
   const fetcher = vi.fn(async (path: string, init: RequestInit = {}) => {
     const token = new Headers(init.headers).get('Authorization')
+    if (path === '/api/v1/me/avatar') return new Response(null, { status: 204 })
     if (path === '/api/v1/me/capabilities') {
       return Response.json({ canAdmin: token === 'Bearer admin', canOrganize: token === 'Bearer mai' })
     }

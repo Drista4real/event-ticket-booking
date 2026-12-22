@@ -33,7 +33,7 @@ async function signIn(page: Page, guest: Guest) {
   await page.getByLabel('Email').fill(required('BOOKING_WEB_' + guest + '_EMAIL'))
   await page.getByLabel('Mật khẩu', {exact: true}).fill(required('BOOKING_WEB_' + guest + '_PASSWORD'))
   await button(page, 'Đăng nhập').click()
-  await expect(button(page, 'Đăng xuất')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tài khoản của tôi' })).toBeVisible()
   await expect(page).not.toHaveURL(/#\/sign-in$/)
 }
 
@@ -322,6 +322,7 @@ test('SC04 · Minh thấy 0 đơn/vé của Lan khi dùng link cũ, Back và nh�
     await history(page).click()
     await expect.poll(() => page.evaluate(() => window.historyGate.received)).toBe(true)
     expect(await page.evaluate(() => window.historyGate.containsBooking)).toBe(true)
+    await page.getByRole('link', { name: 'Tài khoản của tôi' }).click()
     await button(page, 'Đăng xuất').click()
     await signIn(page, 'MINH')
     const minhHistory = page.waitForResponse(response => ends(response, list))

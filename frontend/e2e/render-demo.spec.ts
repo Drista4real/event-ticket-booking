@@ -122,7 +122,7 @@ async function signInPage(page: Page, manifest: Manifest, guest: Guest, firstPat
   const role = guest === 'LAN' ? 'lan' : 'minh'
   expect(claims.sub === manifest.guests[role]).toBe(true)
   expect(claims.iss === 'https://' + manifest.projectRef + '.supabase.co/auth/v1').toBe(true)
-  await expect(button(page, 'Đăng xuất')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tài khoản của tôi' })).toBeVisible()
   if (firstPath === bookingsPath) {
     await page.getByRole('link', {name: 'VéPop', exact: true}).click()
     await expect(page.getByRole('heading', {name: 'Sự kiện sắp tới', exact: true})).toBeVisible()
@@ -243,6 +243,7 @@ async function checkAccountAccess(anonymous: Page, formerLan: Page, manifest: Ma
   })
 
   await test.step('Minh mở link cũ và dùng Back trong phiên trình duyệt từng đăng nhập Lan', async () => {
+    await formerLan.getByRole('link', { name: 'Tài khoản của tôi' }).click()
     await button(formerLan, 'Đăng xuất').click()
     await expect(formerLan).toHaveURL(new URL('/#/', purchase.url).href)
     await signInPage(formerLan, manifest, 'MINH')

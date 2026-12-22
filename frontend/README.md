@@ -26,6 +26,14 @@ Vite chuyển tiếp `/api` đến `http://127.0.0.1:8080`. Nếu backend dùng 
 
 Danh sách yêu thích lưu cục bộ theo trình duyệt và tài khoản. Danh mục được suy ra từ tiêu đề, bộ lọc thành phố dựa vào địa điểm công khai. Các suất hiển thị theo giờ Việt Nam.
 
+## Tìm kiếm và tài khoản
+
+Nhấn `/` để đưa con trỏ vào ô tìm sự kiện. Có thể nhập tên, địa điểm hoặc thể loại bằng tiếng Việt có dấu hoặc không dấu. Nhấn `Enter` để đến kết quả và `Esc` khi đang nhập để xóa từ khóa.
+
+Trang web dùng giao diện sáng hoặc tối theo thiết bị cho đến khi người dùng chọn bằng nút mặt trời hoặc mặt trăng. Lựa chọn được lưu trên trình duyệt. Trong **Tài khoản**, người dùng cũng có thể đổi giao diện và đăng xuất.
+
+Nhấn biểu tượng máy ảnh trên thẻ tài khoản để chọn ảnh JPG, PNG hoặc WebP tối đa 5 MB. Trình duyệt cắt hình vuông ở giữa ảnh và cho xem trước khi lưu. Ảnh đã lưu gắn với tài khoản qua [API ảnh đại diện V10](../backend/README.md#ảnh-đại-diện-v10).
+
 ## Kiểm tra
 
 ```powershell

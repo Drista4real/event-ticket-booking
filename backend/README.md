@@ -76,3 +76,13 @@ GRANT DELETE ON booking_app.organizer_covers TO booking_runtime;
 ```
 
 Chi tiết sự kiện cho admin trả về `cover.version` và `cover.imageUrl`. Tại `/api/v1/admin/events/{eventId}/cover`, dùng GET kèm `?v={version}` để xem ảnh đã tải lên. PUT nhận trực tiếp dữ liệu ảnh. PUT và DELETE cần header `If-Match` chứa mã phiên bản trong dấu ngoặc kép, hoặc `"none"` khi chưa có phiên bản. Nếu nhận HTTP 412, tải lại chi tiết để kiểm tra ảnh hiện tại trước khi thao tác tiếp.
+
+## Ảnh đại diện V10
+
+Áp dụng [V10](src/main/resources/db/migration/V10__account_avatars.sql) trước khi triển khai phiên bản có ảnh đại diện. Profile `demo` tắt Flyway, nên cần chạy migration riêng. Nếu backend dùng role runtime khác với role migration, thay `booking_runtime` bằng tên role thực tế và cấp quyền sau khi chạy V10.
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON booking_app.account_avatars TO booking_runtime;
+```
+
+Mọi thao tác tại `/api/v1/me/avatar` dùng tài khoản trong phiên đăng nhập. GET trả JPEG hoặc HTTP 204 khi chưa có ảnh. PUT nhận trực tiếp JPEG 256 × 256 px, tối đa 128 KiB. Máy chủ giải mã và ghi lại ảnh trước khi thay bản cũ. DELETE xóa ảnh của tài khoản hiện tại.

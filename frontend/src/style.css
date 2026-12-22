@@ -1,12 +1,16 @@
 * { box-sizing: border-box }
 :root {
-  --ink: #111115;
+  --ink: #191721;
+  --page: #f8f6f9;
+  --action: #d50a40;
+  --danger: #a21232;
+  --success: #006e4f;
   --muted: #575961;
-  --paper: #f5f6f8;
+  --paper: #eeebf1;
   --card: white;
   --line: #d8dae0;
-  --stroke: #989da7;
-  --accent: #d50a40;
+  --stroke: #848590;
+  --accent: #c9093c;
   --accent-hover: #b30634;
   --accent-light: #ffe6eb;
   --focus: #075db8;
@@ -14,7 +18,7 @@
   --shadow: 0 4px 20px #18192a09;
   font: 1rem/1.55 var(--display-font);
   color: var(--ink);
-  background: white;
+  background: var(--page);
   accent-color: var(--accent);
 }
 body { margin: 0 }
@@ -37,23 +41,23 @@ h1:focus, h2:focus { outline: none }
   gap: .5rem; text-decoration: none; font-weight: 700; border-radius: 2rem;
 }
 .primary, .secondary { padding: .65rem 1.3rem; text-align: center; line-height: 1.35 }
-.primary { color: white; background: var(--accent) }
-.secondary { color: var(--ink); background: white; border: 1px solid #c3c5cc }
-.primary:is(:enabled, a):hover { background: var(--accent-hover) }
+.primary { color: white; background: var(--action) }
+.secondary { color: var(--ink); background: var(--card); border: 1px solid var(--line) }
+.primary:is(:enabled, a):hover { background: #b30634 }
 .secondary:is(:enabled, a):hover, .account-link:hover { background: var(--paper) }
 .catalog-back { margin-bottom: .65rem; color: var(--muted) }
 .catalog-back:hover, .account-link:hover, .route-link:not(.primary):hover { color: var(--accent) }
-[role=alert]:not(:empty) { color: #a21232; font-weight: 500; background: #fff0f3; border-radius: .65rem; padding: .7rem 1rem }
+[role=alert]:not(:empty) { color: var(--danger); font-weight: 500; background: var(--accent-light); border-radius: .65rem; padding: .7rem 1rem }
 [role=status] { color: var(--muted) }
 .empty, .catalog-home > :is(p,div:has(> [role=alert])) { text-align: center; padding: 10vh 1rem }
 .empty svg { width: 3rem; height: 3rem; color: var(--accent); margin: 0 auto 1.2rem }
-header { background: white; border-bottom: 1px solid var(--line) }
+header { background: var(--card); border-bottom: 1px solid var(--line) }
 .home-header { border: none }
 .bar, main { max-width: 92rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2.8rem) }
 .bar { display: flex; align-items: center; gap: clamp(.45rem, 2.1vw, 2rem); min-height: clamp(4.2rem, 6.1vw, 5.6rem); padding-block: .55rem }
 .brand {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: .23em; min-height: 44px;
-  color: #09090b; font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 800; line-height: 1;
+  color: var(--ink); font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 800; line-height: 1;
   letter-spacing: -.065em; text-decoration: none; margin-right: auto;
 }
 .brand::before { content: ""; width: 1.5em; height: 1.27em; background: url(./assets/ticket.svg) center/contain no-repeat }
@@ -76,8 +80,6 @@ main.home { padding: 0 clamp(.625rem, 1.3vw, 1.2rem) 2.5rem; max-width: 96rem }
   .bar-actions:has(a:nth-child(2)) { width: 100% }
   .bar-actions :is(.account-link,.secondary) { padding: .3rem .45rem }
   .bar-actions .account-link { min-width: 0; line-height: 1.32; text-wrap: balance }
-  .logout { padding: 0; flex-shrink: 0 }
-  .logout span { display: none }
   .home-header .bar-actions:has(a:only-of-type) { justify-content: flex-end }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -90,7 +92,7 @@ main.home { padding: 0 clamp(.625rem, 1.3vw, 1.2rem) 2.5rem; max-width: 96rem }
 
 .sign-in-choice {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem;
-  padding: .85rem 1rem; background: #fff1f4; border-radius: .65rem;
+  padding: .85rem 1rem; background: var(--accent-light); border-radius: .65rem;
 }
 .sign-in-choice > div { min-width: 0; display: grid; overflow-wrap: anywhere }
 .sign-in-choice :is(time, span) { color: var(--muted); font-size: .875rem }
@@ -121,14 +123,14 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
   border-radius: .9rem; background: #37091a; color: white; font-weight: 700;
 }
 .hold-clock strong { margin-left: auto; font-size: 2rem; line-height: 1.25; font-variant-numeric: tabular-nums; color: #ffdf8f }
-.booking-details { margin-block: 1.25rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: white }
+.booking-details { margin-block: 1.25rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--card) }
 .booking-details h2 { margin: 0; font-size: 1.45rem }
 .booking-navigation { display: flex; flex-wrap: wrap; gap: .65rem }
 .checkout { margin-block: 1.25rem }
 .checkout button { margin: 0 .6rem .6rem 0 }
 .checkout .primary { width: 100%; min-height: 50px; margin: 0 }
 .payment-overview, .ticket-card, .booking-card, .payment-review {
-  border: 1px solid var(--line); border-radius: 1rem; background: white; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 1rem; background: var(--card); overflow: hidden;
 }
 .payment-overview { margin: 0 0 1rem; padding-inline: 1.25rem; background: var(--paper); border: none }
 .payment-overview > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: .65rem; padding-block: .8rem }
@@ -146,7 +148,7 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
 .ticket-card dl {
   display: grid; grid-template-columns: minmax(3rem,auto) minmax(0, 1fr);
   gap: 1rem; margin: 1rem 0 0; padding: 1rem 1.25rem;
-  border-top: 2px dashed var(--stroke); color: var(--ink); background: white;
+  border-top: 2px dashed var(--stroke); color: var(--ink); background: var(--card);
 }
 .ticket-card dd, .booking-card dd { margin: 0; font-weight: 700 }
 .ticket-card dt, .booking-card dt, .payment-references span { color: var(--muted); font-size: .875rem }
@@ -188,7 +190,7 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
   display: grid; place-items: center; background: var(--accent-light); color: var(--accent-hover);
   border-radius: 50%; width: 2.35rem; height: 2.35rem; font-size: .85rem; font-weight: 800;
 }
-.profile-link[aria-current] span:first-child { background: var(--accent); color: white }
+.profile-link[aria-current] span:first-child { background: var(--action); color: white }
 @media (max-width: 75rem) {
   .bar-actions a.profile-link { padding: 0; width: 44px }
   .profile-link span + span { display: none }

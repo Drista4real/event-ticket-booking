@@ -129,7 +129,7 @@ async function signIn(page: Page, user: User) {
   await page.getByLabel('Email', { exact: true }).fill(user + '@example.test')
   await page.getByLabel('Mật khẩu', { exact: true }).fill('test-password')
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tài khoản của tôi', exact: true })).toBeVisible()
 }
 
 async function addSlot(page: Page, hour: string, seats: string, price: string) {
@@ -189,6 +189,7 @@ test('Mai publishes, Lan buys A01 and reopens the ticket, and An cannot see Mai�
     await lan.getByRole('button', { name: 'Thanh toán thử', exact: true }).click()
     const ticket = lan.getByRole('region', { name: 'Vé của bạn' }).getByText(backend.ticketId, { exact: true })
     await expect(ticket).toBeVisible()
+    await lan.getByRole('link', { name: 'Tài khoản của tôi' }).click()
     await lan.getByRole('button', { name: 'Đăng xuất' }).click()
     await lan.getByRole('link', { name: 'Đăng nhập', exact: true }).click()
     await signIn(lan, 'lan')
@@ -202,6 +203,7 @@ test('Mai publishes, Lan buys A01 and reopens the ticket, and An cannot see Mai�
     const privateUrl = page.url()
     await lan.goto(privateUrl)
     await expect(lan.getByRole('alert')).toHaveText('Tài khoản này chưa có quyền tổ chức sự kiện.')
+    await page.getByRole('link', { name: 'Tài khoản của tôi' }).click()
     await page.getByRole('button', { name: 'Đăng xuất' }).click()
     await page.getByRole('link', { name: 'Đăng nhập', exact: true }).click()
     await signIn(page, 'an')

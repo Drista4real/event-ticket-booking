@@ -17,6 +17,7 @@ import {
 import { showTime } from '../bookings/format'
 import { eventsHref, signInHref, type HoldConfirmation } from '../bookings/bookingLinks'
 import { brandName, Logo } from '../catalog/Brand'
+import { ThemeButton } from '../ThemeButton'
 
 export const registerHref = '#/register'
 export const forgotHref = '#/forgot-password'
@@ -356,6 +357,7 @@ export function SignIn({
                 : 'Đăng nhập'}
             </a>
           )}
+          <ThemeButton />
         </div>
         <div className="box" key={sent || mode}>
           {(forgot || sent || reset) && (

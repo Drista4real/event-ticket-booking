@@ -165,7 +165,8 @@ it('has one accessible login form with autofill, a password toggle and recoverab
   expect(email.value).toBe('lan@example.test')
   fireEvent.click(screen.getByRole('button', {name:'Đăng nhập'}))
   expect(await screen.findByRole('heading', {name:'Sự kiện sắp tới'})).toBeDefined()
-  expect(await screen.findByRole('button', {name:'Đăng xuất'})).toBeDefined()
+  expect(await screen.findByRole('link', { name: 'Tài khoản của tôi' })).toBeDefined()
+  expect(screen.queryByRole('button', { name: 'Đăng xuất' })).toBeNull()
 })
 
 it('keeps the new account when a logout triggered by the old token finishes late', async () => {

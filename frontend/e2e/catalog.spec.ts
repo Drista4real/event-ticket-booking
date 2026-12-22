@@ -291,23 +291,26 @@ test('a guest finds an event and reads the correct seats without signing in', as
 
 test('public browsing survives signing out and an expired private session', async ({ page }) => {
   const token = await stubAuth(page)
+  let expired = false
   await page.route('**/api/v1/catalog/events', route => {
     expect(route.request().headers().authorization).toBeUndefined()
     return route.fulfill({json: cards})
   })
   await page.route('**/api/v1/bookings', route => {
     expect(route.request().headers().authorization).toBe('Bearer ' + token)
-    return route.fulfill({status: 401})
+    return expired ? route.fulfill({status: 401}) : route.fulfill({json: []})
   })
   await page.goto('/')
   await page.getByRole('link', {name:'Đăng nhập', exact: true}).click()
   await signIn(page, 'wrong-password')
   await expect(page.getByRole('alert')).toBeVisible()
   await signIn(page)
-  await expect(page.getByRole('button', {name:'Đăng xuất'})).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tài khoản của tôi', exact: true })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('button', {name:'Đăng xuất'})).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tài khoản của tôi', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Tài khoản của tôi' }).click()
   await page.getByRole('button', {name:'Đăng xuất'}).click()
+  expired = true
   await expect(page.getByRole('heading', {name:'Sự kiện sắp tới'})).toBeVisible()
   await page.getByRole('link', {name:'Đăng nhập', exact: true}).click()
   await signIn(page)

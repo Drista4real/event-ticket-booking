@@ -36,7 +36,7 @@ Pop-Location
 
 ## Chạy ứng dụng với Supabase dev
 
-**Backend.** Cấu hình kết nối JDBC, tài khoản Flyway và JWT theo [hướng dẫn backend](backend/README.md). Dùng project phát triển riêng. Đối chiếu [quyền JDBC sau Flyway V8](specs/008-reopen-event-sales/quickstart.md#quyền-jdbc-sau-flyway-v8) và [quyền quản lý ảnh bìa sau V9](backend/README.md#ảnh-bìa-sự-kiện-v9) nếu dùng role runtime riêng. Trong cửa sổ PowerShell thứ nhất, chạy từ gốc repo.
+**Backend.** Cấu hình kết nối JDBC, tài khoản Flyway và JWT theo [hướng dẫn backend](backend/README.md). Dùng project phát triển riêng. Nếu dùng role runtime riêng, đối chiếu [quyền JDBC sau Flyway V8](specs/008-reopen-event-sales/quickstart.md#quyền-jdbc-sau-flyway-v8), [quyền quản lý ảnh bìa sau V9](backend/README.md#ảnh-bìa-sự-kiện-v9) và [quyền lưu ảnh đại diện sau V10](backend/README.md#ảnh-đại-diện-v10). Trong cửa sổ PowerShell thứ nhất, chạy từ gốc repo.
 
 ```powershell
 Set-Location backend

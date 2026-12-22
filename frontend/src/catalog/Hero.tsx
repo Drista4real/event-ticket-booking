@@ -22,7 +22,9 @@ export function Hero({ events, overlay }: { events: EventCard[]; overlay: boolea
     hero = useRef<HTMLElement>(null)
   const playing = auto && !hover && visible && !focus && !overlay
   function jump(n: number) {
-    setSlide((n + slides.length) % slides.length)
+    const next = (n + slides.length) % slides.length
+    setSlide(next)
+    return next
   }
   useEffect(() => {
     if (!hero.current || typeof IntersectionObserver === 'undefined' || typeof matchMedia === 'undefined') return
@@ -63,7 +65,10 @@ export function Hero({ events, overlay }: { events: EventCard[]; overlay: boolea
       onKeyDown={(ev) => {
         if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
           ev.preventDefault()
-          jump(i + (ev.key === 'ArrowLeft' ? -1 : 1))
+          const next = jump(i + (ev.key === 'ArrowLeft' ? -1 : 1))
+          if (ev.target instanceof HTMLElement && ev.target.closest('.meter [aria-current]')) {
+            hero.current?.querySelectorAll<HTMLButtonElement>('.meter [aria-current]')[next]?.focus()
+          }
         }
       }}
       onTouchStart={(ev) => {
@@ -164,6 +169,7 @@ export function Hero({ events, overlay }: { events: EventCard[]; overlay: boolea
                 key={n.eventId}
                 aria-label={'Chuyển đến ' + n.name}
                 aria-current={k === i}
+                tabIndex={k === i ? 0 : -1}
                 onClick={() => jump(k)}
               >
                 <i>

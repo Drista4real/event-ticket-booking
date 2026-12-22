@@ -9,7 +9,7 @@
 }
 .organizer .organizer-panel [data-state=PUBLISHED] { color: #096444; background: #def6eb }
 .organizer-publish .route-link { padding: .45rem .85rem; color: var(--accent); background: var(--accent-light) }
-.organizer-publish .route-link:hover { background: #ffd5df }
+.organizer-publish .route-link:hover { background: var(--paper) }
 .organizer-sections, .organizer-field { min-width: 0 }
 .organizer-field input[type=file] { font-size: .87rem }
 .organizer-field input::file-selector-button {
@@ -67,7 +67,7 @@
   inline-size: 100%;
   padding: .65rem .75rem;
   color: var(--ink);
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--stroke);
   border-radius: .7rem;
 }
@@ -100,8 +100,8 @@
 .organizer-slot .organizer-actions { margin-block-start: .7rem }
 .organizer-slot-form { border-block-start: 1px solid var(--line); padding-block-start: 1rem; margin-block-start: 1rem }
 .organizer-hint { color: var(--muted); font-size: .875rem }
-.organizer-field-error { color: #91391f }
-.organizer-field input[aria-invalid=true] { border-color: #91391f }
+.organizer-field-error { color: var(--danger) }
+.organizer-field input[aria-invalid=true] { border-color: var(--danger) }
 .organizer-feedback { margin: .85rem 0 0 }
 
 .seat-stats-actions p { margin: 0; color: var(--muted); font-size: .9rem }
