@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 
 const events = [
   { eventId: 'workshop', name: 'Workshop làm gốm', priceFrom: '150000.00', nextStartsAt: '2027-01-05T12:00:00Z' },
@@ -204,6 +204,42 @@ test('shows every public date, links to its exact session and saves favorites on
  await expect(input).toBeFocused()
  await input.fill('ha noi')
  await expect(page.getByRole('list',{name:'Danh sách sự kiện'}).getByRole('link')).toHaveCount(1)
+})
+
+test('the saved count leaves a transparent gap in the heart only while visible', async ({ page }) => {
+  await visit(page)
+  const saved = page.getByRole('button', { name: 'Đã lưu', exact: true })
+  const heart = saved.locator('svg')
+  await page.getByRole('button', { name: 'Lưu Workshop làm gốm', exact: true }).click()
+  await expect(saved.locator('b')).toHaveCSS('border-top-width', '0px')
+  await expect(heart).toHaveCSS('mask-image', /radial-gradient/)
+  await page.getByRole('button', { name: 'Bỏ lưu Workshop làm gốm', exact: true }).click()
+  await expect(heart).toHaveCSS('mask-image', 'none')
+})
+
+test('hovered showtimes and selected date filters keep the action colors in both themes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await visit(page)
+  const slot = page.getByRole('region', { name: 'Lịch sự kiện' }).getByRole('link').first()
+  const calendar = page.getByRole('button', { name: 'Lịch sự kiện', exact: true })
+  const allDates = page.getByRole('button', { name: 'Tất cả ngày', exact: true })
+  const action = page.getByRole('link', { name: 'Đăng nhập', exact: true })
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click()
+    const colors = await action.evaluate(el => {
+      const { backgroundColor, color } = getComputedStyle(el)
+      return { backgroundColor, color }
+    })
+    const expectActionOnHover = async (target: Locator) => {
+      await target.hover()
+      await expect(target).toHaveCSS('background-color', colors.backgroundColor)
+      await expect(target).toHaveCSS('color', colors.color)
+    }
+    await expectActionOnHover(slot)
+    await calendar.click()
+    await expectActionOnHover(allDates)
+    await calendar.click()
+  }
 })
 
 test('both themes use the active poster, honor pause and reveal cards on scroll', async ({ page }) => {

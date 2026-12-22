@@ -80,8 +80,8 @@
   font-size: .88rem;
   font-weight: 650;
 }
-.admin-sale-status[data-status="OPEN"] { color: #205340; background: #e4f2ea }
-.admin-sale-status[data-status="CLOSED"] { color: #514658; background: #efe9ef }
+.admin-sale-status[data-status="OPEN"] { color: var(--success); background: var(--success-light) }
+.admin-sale-status[data-status="CLOSED"] { color: var(--muted); background: var(--paper) }
 .admin-stats-tools {
   display: flex;
   flex-wrap: wrap;

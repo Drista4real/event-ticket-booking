@@ -181,15 +181,11 @@
   background: white;
   color: #121216;
 }
-.gplus .ink,
 .gplus .pill.on,
 .gplus .pill[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--card);
-  border-color: var(--ink);
-}
-.gplus .ink:hover {
-  background: var(--ink);
+  background: var(--action);
+  color: white;
+  border-color: var(--action);
 }
 .gplus .outline,
 .gplus .pill {
@@ -309,20 +305,28 @@
   gap: 7px;
 }
 .gplus .savebtn {
+  --badge-radius: 9px;
+  --badge-x: calc(50% + 10px);
+  --badge-y: calc(50% - 11px);
   position: relative;
   width: 44px;
   margin-inline: -10px;
 }
+.gplus .savebtn:has(b) svg {
+  /* Let the header show through the gap between the count and the heart. */
+  mask-image: radial-gradient(circle at var(--badge-x) var(--badge-y),
+    transparent calc(var(--badge-radius) + 1px), black calc(var(--badge-radius) + 2px));
+}
 .gplus .savebtn b {
   position: absolute;
-  top: 0;
-  right: 1px;
+  top: calc(var(--badge-y) - var(--badge-radius));
+  left: calc(var(--badge-x) - var(--badge-radius));
+  min-width: calc(2 * var(--badge-radius));
   color: white;
   font-size: 11px;
   background: var(--action);
-  border: 2px solid white;
-  line-height: 17px;
-  padding: 0 5px;
+  line-height: calc(2 * var(--badge-radius));
+  padding-inline: 3px;
   border-radius: 25px;
 }
 .gplus .hero {
@@ -712,7 +716,7 @@
   aspect-ratio: 1.65;
   overflow: hidden;
   position: relative;
-  background: #f1f2f5;
+  background: var(--paper);
 }
 .gplus .stamp {
   position: absolute;
@@ -1222,7 +1226,7 @@
   font-size: 0.93em;
   font-weight: 600;
   border-radius: 0.65em;
-  border: 1px solid #c6c9d0;
+  border: 1px solid var(--line);
   padding: 0.55em 0;
 }
 .gplus .walk-options .chosen {
@@ -1234,7 +1238,7 @@
 .gplus .walkthrough .walk-order {
   display: grid;
   gap: 0.25em;
-  border-block: 1px dashed #cacbd5;
+  border-block: 1px dashed var(--line);
   padding-block: 0.78em;
 }
 .gplus .walk-action {
@@ -1256,7 +1260,7 @@
   width: 2em;
   height: 2em;
   fill: var(--ink);
-  stroke: white;
+  stroke: var(--card);
   stroke-width: 1.5;
   filter: drop-shadow(0 2px 3px #20162538);
   position: absolute;
@@ -1476,7 +1480,7 @@
 .gplus .or:after {
   content: '';
   height: 1px;
-  background: #e4e4e8;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
   flex: 1;
 }
 .gplus .field + .field {
@@ -1545,7 +1549,7 @@
   margin-right: 4px;
 }
 .gplus .bad {
-  border-color: #c81731;
+  border-color: var(--danger);
   background: var(--rose);
 }
 .gplus .field p {
@@ -1564,7 +1568,7 @@
   border-radius: 9px;
   flex: 1;
   height: 4px;
-  background: #ececf0;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
 }
 .gplus .strength small {
   width: 65px;
@@ -1573,13 +1577,10 @@
   font-size: 12px;
 }
 .gplus .s1 i:first-child {
-  background: #dd2444;
-}
-.gplus .s2 i:nth-child(-n + 2) {
-  background: #f5a72e;
+  background: var(--danger);
 }
 .gplus .s3 i {
-  background: #0b9164;
+  background: var(--success);
 }
 .gplus .cross {
   font-size: 15px;
@@ -1657,14 +1658,6 @@ html:has(dialog[open]) {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.gplus .dismiss {
-  position: absolute;
-  z-index: 3;
-  right: 13px;
-  top: 13px;
-  background: #fff;
-  box-shadow: 0 2px 9px #1f061214;
-}
 .gplus .inside {
   padding: 30px;
 }
@@ -1705,7 +1698,7 @@ html:has(dialog[open]) {
   gap: 8px;
 }
 .gplus .result + .result {
-  border-top: 1px solid #e6e6ec;
+  border-top: 1px solid var(--line);
 }
 .gplus .resultpic {
   position: relative;
@@ -1855,9 +1848,9 @@ html:has(dialog[open]) {
     background: #ffe7ed;
   }
   .gplus .outline:not(:disabled):hover,
-  .gplus .pill:not(.on):hover,
+  .gplus .filters .pill:where(:not(.on, [aria-pressed='true'])):hover,
   .gplus .like:hover,
-  .gplus .dismiss:hover {
+  .gplus .close-modal:hover {
     background: var(--rose);
     border-color: var(--red);
   }
@@ -2904,7 +2897,7 @@ html:has(dialog[open]) {
   .gplus .dates,
   .gplus .placegrid {
     scrollbar-width: thin;
-    scrollbar-color: #d8d8e0 transparent;
+    scrollbar-color: var(--stroke) transparent;
   }
   .gplus .categories {
     padding-bottom: 18px;
