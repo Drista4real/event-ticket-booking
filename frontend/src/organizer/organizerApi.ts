@@ -8,8 +8,8 @@ export function organizerEventHref(id: string) {
 }
 
 export function organizerRouteFromHash(hash: string) {
-  const match = /^#\/organizer\/events(?:\/([a-z\d-]+)(\/stats)?)?$/i.exec(hash)
-  return match ? { eventId: match[1], showStats: Boolean(match[2]) } : null
+  const match = /^#\/organizer\/events(?:\/([a-z\d-]+)(\/stats|\/check-in)?)?$/i.exec(hash)
+  return match ? { eventId: match[1], showStats: match[2] === '/stats', checkIn: match[2] === '/check-in' } : null
 }
 
 export interface EventSummary {

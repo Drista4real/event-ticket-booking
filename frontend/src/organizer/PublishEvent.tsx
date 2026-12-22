@@ -112,6 +112,7 @@ export function PublishEvent({ access, event, path, blocked, onBusy, onPublished
       <div className="organizer-actions">
         <a className="route-link" href={eventHref(event.id)} ref={publicLink}>Xem trang sự kiện</a>
         <a className="route-link" href={organizerEventHref(event.id) + '/stats'}>Thống kê ghế</a>
+        <a className="route-link" href={organizerEventHref(event.id) + '/check-in'}>Check-in</a>
       </div>
     </div>
   }

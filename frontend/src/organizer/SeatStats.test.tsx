@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { createClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from '../auth/App'
+import './OrganizerArea'
 
 const editor = '/organizer/events/mai-event'
 const stats = editor + '/stats'
@@ -71,6 +72,7 @@ it('links from a published event and lists the counts in order using Vietnam tim
   start(load, editor)
   const link = await screen.findByRole('link', { name: 'Thống kê ghế' })
   expect(link.getAttribute('href')).toBe('#' + stats)
+  expect(screen.getByRole('link', { name: 'Check-in' }).getAttribute('href')).toBe('#' + editor + '/check-in')
   go(stats)
 
   const table = await screen.findByRole('table', { name: 'Số ghế theo suất' })

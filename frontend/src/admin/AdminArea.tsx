@@ -7,7 +7,7 @@ import { AdminCover } from './AdminCover'
 import { ReopenSales } from './ReopenSales'
 import { StopSales } from './StopSales'
 import './admin.css'
-import { ArrowUpRight, History, RefreshCw, Search } from 'lucide-react'
+import { ArrowUpRight, History, RefreshCw, ScanLine, Search } from 'lucide-react'
 
 const eventsPath = '/admin/events'
 const saleLabels = { OPEN: 'Đang mở bán', CLOSED: 'Đã đóng bán', STOPPED: 'Đã ngừng bán' }
@@ -126,6 +126,7 @@ function EventDetails({ access, eventId }: { access: Access; eventId: string }) 
       <dt>Người tổ chức</dt><dd>{organizerName(event.organizer)}</dd>
       <dt>Tình trạng</dt><dd><SaleBadge status={event.saleStatus} /></dd>
     </dl>}
+    {event && <a className="secondary admin-entry" href={adminEventHref(eventId) + '/check-in'}><ScanLine size={19} />Check-in</a>}
     {event?.cover && <AdminCover access={access} path={path + '/cover'} name={event.name} cover={event.cover}
       onSaved={cover => update(current => ({ ...current, cover }))} reload={reload} />}
     {state.status !== 'error' && <div className="admin-stats-tools">
