@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Armchair, ArrowUp, ArrowUpRight, Minus, Plus, Search, TicketCheck } from 'lucide-react'
+import { BookingGuide } from './BookingGuide'
+import { Armchair, ArrowUp, ArrowUpRight, Check, Plus, Search, TicketCheck } from 'lucide-react'
 import { eventsHref, myBookingsHref, signInHref } from '../bookings/bookingLinks'
 import { organizerEventsHref } from '../organizer/organizerApi'
-import { Logo } from './Brand'
+import { brandName, Logo } from './Brand'
 
 export function scrollToSection(id: string) {
   requestAnimationFrame(() =>
@@ -13,7 +14,7 @@ export function scrollToSection(id: string) {
   )
 }
 const steps = [
-  ['Khám phá sự kiện', 'Lọc theo sở thích, ngày diễn hoặc thành phố bạn muốn đến.', Search],
+  ['Khám phá sự kiện', 'Tìm theo tên hoặc lọc theo ngày, rồi mở sự kiện bạn thích.', Search],
   ['Chọn suất và chỗ ngồi', 'Chọn giờ phù hợp, chọn ghế còn trống rồi xác nhận giữ ghế.', Armchair],
   ['Nhận vé điện tử', 'Sau khi thanh toán thành công, mở Đơn của tôi để xem vé.', TicketCheck],
 ] as const
@@ -43,7 +44,7 @@ export function About({ signedIn, reset }: { signedIn: boolean; reset: () => voi
         <div className="explain">
           <h2>Đặt vé trong ba bước</h2>
           {steps.map(([t, d, Icon], i) => (
-            <button key={t} onClick={() => set(step === i ? -1 : i)} aria-expanded={step === i}>
+            <button key={t} onClick={() => set(i)} aria-expanded={step === i} aria-disabled={step === i}>
               <i>
                 <Icon size={22} />
               </i>
@@ -51,27 +52,11 @@ export function About({ signedIn, reset }: { signedIn: boolean; reset: () => voi
                 <h3>{t}</h3>
                 {step === i && <p>{d}</p>}
               </div>
-              {i === step ? <Minus size={19} /> : <Plus size={19} />}
+              {i === step ? <Check size={19} /> : <Plus size={19} />}
             </button>
           ))}
         </div>
-        <div className="print" aria-hidden="true">
-          <span className="star">✦</span>
-          <div className="paper" key={step}>
-            <div className="paperart">
-              <span className="art">
-                <span className={step === 1 ? 'sprite bg-bill' : step === 2 ? 'bg-live' : 'bg-ceramic'} />
-              </span>
-            </div>
-            <div className="stub">
-              <span>{['Workshop', 'Âm nhạc', 'Vé điện tử'][step] || 'Workshop'}</span>
-              <h3>{['Làm gốm', 'Jazz bên sông', 'Ánh Dương'][step] || 'Làm gốm'}</h3>
-              <p>{['Chọn sự kiện', 'Chọn giờ diễn', 'Ghế A05'][step] || 'Chọn sự kiện'}</p>
-              <span className="barcode" />
-            </div>
-          </div>
-          <i className="spark">✦</i>
-        </div>
+        <BookingGuide step={step} />
       </section>
       <section className="wrap section org show">
         <span className="art">
@@ -141,7 +126,7 @@ export function About({ signedIn, reset }: { signedIn: boolean; reset: () => voi
             </div>
           </div>
           <div className="bottom">
-            <span>© {new Date().getFullYear()} Đặt vé</span>
+            <span>© {new Date().getFullYear()} {brandName}</span>
             <button className="circle" aria-label="Về đầu trang" onClick={() => scrollToSection('root')}>
               <ArrowUp />
             </button>

@@ -46,7 +46,7 @@ async function visit(browser: Browser, guest: Guest) {
 }
 
 async function select(page: Page, event: string, time = '19:00', number = 'A01') {
-  await page.getByRole('link', {name: 'Đặt vé', exact: true}).click()
+  await page.getByRole('link', {name: 'VéPop', exact: true}).click()
   await eventLink(page, event).click()
   await slot(page, time).check()
   await seat(page, number).check()
@@ -148,7 +148,7 @@ test('SC01 · Lan trả trong hạn và tìm lại đúng vé khi đăng nhập 
     const { page } = first
     await page.goto('/#/events/' + required('BOOKING_WEB_EMPTY_EVENT_ID'))
     await expect(text(page, 'Sự kiện này chưa có suất mở bán.')).toBeVisible()
-    await page.getByRole('link', {name: 'Đặt vé', exact: true}).click()
+    await page.getByRole('link', {name: 'VéPop', exact: true}).click()
     await eventLink(page, 'SC01').click()
     await expect(slot(page, '19:00')).toBeVisible()
     await slot(page, '21:00').check()
@@ -172,7 +172,7 @@ test('SC01 · Lan trả trong hạn và tìm lại đúng vé khi đăng nhập 
     await expect(orderLink(page, 'SC01')).toHaveAccessibleName(/A01.*19:00/)
     await orderLink(page, 'SC01').click()
     await expect(text(page, ticket)).toBeVisible()
-    await page.getByRole('link', {name: 'Đặt vé', exact: true}).click()
+    await page.getByRole('link', {name: 'VéPop', exact: true}).click()
     await eventLink(page, 'SC01').click()
     await slot(page, '19:00').check()
     await expect(text(page, 'Suất diễn đã kín chỗ.')).toBeVisible()

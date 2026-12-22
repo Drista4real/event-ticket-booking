@@ -1,9 +1,9 @@
 project_id = "dat-ve-emails"
 
 [auth.email.template.confirmation]
-subject = "Xác nhận địa chỉ email của bạn tại Đặt vé"
+subject = "Xác nhận địa chỉ email của bạn tại VéPop"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Yêu cầu đặt lại mật khẩu của bạn trên Đặt vé"
+subject = "Yêu cầu đặt lại mật khẩu của bạn trên VéPop"
 content_path = "./supabase/templates/recovery.html"

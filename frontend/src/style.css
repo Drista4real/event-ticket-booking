@@ -53,7 +53,7 @@ header { background: white; border-bottom: 1px solid var(--line) }
 .bar { display: flex; align-items: center; gap: clamp(.45rem, 2.1vw, 2rem); min-height: clamp(4.2rem, 6.1vw, 5.6rem); padding-block: .55rem }
 .brand {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: .23em; min-height: 44px;
-  color: #09090b; font-size: clamp(1.65rem, 3vw, 2.8rem); font-weight: 800; line-height: 1;
+  color: #09090b; font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 800; line-height: 1;
   letter-spacing: -.065em; text-decoration: none; margin-right: auto;
 }
 .brand::before { content: ""; width: 1.5em; height: 1.27em; background: url(./assets/ticket.svg) center/contain no-repeat }
@@ -95,58 +95,9 @@ main.home { padding: 0 clamp(.625rem, 1.3vw, 1.2rem) 2.5rem; max-width: 96rem }
 .sign-in-choice > div { min-width: 0; display: grid; overflow-wrap: anywhere }
 .sign-in-choice :is(time, span) { color: var(--muted); font-size: .875rem }
 .sign-in-choice > div:last-child strong { color: var(--accent) }
-/* Event and seat selection */
-.event-page { max-width: 65rem; margin-inline: auto }
-.detail-intro {
-  display: grid; grid-template-columns: 50% minmax(0,1fr); align-items: stretch; background: var(--paper);
-  border-radius: 1.3rem; overflow: hidden; margin-bottom: 1.5rem;
-}
-.detail-intro .cover { min-height: 16rem; position: relative }
-.detail-intro .cover img { position: absolute; inset: 0 }
-.detail-intro [data-art=concert] { background-position: right center }
-.detail-copy { padding: clamp(1.2rem, 3vw, 2.5rem); align-self: center }
-.detail-copy h1 { font-size: clamp(1.7rem, 2.85vw, 2.5rem); margin-bottom: .9rem }
-.event-location { display: flex; gap: .65rem; margin: .45rem 0; color: #42454d }
-.event-location svg { width: 1.25rem }
-.detail-price { margin-top: .8rem; color: var(--accent); font-size: 1.45rem; font-weight: 800; display: block; overflow-wrap: anywhere }
-.event-description { white-space: pre-wrap; max-width: 74ch; margin: 1.25rem 0; line-height: 1.75 }
 fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0 }
 legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spacing: -.04em; padding: 0 }
 .field-hint { display: inline-block; margin-left: .5rem; font-size: .85rem; font-weight: 400; color: var(--muted); letter-spacing: 0 }
-.session-grid, .seat-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)) }
-.slot {
-  display: flex; align-items: center; gap: .35rem .7rem; min-height: 48px; padding: .8rem .95rem;
-  border: 1px solid #c6c9d0; background: white; cursor: pointer; border-radius: .8rem; overflow-wrap: anywhere;
-}
-.slot:hover:not(:has(:disabled)) { border-color: var(--accent) }
-.slot:has(:checked) { border-color: var(--accent); background: #fff1f4; box-shadow: inset 0 0 0 1px var(--accent) }
-.slot input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0 }
-.slot time strong { margin-right: .35rem; color: var(--ink); font-size: 1.12rem }
-.slot-detail { display: grid; min-inline-size: 0; gap: .15rem; font-size: .9rem; color: var(--muted) }
-.slot-detail > span { font-size: 1rem; color: var(--accent); font-weight: 700 }
-.seats { margin-top: 1.65rem }
-.seat-grid .slot { display: grid; grid-template-columns: auto minmax(0,1fr) }
-.seat-grid .slot input { grid-row: span 2 }
-.seat-grid .slot span { font-size: .85rem; color: var(--muted) }
-.slot:has(:disabled) { cursor: default; color: var(--muted); background: var(--paper); border-style: dashed }
-.slot[data-status=SOLD] strong { text-decoration: line-through }
-.seat-actions { margin-top: 1.25rem; padding: 1.2rem; background: var(--paper); border-radius: 1rem; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .25rem }
-.seat-actions p { display: flex; gap: 1rem; flex-wrap: wrap; margin: 0; font-size: 1.15rem }
-.seat-actions p span { font-weight: 700; color: var(--accent) }
-.seat-actions .primary { grid-column: 2; min-width: 12rem }
-.seat-actions small { grid-column: 2; color: var(--muted); text-align: center }
-@media (max-width: 43rem) {
-  .event-page { margin-top: -.9rem }
-  .detail-intro { display: block }
-  .detail-intro .cover { min-height: 0; aspect-ratio: 1.9 }
-  .detail-price { font-size: 1.25rem }
-  .slot { padding: .65rem .75rem }
-  .seat-actions, .seat-actions .primary { display: block; width: 100% }
-  .seat-actions p { margin-bottom: .75rem; justify-content: space-between }
-  .seat-actions small { display: block; margin-top: .5rem }
-}
-
-
 /* Booking, payment and tickets */
 .booking-view, .orders-view { max-width: 54rem; margin-inline: auto }
 .receipt {
@@ -154,6 +105,16 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
   gap: .65rem 1rem; margin: 1rem 0 0; overflow-wrap: anywhere; border-top: 1px dashed var(--stroke); padding-top: 1rem;
 }
 .receipt dt { color: var(--muted) }
+.receipt dt:first-child:has(+ dd .booking-code) { align-self: start; line-height: 44px }
+.booking-code summary, .booking-code button {
+  margin-left: auto; min-height: 44px; display: flex; align-items: center; justify-content: end; gap: .35rem;
+  width: fit-content; cursor: pointer; color: var(--accent-hover); font-size: .9rem;
+}
+.booking-code summary::-webkit-details-marker { display: none }
+.booking-code[open] summary svg { transform: rotate(180deg) }
+.booking-code summary code { font-size: 1rem; color: var(--ink) }
+.booking-code > code { display: block; user-select: all; font-size: .9rem }
+.booking-code [role=status] { display: block; color: var(--muted); font-size: .85rem; font-weight: 500 }
 .receipt dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: end }
 .hold-clock {
   display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; padding: .75rem 1.25rem;
@@ -217,6 +178,10 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
   .hold-clock strong { font-size: 1.65rem }
   .hold-clock svg { width: 1.2rem }
   .ticket-card dl { padding-inline: 1rem }
+}
+@media (max-width: 24rem) {
+  .booking-card-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .5rem }
+  .booking-card-details > div:last-child:nth-child(odd) { grid-column: 1 / -1 }
 }
 .bar-actions .profile-link { padding: .15rem .65rem .15rem .2rem; gap: .45rem; flex-shrink: 0 }
 .profile-link span:first-child {

@@ -44,7 +44,7 @@ const posters = new Map([
 ])
 
 // The demo catalog appends an edition to each of the three campaign titles.
-// Keep the original title on detail pages, reservations, and tickets.
+// Details show the edition separately. Reservations and tickets keep the complete title.
 export function posterTitle(name: string) {
   const short = name.replace(/ · Demo tháng \d+$/u, '')
   return posters.has(searchable(short)) ? short : name

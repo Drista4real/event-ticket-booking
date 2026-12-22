@@ -124,7 +124,7 @@ async function signInPage(page: Page, manifest: Manifest, guest: Guest, firstPat
   expect(claims.iss === 'https://' + manifest.projectRef + '.supabase.co/auth/v1').toBe(true)
   await expect(button(page, 'Đăng xuất')).toBeVisible()
   if (firstPath === bookingsPath) {
-    await page.getByRole('link', {name: 'Đặt vé', exact: true}).click()
+    await page.getByRole('link', {name: 'VéPop', exact: true}).click()
     await expect(page.getByRole('heading', {name: 'Sự kiện sắp tới', exact: true})).toBeVisible()
   }
 }

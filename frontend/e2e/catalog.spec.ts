@@ -102,6 +102,47 @@ async function tabTo(page: Page, target: Locator) {
   await expect(target).not.toHaveCSS('outline-style', 'none')
 }
 
+test('booking guide illustrates the same journey from search to a confirmed ticket', async ({ page }) => {
+  await stubCatalog(page)
+  await page.goto('/')
+  const guide = page.locator('#guide')
+  const preview = guide.getByRole('img')
+  await expect(preview).toHaveAccessibleName(/bước 1.*làm gốm/)
+  await expect(preview).toContainText('Workshop làm gốm')
+  await guide.getByRole('button', {name:/Chọn suất/}).click()
+  await expect(preview).toHaveAccessibleName(/bước 2.*19:00.*A01/)
+  await expect(preview.locator('.chosen')).toHaveText(['19:00', 'A01'])
+  await expect(preview).toContainText('Giữ ghế')
+  await guide.getByRole('button', {name:/Nhận vé điện tử/}).press('Enter')
+  await expect(preview).toHaveAccessibleName(/bước 3.*Đơn của tôi.*Xem vé/)
+  await expect(preview).toContainText('19:00 · Ghế A01')
+  await expect(preview).toContainText('Đã xác nhận')
+  await guide.getByRole('button', {name:/Khám phá sự kiện/}).press('Space')
+  await expect(preview).toHaveAccessibleName(/bước 1/)
+})
+
+test('sparse event details keep the edition, save state and explicit session choice', async ({page}) => {
+  await stubCatalog(page)
+  const name = cards[0].name + ' · Demo tháng 1'
+  await page.route('**/api/v1/catalog/events/workshop', r => r.fulfill({json:{...cards[0], name, sessions}}))
+  await page.goto('/')
+  await page.getByRole('link', {name:/Workshop làm gốm/}).click()
+  await expect(page.getByRole('heading', {level:1, name, exact:true})).toBeVisible()
+  await expect(page.getByText('Demo tháng 1')).toBeVisible()
+  await expect(page.locator('.event-detail .cover')).toHaveAttribute('data-art', 'ceramic')
+  const save = page.getByRole('button', {name:'Lưu sự kiện'})
+  await save.click()
+  await page.reload()
+  await expect(save).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText(/Chọn giờ tham dự để xem/)).toBeVisible()
+  await expect(page.getByRole('radio', {checked:true})).toHaveCount(0)
+  await page.getByRole('radio', {name:/19:00/}).click()
+  await expect(page.getByRole('radio', {name:/A01/})).toBeEnabled()
+  await page.getByRole('radio', {name:/21:00/}).click()
+  await expect(page.getByText('Suất diễn đã kín chỗ.')).toBeVisible()
+  await expect(page.getByRole('radio', {name:/A01/})).toBeDisabled()
+})
+
 for (const [layout, viewport] of [
   ['mobile', {width:360, height:820}],
   ['desktop keyboard', {width:1280, height:800}],
@@ -172,7 +213,22 @@ for (const [layout, viewport] of [
     await screen('Thông tin giữ ghế', pay)
     await expect(page.getByRole('timer')).toBeVisible()
     await expect(page.getByText('Mã đơn', {exact:true})).toBeVisible()
+    const code = page.locator('.booking-code summary')
+    await expect(code).toHaveText('0000…000101')
+    await expect(page.getByText(bookingId, {exact:true})).toBeHidden()
+    await activate(code)
     await expect(page.getByText(bookingId, {exact:true})).toBeVisible()
+    // Keep the system clipboard untouched, including in parallel browser runs.
+    await page.evaluate(() => {
+      let text = ''
+      Object.defineProperty(navigator, 'clipboard', {value: {
+        writeText: async (value: string) => { text = value },
+        readText: async () => text,
+      }})
+    })
+    await activate(page.getByRole('button', {name:'Sao chép mã'}))
+    await expect(page.getByText('Đã sao chép mã đầy đủ.')).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(bookingId)
     await activate(pay)
 
     const history = page.getByRole('link', {name:'Xem đơn của tôi', exact:true})
@@ -182,6 +238,7 @@ for (const [layout, viewport] of [
     await activate(history)
     const reopen = page.getByRole('link', {name:/^Xem vé.*Workshop làm gốm.*A01/})
     await screen('Đơn của tôi', reopen)
+    await expect(page.getByText('0000…000101')).toBeVisible()
     await activate(reopen)
     await expect(ticket).toBeVisible()
   })
@@ -257,7 +314,7 @@ test('public browsing survives signing out and an expired private session', asyn
   await page.getByRole('link', {name:'Đơn của tôi', exact: true}).click()
   await expect(page.getByLabel('Email')).toBeVisible()
   await expect(page.getByText(/Phiên đăng nhập đã hết hạn/)).toBeVisible()
-  await page.getByRole('link', {name:'Đặt vé', exact: true}).click()
+  await page.getByRole('link', {name:'VéPop', exact: true}).click()
   await expect(page.getByRole('heading', {name:'Sự kiện sắp tới'})).toBeVisible()
 })
 
@@ -281,7 +338,7 @@ test('an authenticated demo link loads only its fixture and keeps it out of the 
   await page.getByRole('radio', {name:/19:00/}).check()
   await expect(page.getByRole('radio', {name:/A01/})).toBeEnabled()
   expect(demoReads).toBe(2)
-  await page.getByRole('link', {name:'Đặt vé', exact: true}).click()
+  await page.getByRole('link', {name:'VéPop', exact: true}).click()
   await expect(page.getByRole('heading', {name:'Sự kiện sắp tới'})).toBeVisible()
   await expect(page.getByText('Demo · Tranh ghế')).toHaveCount(0)
 })

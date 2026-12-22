@@ -1,8 +1,10 @@
-# Email tài khoản Đặt vé
+# Email tài khoản VéPop
 
 Hai mẫu thư tiếng Việt dành cho xác nhận đăng ký và đặt lại mật khẩu. Supabase Auth cung cấp liên kết dùng một lần qua `{{ .ConfirmationURL }}`. Không thay liên kết bằng URL tĩnh hoặc thêm tham số theo dõi. Cấu hình này tách biệt với SMTP, khóa API và thiết lập của các môi trường khác.
 
 ## Cập nhật trên demo
+
+Tên người gửi SMTP được quản lý riêng trong Supabase Auth. Khi phát hành thương hiệu VéPop, đồng bộ tên người gửi với mẫu thư và trang đăng nhập.
 
 Từ thư mục gốc của kho mã, dùng Supabase CLI v3 đã đăng nhập. Kiểm tra mã dự án demo trước khi xác nhận lệnh cuối.
 

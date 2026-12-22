@@ -4,6 +4,7 @@ import { bookingStatusLabels, myBookingsPath, type BookingListEntry } from './bo
 import { bookingHref, eventsHref } from './bookingLinks'
 import { ArrowUpRight, CalendarDays } from 'lucide-react'
 import { artwork } from '../catalog/EventArt'
+import { shortBookingId } from './BookingCode'
 
 export function MyBookings(access: Access) {
   return <section className="orders-view">
@@ -22,6 +23,7 @@ export function MyBookings(access: Access) {
           </div>
           <time dateTime={order.startsAt}><CalendarDays size={18} />{startsAt}</time>
           <dl className="booking-card-details">
+            <div><dt>Mã đơn</dt><dd><code>{shortBookingId(order.bookingId)}</code></dd></div>
             <div><dt>Ghế</dt><dd>{order.seatNumber}</dd></div>
             <div><dt>Giá đã chốt</dt><dd>{money(order.bookedPrice, order.currency)}</dd></div>
             <div><dt>Vé</dt><dd>{order.ticketCount} vé</dd></div>
