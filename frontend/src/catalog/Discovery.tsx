@@ -407,7 +407,7 @@ function Schedule({ rows, days }: Readonly<{ rows: Row[]; days: string[] }>) {
   const strip = useRef<HTMLDivElement>(null)
   if (!days.length) return null
   const day = days.includes(selected) ? selected : days[0]
-  const spansMonths = days[0].slice(3) !== days[days.length - 1].slice(3)
+  const spansMonths = days[0].slice(3) !== days.at(-1)?.slice(3)
   function selectDay(index: number, focus = false) {
     const i = (index + days.length) % days.length
     pick(days[i])

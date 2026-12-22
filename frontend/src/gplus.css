@@ -3094,10 +3094,6 @@ html:has(dialog[open]) {
   position: absolute;
   inset: 0;
 }
-.gplus .resultpic {
-  position: relative;
-  overflow: hidden;
-}
 .gplus .result a {
   display: flex;
   gap: 12px;
