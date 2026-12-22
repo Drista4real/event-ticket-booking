@@ -102,6 +102,82 @@ async function login(page: Page, href = '/#/account') {
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi' })).toBeVisible()
 }
 
+test('avatar preview, upload, reload, failed replacement and removal use the signed-in account', async ({page}) => {
+  await setup(page)
+  let jpeg: Buffer | null = null
+  let writes = 0
+  await page.route('**/api/v1/me/avatar', async route => {
+    const request = route.request()
+    expect(request.headers().authorization).toMatch(/^Bearer /)
+    if (request.method() === 'PUT') {
+      expect(request.headers()['content-type']).toBe('image/jpeg')
+      if (++writes === 2) return route.fulfill({status: 503})
+      jpeg = request.postDataBuffer()
+      expect(jpeg!.length).toBeLessThanOrEqual(131072)
+    } else if (request.method() === 'DELETE') {
+      jpeg = null
+    } else if (jpeg) {
+      return route.fulfill({contentType: 'image/jpeg', body: jpeg})
+    }
+    return route.fulfill({status: 204})
+  })
+  await login(page)
+  const edit = page.getByRole('button', {name:'Đổi ảnh đại diện'})
+  const input = page.getByLabel('Tải ảnh đại diện')
+  const header = page.getByRole('link', {name:'Tài khoản của tôi'})
+  const dialog = page.getByRole('dialog', {name:'Ảnh đại diện'})
+  await edit.press('Enter')
+  await input.setInputFiles({name:'image.svg', mimeType:'image/svg+xml', buffer:Buffer.from('<svg/>')})
+  await expect(dialog.getByRole('alert')).toContainText('5 MB')
+  await input.setInputFiles({name:'image.png', mimeType:'image/png', buffer:Buffer.from('broken')})
+  await expect(dialog.getByRole('alert')).toContainText('Không đọc được')
+  await input.setInputFiles('src/assets/live.webp')
+  await expect(dialog.getByRole('img')).toHaveJSProperty('naturalWidth',256)
+  await page.keyboard.press('Escape')
+  await expect(edit).toBeFocused()
+  expect(writes).toBe(0)
+  await edit.click()
+  await input.setInputFiles('src/assets/live.webp')
+  await dialog.getByRole('button', {name:'Lưu ảnh'}).click()
+  await expect(header.locator('img')).toHaveJSProperty('naturalHeight',256)
+  await page.reload()
+  await expect(edit.locator('img')).toHaveJSProperty('naturalWidth',256)
+  await edit.click()
+  await input.setInputFiles('src/assets/ceramic.webp')
+  await dialog.getByRole('button', {name:'Lưu ảnh'}).click()
+  await expect(dialog.getByRole('alert')).toContainText('Không lưu được')
+  await page.keyboard.press('Escape')
+  await edit.click()
+  await dialog.getByRole('button', {name:'Xóa ảnh'}).click()
+  await dialog.getByRole('button', {name:'Hủy'}).click()
+  await expect(header.locator('img')).toBeVisible()
+  await edit.click()
+  await dialog.getByRole('button', {name:'Xóa ảnh'}).click()
+  await dialog.getByRole('button', {name:'Xác nhận xóa'}).click()
+  await expect(header).toContainText('MA')
+  expect(jpeg).toBeNull()
+})
+
+test('theme follows device defaults and remembers explicit choices across pages and sign-out', async ({page}) => {
+  await setup(page)
+  await page.emulateMedia({colorScheme:'dark', reducedMotion:'reduce'})
+  await page.goto('/')
+  const html = page.locator('html')
+  await expect(html).toHaveAttribute('data-theme','dark')
+  await page.getByRole('button', {name:'Chuyển sang giao diện sáng'}).press('Enter')
+  await page.reload()
+  await expect(html).toHaveAttribute('data-theme','light')
+  await login(page)
+  const toggle = page.getByRole('button', {name:'Giao diện tối', exact:true})
+  await expect(toggle).toHaveAttribute('aria-pressed','false')
+  await toggle.press('Space')
+  await expect(toggle).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('header').getByRole('button',{name:'Đăng xuất'})).toHaveCount(0)
+  await page.getByRole('button',{name:'Đăng xuất'}).click()
+  await expect(page.getByRole('link', {name:'Đăng nhập',exact:true})).toBeVisible()
+  await expect(html).toHaveAttribute('data-theme','dark')
+})
+
 test('profile edits are explicit, validated and persisted, and sign-out clears the account view', async ({
   page,
 }) => {

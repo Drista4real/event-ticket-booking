@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, CalendarDays, Heart, ShieldCheck, Ticket, UserRound } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarDays, Heart, LogOut, ShieldCheck, Ticket, UserRound } from 'lucide-react'
+import { ThemeButton } from '../ThemeButton'
+import { AvatarEditor } from './AvatarEditor'
+import type { Avatar } from './useAvatar'
 import { CatalogResource, readList } from '../api/CatalogList'
 import type { CustomerAccess } from '../bookings/BookingArea'
 import {
@@ -30,8 +33,10 @@ const month = new Intl.DateTimeFormat('en-GB', { month: '2-digit', year: 'numeri
 export default function Account({
   hash,
   access,
+  avatar,
+  signOut,
   ...props
-}: AccountProps & { hash: string; access: CustomerAccess }) {
+}: AccountProps & { hash: string; access: CustomerAccess; avatar: Avatar; signOut: () => void }) {
   const { user } = props
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -48,7 +53,7 @@ export default function Account({
         <aside>
           <div className="account-pass">
             <div className="pass-owner">
-              <span aria-hidden="true">{initials(user)}</span>
+              <AvatarEditor avatar={avatar} initials={initials(user)} />
               <div>
                 <strong>{displayName(user)}</strong>
                 {user.email}
@@ -69,6 +74,10 @@ export default function Account({
               </a>
             ))}
           </nav>
+          <div className="account-settings">
+            <ThemeButton labeled />
+            <button className="logout" onClick={signOut}><LogOut size={19} /> Đăng xuất</button>
+          </div>
         </aside>
         <div className="account-content" key={hash}>
           {hash === savedHref ? (

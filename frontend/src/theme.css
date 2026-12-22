@@ -1,0 +1,68 @@
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --page: #15141b;
+  --paper: #2b2935;
+  --card: #211f29;
+  --ink: #faf7fc;
+  --muted: #bfbaca;
+  --line: #403c4b;
+  --stroke: #8d869e;
+  --accent: #ff83a5;
+  --accent-hover: #ffa6be;
+  --accent-light: #462335;
+  --success: #7ae6bd;
+  --danger: #ffabbb;
+  --focus: #88c5ff;
+  --shadow: 0 5px 22px #07051026;
+}
+
+[data-theme=dark] .payment-overview [data-status=CONFIRMED] { color: var(--success) }
+[data-theme=dark] .payment-overview [data-status=EXPIRED] { color: #ffbf94 }
+[data-theme=dark] .gplus .categories i { color: #201c27 }
+[data-theme=dark] .gplus .categories .chosen i { color: white; background: var(--action) !important }
+[data-theme=dark] .gplus .print { background: #411c33 }
+[data-theme=dark] .gplus .print::before { opacity: .35 }
+[data-theme=dark] .gplus .panel { border: 1px solid var(--line) }
+[data-theme=dark] .gplus .like { color: var(--ink) }
+[data-theme=dark] .gplus .like:is(.hit,:hover) { color: var(--accent) }
+.gplus .pill[aria-pressed=true]:hover { color: var(--ink) }
+.gplus .filters option { background: var(--card); color: var(--ink) }
+
+button.theme-button, .gplus button.theme-button {
+  width: 44px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+button.theme-button:hover, .gplus button.theme-button:hover { background: var(--accent-light); color: var(--accent) }
+.profile-link img, .avatar-edit img, .avatar-preview img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.orders-link svg { display: none }
+@media (max-width: 680px) {
+  .gbar .orders-link svg { display: block }
+  .gbar .orders-link span { display: none }
+  .gbar .orders-link { width: 44px }
+  .gplus .gbar .bar-actions:has(a:first-child + .profile-link) { width: auto; gap: 0 }
+  .gplus .bar-actions .profile-link { padding: 0 }
+  .bar .theme-button { margin-left: auto }
+  .bar .brand { margin-right: 0 }
+}
+@media (max-width: 385px) {
+  .gplus .gbar .catalog-search { flex-basis: calc(100% - 48px) }
+  .gbar .theme-button { order: 2; margin-left: 4px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root, .gplus, .account-page, header, .account-panel, .account-settings, .account nav, .gplus .cardbutton {
+    transition: background-color .22s ease, color .18s ease, box-shadow .2s ease;
+  }
+  .theme-button svg { animation: turn-icon .28s ease-out }
+  @keyframes turn-icon {
+    from { opacity: .25; transform: rotate(-45deg) scale(.75) }
+  }
+}

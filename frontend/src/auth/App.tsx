@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { LogOut } from 'lucide-react'
+import { Ticket } from 'lucide-react'
+import { ThemeButton } from '../ThemeButton'
 import { initials } from '../account/profile'
+import { useAvatar } from '../account/useAvatar'
 import { adminHref } from '../admin/adminRoutes'
 import { BookingArea } from '../bookings/BookingArea'
 import { CatalogTools, type Discovery } from '../catalog/Discovery'
@@ -115,6 +117,7 @@ export function App({ client }: { client: SupabaseClient }) {
       ? { userId: session.user.id, token: session.access_token, onUnauthorized: unauthorized }
       : undefined
   const capabilities = useCapabilities(access?.token)
+  const avatar = useAvatar(access)
   const home = !hash || hash === eventsHref
   const [discovery, setDiscovery] = useState<Discovery>({ query: '', calendar: false })
   const resetDiscovery = useCallback(() => setDiscovery({ query: '', calendar: false }), [])
@@ -190,6 +193,7 @@ export function App({ client }: { client: SupabaseClient }) {
             </a>
           )}
           {home && <CatalogTools discovery={discovery} update={setDiscovery} />}
+          {!isAccountHref(hash) && <ThemeButton />}
           {session && !busy && (
             <nav className="bar-actions" aria-label="Tài khoản">
               {capabilities?.canOrganize && (
@@ -211,11 +215,13 @@ export function App({ client }: { client: SupabaseClient }) {
                 </a>
               )}
               <a
-                className="account-link"
+                className="account-link orders-link"
                 href={myBookingsHref}
+                aria-label="Đơn của tôi"
                 aria-current={hash === myBookingsHref ? 'page' : undefined}
               >
-                Đơn của tôi
+                <Ticket size={21} aria-hidden="true" />
+                <span>Đơn của tôi</span>
               </a>
               <a
                 className="account-link profile-link"
@@ -223,13 +229,9 @@ export function App({ client }: { client: SupabaseClient }) {
                 aria-label="Tài khoản của tôi"
                 aria-current={isAccountHref(hash) ? 'page' : undefined}
               >
-                <span aria-hidden="true">{initials(session.user)}</span>
+                <span aria-hidden="true">{avatar.src ? <img src={avatar.src} alt="" /> : initials(session.user)}</span>
                 <span>Tài khoản</span>
               </a>
-              <button className="secondary logout" aria-label="Đăng xuất" onClick={() => void leave(false)}>
-                <LogOut size={18} />
-                <span>Đăng xuất</span>
-              </button>
             </nav>
           )}
           {session === null && !busy && !signingIn && (
@@ -251,7 +253,7 @@ export function App({ client }: { client: SupabaseClient }) {
         <BookingArea
           key={access?.userId ?? 'guest'}
           access={access}
-          account={access && session ? { user: session.user, client } : undefined}
+          account={access && session ? { user: session.user, client, avatar, signOut: () => void leave(false) } : undefined}
           onSignIn={requestSignIn}
           discovery={discovery}
           updateDiscovery={setDiscovery}

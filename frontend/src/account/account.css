@@ -1,4 +1,4 @@
-.account-page { min-height:100dvh; background:#f7f7f9; --rule:#e2e3e9 }
+.account-page { min-height:100dvh; background:var(--page); --rule:var(--line) }
 .account-page :is(main,.bar) { max-width:74rem; padding-inline:clamp(.875rem,3vw,2rem) }
 .account-page .brand { font-size:clamp(1.55rem,2.5vw,2.15rem) }
 .account-page .bar { min-height:clamp(4.1rem,5.6vw,5rem) }
@@ -6,11 +6,56 @@
 .account h1 { font-size:clamp(1.7rem,3vw,2.45rem); letter-spacing:-.055em }
 .account-layout { display:grid; grid-template-columns: minmax(15.5rem,27%) minmax(0,1fr); gap:clamp(1.25rem,2vw,2rem); align-items:start }
 .account-pass,.account-panel,.account nav { border-radius:1.25rem; overflow-wrap:anywhere }
+.account-settings {
+  display:grid; margin-top:1rem; padding:.5rem .65rem; border:1px solid var(--line);
+  background:var(--card); border-radius:1.25rem; align-content:center;
+}
+.account-settings :is(.theme-button,.logout) {
+  width:100%; min-height:48px; padding:.55rem 1rem; display:flex; align-items:center;
+  gap:.85rem; font-size:.94rem; font-weight:600; border-radius:.8rem;
+}
+.account-settings .logout,.remove-avatar { color:var(--accent-hover); font-weight:600 }
+.account-settings .logout:hover { background:var(--accent-light) }
+.account-settings .theme-button span {
+  display:block; margin-left:auto; background:var(--stroke); padding:3px;
+  width:38px; border-radius:2rem; flex:none; transition:background-color .2s;
+}
+.account-settings .theme-button span::before {
+  content:''; display:block; width:16px; height:16px; background:white; border-radius:50%;
+  transition:transform .2s;
+}
+.account-settings .theme-button[aria-pressed=true] span { background:var(--action) }
+.account-settings .theme-button[aria-pressed=true] span::before { transform:translateX(16px) }
+.avatar-edit { position:relative; outline:2px solid #fff9; outline-offset:2px }
+.avatar-edit:focus-visible { outline:3px solid white; outline-offset:4px }
+.avatar-edit span {
+  position:absolute; right:-5px; bottom:-3px; display:grid; place-items:center;
+  width:27px; height:27px; border-radius:50%; background:white; color:#41122a; box-shadow:0 2px 6px #15071655;
+}
+.avatar-edit:hover span { background:#ffdfeb }
+.avatar-dialog {
+  width:min(24rem,calc(100% - 2rem)); max-height:90dvh; margin:auto; border:1px solid var(--line);
+  padding:1.25rem; background:var(--card); color:var(--ink); border-radius:1.5rem; text-align:center;
+}
+.avatar-dialog::backdrop { background:#130913a6; backdrop-filter:blur(5px) }
+.avatar-dialog h2 { margin:0; font-size:1.4rem }
+.avatar-dialog .account-heading button { display:grid; place-items:center }
+.avatar-dialog p:not([role=alert]) { font-size:.88rem; color:var(--muted); margin-block:1rem }
+.avatar-preview {
+  display:grid; place-items:center; width:9rem; height:9rem; margin:1rem auto; font-size:2.5rem;
+  font-weight:800; color:var(--accent-hover); background:var(--accent-light); border-radius:50%;
+}
+.avatar-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1rem }
+.avatar-actions button { font-size:.9rem; padding-inline:1rem }
+.avatar-actions .remove-avatar:hover { text-decoration:underline }
+@media (prefers-reduced-motion:no-preference) {
+  .avatar-dialog[open],.avatar-preview img { animation:account-open .2s ease-out }
+}
 .account-pass {
   padding:1.55rem; color:white; font-size:.875rem;
   background:linear-gradient(0deg,#1b0318f5,#29001cb0 54%,#18042326), url('../assets/festival.webp') center/cover, #431024;
 }
-.pass-owner > span,.account-empty > span {
+.pass-owner .avatar-edit,.account-empty > span {
   display:grid; place-items:center; border-radius:50%; width:4rem; height:4rem; font-weight:800;
   font-size:1.45rem; color:#481427; background:#fff2d9; flex-shrink:0;
 }
@@ -22,14 +67,14 @@
 .pass-date i {
   width:3.75rem; height:1.4rem; background:repeating-linear-gradient(90deg,white 0 2px,transparent 2px 4px,white 4px 5px,transparent 5px 8px,white 8px 12px,transparent 12px 15px,white 15px 16px,transparent 16px 19px)
 }
-.account-panel,.account nav { background:white; border:1px solid var(--rule); box-shadow:0 2px 8px #15152604 }
+.account-panel,.account nav { background:var(--card); border:1px solid var(--rule); box-shadow:0 2px 8px #15152604 }
 .account nav { margin-top:1rem; display:grid; gap:.25rem; padding:.65rem }
 .account nav a {
   display:flex; align-items:center; min-height:3.25rem; gap:.85rem; padding:.75rem 1rem;
   text-decoration:none; font-weight:600; color:var(--ink); font-size:.96rem; border-radius:.8rem
 }
 .account nav a:not([aria-current]):hover { background:var(--paper) }
-.account nav [aria-current] { color:#bc0636; background:#fff0f4 }
+.account nav [aria-current] { color:var(--accent-hover); background:var(--accent-light) }
 .account-content { display:grid; grid-template-columns:minmax(0,1fr); gap:1.25rem }
 .account-panel { padding:1.5rem clamp(1.3rem,2.2vw,2rem) 1.85rem; font-size:.95rem }
 .account-panel h2 { font-weight:800; font-size:clamp(1.35rem,1.8vw,1.55rem); margin:0 }
@@ -46,21 +91,21 @@
 .account-panel :is(dt,dt span,time,.account-success) { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem }
 .account-panel :is(dt,time,h2 + p,:where(.account-item,.account-empty) p) { font-size:.89rem; color:var(--muted); margin:0 }
 .account-panel > h2 + p { margin:.65rem 0 1.55rem }
-.account-panel dt span { color:#007050; font-size:.78rem; font-weight:600; gap:.2rem; margin-left:.2rem }
+.account-panel dt span { color:var(--success); font-size:.78rem; font-weight:600; gap:.2rem; margin-left:.2rem }
 .account-panel dd { font-weight:600; margin-top:.35rem; font-size:1rem }
 .account-panel label { display:block; font-size:.9rem; font-weight:600 }
 .account-panel :is(label > input,.secret-input) {
   display:flex; align-items:center; padding:0 .85rem; margin-top:.45rem; font:400 1rem var(--display-font);
-  height:3rem; width:100%; border-radius:.8rem; border:1px solid var(--stroke); background:white
+  height:3rem; width:100%; border-radius:.8rem; border:1px solid var(--stroke); background:var(--card)
 }
 .account-panel :is(label > input:focus,.secret-input:focus-within) { outline:2px solid var(--focus); outline-offset:1px }
 .account-panel fieldset { margin-bottom:1.6rem }
 .account-passwords { display:grid; gap:1.15rem; max-width:34rem }
 .account-panel .secret-input { color:var(--muted); gap:.6rem; padding-right:.15rem }
-.secret-input input { flex:1; width:100%; border:none; outline:0; color:var(--ink) }
+.secret-input input { flex:1; width:100%; border:none; outline:0; color:var(--ink); background:transparent }
 .secret-input button { display:grid; place-items:center; border-radius:.6rem }
 .secret-input button:is(:hover,[aria-pressed=true]) { background:var(--paper); color:var(--ink) }
-.account-panel .account-success { color:#006e4f; margin:1rem 0 0; font-weight:600 }
+.account-panel .account-success { color:var(--success); margin:1rem 0 0; font-weight:600 }
 .account-panel form .account-success { margin:0 0 1rem }
 .account-item,.account-empty { display:flex; align-items:center; gap:1.25rem; margin-top:.9rem }
 .account-item + .account-item { border-top:1px solid var(--rule); padding-top:1.2rem; margin-top:1.2rem }
@@ -77,6 +122,8 @@
   @keyframes account-open { from { opacity:0; transform:translateY(6px) } }
 }
 @media (max-width:63rem) {
+  .account-settings { grid-column:1/-1; margin:0; display:flex; justify-content:space-between; padding:.25rem }
+  .account-settings :is(.theme-button,.logout) { width:auto; padding-inline:1rem }
   .account-layout { grid-template-columns:minmax(0,1fr); gap:1rem }
   .account-layout aside { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0,1fr); gap:1rem }
   .account-pass { display:flex; flex-direction:column; justify-content:center; padding:1.25rem }
@@ -86,12 +133,16 @@
   .account nav a { justify-content:center; padding:.5rem; gap:.5rem }
 }
 @media (max-width:43rem) {
+  .account-settings { border-radius:1rem }
+  .account-settings :is(.theme-button,.logout) { font-size:.82rem; gap:.5rem; padding-inline:.65rem }
+  .avatar-actions { gap:.5rem }
+  .avatar-actions button { padding-inline:.8rem }
   .account h1 { margin-bottom:1rem }
   .account-layout,.account-content,.account-layout aside { grid-template-columns:minmax(0,1fr); gap:.8rem }
   .account-pass,.account-panel,.account nav { border-radius:1rem }
   .account-pass { padding:1.1rem; font-size:.8rem; background-position:center 43%; background-image:linear-gradient(0deg,#1b0318f5,#29001cb0 65%,#2800198a),url('../assets/festival.webp') }
   .pass-owner { gap:.8rem }
-  .pass-owner > span { width:3.2rem; height:3.2rem; font-size:1.15rem }
+  .pass-owner .avatar-edit { width:3.2rem; height:3.2rem; font-size:1.15rem }
   .pass-owner strong { font-size:1.1rem }
   .pass-date { font-size:.75rem; margin-top:.95rem; padding-top:.75rem }
   .pass-date i { height:1.1rem }
@@ -108,4 +159,8 @@
   .account-item .cover { width:clamp(4.25rem,23vw,7.5rem); aspect-ratio:1.1 }
   .account-item h3 { font-size:1rem }
   .account-panel :is(.account-item,.account-empty) :is(.primary,button) { grid-column:1/-1; width:100%; margin-top:.1rem }
+}
+@media (max-width:360px) {
+  .account-settings :is(.theme-button,.logout) { padding-inline:.35rem; gap:.3rem }
+  .account-settings .theme-button svg { display:none }
 }

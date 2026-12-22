@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   CalendarDays,
@@ -79,13 +79,11 @@ function href(e: EventCard) {
 }
 
 export function CatalogTools({ discovery: d, update }: Controls) {
-  const [expanded, expand] = useState(false)
-  const field = useRef<HTMLInputElement>(null),
-    trigger = useRef<HTMLButtonElement>(null)
-  function close() {
+  const field = useRef<HTMLInputElement>(null)
+  function clear() {
     update({ ...d, query: '' })
-    expand(false)
-    requestAnimationFrame(() => trigger.current?.focus())
+    field.current?.focus()
+    document.documentElement.scrollTop = 0
   }
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -95,19 +93,15 @@ export function CatalogTools({ discovery: d, update }: Controls) {
         !event.ctrlKey &&
         !event.altKey &&
         !d.overlay &&
-        !(event.target instanceof HTMLInputElement)
+        !(event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))
       ) {
         event.preventDefault()
-        if (field.current) field.current.focus()
-        else expand(true)
+        field.current?.focus()
       }
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
   }, [d.overlay])
-  useEffect(() => {
-    if (expanded) field.current?.focus()
-  }, [expanded])
   return (
     <>
       <button className="citybtn" onClick={() => update({ ...d, overlay: 'city' })}>
@@ -115,51 +109,48 @@ export function CatalogTools({ discovery: d, update }: Controls) {
         {d.city || 'Toàn quốc'}
         <ChevronDown size={15} />
       </button>
-      {expanded ? (
-        <form
-          role="search"
-          className="find catalog-search"
-          onSubmit={(e) => {
-            e.preventDefault()
-            expand(false)
-            scrollToSection('upcoming')
+      <form
+        role="search"
+        className="find catalog-search"
+        onSubmit={(e) => {
+          e.preventDefault()
+          document.getElementById('upcoming')?.focus({ preventScroll: true })
+          if (d.query.trim()) document.documentElement.scrollTop = 0
+          else scrollToSection('upcoming')
+        }}
+        onClick={() => field.current?.focus()}
+      >
+        <Search size={20} aria-hidden="true" />
+        <input
+          ref={field}
+          aria-label="Tìm sự kiện"
+          aria-keyshortcuts="/"
+          type="search"
+          autoComplete="off"
+          placeholder="Tìm sự kiện, địa điểm…"
+          value={d.query}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              clear()
+            }
           }}
-        >
-          <Search size={20} />
-          <input
-            ref={field}
-            aria-label="Tìm sự kiện"
-            type="search"
-            placeholder="Tìm sự kiện, địa điểm..."
-            value={d.query}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault()
-                close()
-              }
-            }}
-            onChange={(e) => {
-              update({ ...d, query: e.target.value })
-              document.documentElement.scrollTop = 0
-            }}
-          />
-          <button className="circle" type="button" onClick={close} aria-label="Xóa tìm kiếm">
-            <X />
+          onChange={(e) => {
+            update({ ...d, query: e.target.value })
+            if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0
+          }}
+        />
+        {d.query ? (
+          <button className="circle" type="button" onClick={clear} aria-label="Xóa tìm kiếm">
+            <X size={18} />
           </button>
-        </form>
-      ) : (
-        <button ref={trigger} className="search" onClick={() => expand(true)} aria-label="Tìm sự kiện">
-          <Search size={21} />
-          <span>{d.query || 'Tìm sự kiện, địa điểm...'}</span>
-          <kbd>/</kbd>
-        </button>
-      )}
+        ) : <kbd aria-hidden="true">/</kbd>}
+      </form>
       <button
         className="calbtn"
         aria-label="Lịch sự kiện"
         aria-pressed={d.calendar}
         onClick={() => {
-          expand(false)
           update({ ...d, calendar: !d.calendar, day: '' })
           document.documentElement.scrollTop = 0
         }}
@@ -550,8 +541,12 @@ function Options({
   )
 }
 
-function Results({ events, discovery: d, update, account }: { events: EventCard[]; account?: string } & Controls) {
-  const [list, setList] = useState(false),
+function Results({ events, discovery: d, update, account, query }: {
+  events: EventCard[]
+  account?: string
+  query: string
+} & Controls) {
+  const [layout, setLayout] = useState<boolean>(),
     [all, setAll] = useState(false)
   const { saved, toggle } = useSavedEvents(account)
   const rows = useSchedules(events)
@@ -559,8 +554,8 @@ function Results({ events, discovery: d, update, account }: { events: EventCard[
   useEffect(() => {
     if (count !== (d.savedCount ?? 0)) update({ ...d, savedCount: count })
   }, [d, count, update])
-  const query = searchable(d.query)
-  const active = !!(query || d.city || d.genre || d.month || d.weekend || d.day)
+  const list = layout ?? !!query
+  const filtered = !!(d.city || d.genre || d.month || d.weekend || d.day)
   const days = [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>
     a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join(''))
   )
@@ -660,23 +655,24 @@ function Results({ events, discovery: d, update, account }: { events: EventCard[
           <Featured rows={rows} reset={reset} />
         </>
       )}
-      <section id="events" className={'wrap section' + (full ? ' show' : '')}>
+      <section id="events" className={'wrap section' + (full ? ' show' : query ? ' search-results' : '')}>
         <div className="sectop">
-          <h1 id="upcoming" tabIndex={-1}>
-            {d.calendar ? 'Lịch sự kiện' : 'Sự kiện sắp tới'}
+          <h1 id="upcoming" tabIndex={-1} aria-live="polite">
+            {d.calendar ? 'Lịch sự kiện' : query ? 'Kết quả tìm kiếm' : 'Sự kiện sắp tới'}
+            {query && <small>{matches.length} sự kiện phù hợp</small>}
           </h1>
           {!d.calendar && (
             <div className="switch">
-              <button aria-label="Dạng lưới" aria-pressed={!list} onClick={() => setList(false)}>
+              <button aria-label="Dạng lưới" aria-pressed={!list} onClick={() => setLayout(false)}>
                 <LayoutGrid size={20} />
               </button>
-              <button aria-label="Dạng danh sách" aria-pressed={list} onClick={() => setList(true)}>
+              <button aria-label="Dạng danh sách" aria-pressed={list} onClick={() => setLayout(true)}>
                 <List size={20} />
               </button>
             </div>
           )}
         </div>
-        {!full && categoriesBar}
+        {!full && !query && categoriesBar}
         <div className="filters">
           <button
             className={'pill ' + (d.genre ? 'on' : '')}
@@ -720,13 +716,7 @@ function Results({ events, discovery: d, update, account }: { events: EventCard[
               </select>
             </label>
           )}
-          {query && (
-            <button className="pill on" onClick={() => update({ ...d, query: '' })}>
-              {d.query}
-              <X size={16} />
-            </button>
-          )}
-          {active && (
+          {filtered && (
             <button className="clear" onClick={reset}>
               Xóa bộ lọc
             </button>
@@ -754,7 +744,6 @@ function Results({ events, discovery: d, update, account }: { events: EventCard[
         <ul
           className={'catalog ' + (list || d.calendar ? 'list' : '')}
           aria-label="Danh sách sự kiện"
-          key={filterKey + list}
         >
           {matches.slice(0, all || d.calendar ? matches.length : 8).map((r) => (
             <EventTile
@@ -770,6 +759,12 @@ function Results({ events, discovery: d, update, account }: { events: EventCard[
           <div className="empty">
             <Search />
             <p role="status">Không tìm thấy sự kiện phù hợp.</p>
+            {query && (
+              <>
+                <p>Thử tên sự kiện ngắn hơn hoặc tìm theo địa điểm.</p>
+                {!filtered && <button className="btn outline" onClick={reset}>Xóa bộ lọc</button>}
+              </>
+            )}
           </div>
         )}
         {!all && !d.calendar && matches.length > 8 && (
@@ -829,19 +824,22 @@ export function Catalog({
   update?: Controls['update']
   account?: string
 }) {
+  const query = useDeferredValue(searchable(discovery.query))
   return (
     <section className="catalog-home">
       <CatalogResource<EventCard[]> path="/catalog/events" noun="sự kiện" read={readList<EventCard>}>
         {(events) => (
           <>
-            <Results events={events} discovery={discovery} update={update} account={account} />
-            <About
-              signedIn={!!account}
-              reset={() => {
-                update(initial)
-                scrollToSection('events')
-              }}
-            />
+            <Results events={events} discovery={discovery} query={query} update={update} account={account} />
+            {!query && (
+              <About
+                signedIn={!!account}
+                reset={() => {
+                  update(initial)
+                  scrollToSection('events')
+                }}
+              />
+            )}
           </>
         )}
       </CatalogResource>

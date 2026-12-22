@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import type { SupabaseClient, User } from '@supabase/supabase-js'
+import type { AccountProps } from '../account/AccountForms'
+import type { Avatar } from '../account/useAvatar'
 import { adminRouteFromHash } from '../admin/adminRoutes'
 import type { Access } from '../api/CatalogList'
 import { EventDetails } from '../catalog/Catalog'
@@ -18,7 +19,7 @@ const Account = lazy(() => import('../account/Account'))
 const AdminArea = lazy(() => import('../admin/AdminArea'))
 
 export function BookingArea({ access, account, onSignIn, resume, onResumeHandled, discovery, updateDiscovery }: {
-  account?: { user: User, client: SupabaseClient }
+  account?: AccountProps & { avatar: Avatar; signOut: () => void }
   discovery?: Discovery, updateDiscovery?: (value:Discovery) => void
   access?: CustomerAccess, onSignIn: SignInToHold, resume?: HoldConfirmation, onResumeHandled?: () => void
 }) {

@@ -46,6 +46,7 @@ test('opens /admin from a phone, signs in and reads seat counts for the exact ev
     const request = route.request()
     expect(request.headers().authorization).toBe('Bearer ' + token)
     const url = new URL(request.url())
+    if (url.pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
     if (url.pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
     if (url.pathname === path) {
       const query = url.searchParams.get('q')
@@ -93,6 +94,7 @@ test('cancels safely, stops the exact event and rejects the seat page Minh alrea
     const request = route.request()
     const { pathname } = new URL(request.url())
     expect(request.headers().authorization).toBe('Bearer ' + adminToken)
+    if (pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
     if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
     if (pathname === detailPath + '/stop-sales') {
       expect(request.method()).toBe('POST')
@@ -118,6 +120,7 @@ test('cancels safely, stops the exact event and rejects the seat page Minh alrea
     await customer.route('**/api/v1/**', async route => {
       const request = route.request()
       const { pathname } = new URL(request.url())
+      if (pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
       if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: {canAdmin: false, canOrganize: false} })
       if (pathname === '/api/v1/catalog/events') return route.fulfill({ json: [] })
       if (pathname.endsWith('/early/holds')) {
@@ -136,7 +139,7 @@ test('cancels safely, stops the exact event and rejects the seat page Minh alrea
 
     await customer.goto('/#/sign-in')
     await signIn(customer, 'minh')
-    await expect(customer.getByRole('button', { name: 'Đăng xuất' })).toBeVisible()
+    await expect(customer.getByRole('link', { name: 'Tài khoản của tôi', exact: true })).toBeVisible()
     await customer.goto(oldUrl)
     await customer.getByRole('radio', { name: /A01/ }).check()
 
@@ -188,6 +191,7 @@ test('Lan pays for a hold after sales stop and finds both tickets after signing 
     const request = route.request()
     const { pathname } = new URL(request.url())
     expect(request.headers().authorization).toBe('Bearer ' + adminToken)
+    if (pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
     if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
     if (pathname === detailPath + '/stop-sales') {
       expect(request.method()).toBe('POST')
@@ -223,6 +227,7 @@ test('Lan pays for a hold after sales stop and finds both tickets after signing 
 
       const auth = request.headers().authorization
       expect(['Bearer ' + lanToken, 'Bearer ' + minhToken]).toContain(auth)
+      if (pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
       if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: false, canOrganize: false } })
       const lanOwnsRequest = auth === 'Bearer ' + lanToken
       const orders = [hold, old].map(order => {
@@ -282,6 +287,7 @@ test('Lan pays for a hold after sales stop and finds both tickets after signing 
     await pay.click()
     await expect(tickets.getByText(newTicket, { exact: true })).toBeVisible()
     await expect(tickets.getByRole('listitem')).toHaveCount(1)
+    await lan.getByRole('link', { name: 'Tài khoản của tôi' }).click()
     await lan.getByRole('button', { name: 'Đăng xuất' }).click()
     await expect(lan.getByRole('link', { name: 'Đăng nhập', exact: true })).toBeVisible()
     await lan.goto('/#/bookings')
@@ -332,6 +338,7 @@ test('reopens only Mai’s workshop and accepts A01 only at 19:00 on an old link
     const request = route.request()
     const url = new URL(request.url())
     expect(request.headers().authorization).toBe('Bearer ' + adminToken)
+    if (url.pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
     if (url.pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
     if (url.pathname === path) {
       const query = url.searchParams.get('q')
@@ -367,6 +374,7 @@ test('reopens only Mai’s workshop and accepts A01 only at 19:00 on an old link
     await context.route('**/api/v1/**', async route => {
       const request = route.request()
       const { pathname } = new URL(request.url())
+      if (pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
       if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: false, canOrganize: false } })
       if (pathname === publicPath) {
         if (phase === 'before') return route.fulfill({ json: [card, { ...card, eventId: otherId }] })
@@ -406,7 +414,7 @@ test('reopens only Mai’s workshop and accepts A01 only at 19:00 on an old link
 
     await minh.goto('/#/sign-in')
     await signIn(minh, 'minh')
-    await expect(minh.getByRole('button', { name: 'Đăng xuất' })).toBeVisible()
+    await expect(minh.getByRole('link', { name: 'Tài khoản của tôi', exact: true })).toBeVisible()
     await expect(minh).toHaveURL(/\/#\/$/)
     const staleTabs = await Promise.all(['past', 'late'].map(async slotId => {
       const tab = await context.newPage()
@@ -484,6 +492,7 @@ test('shows both sales cycles after signing in again and replaces a stale confir
       const request = route.request()
       const { pathname } = new URL(request.url())
       expect(request.headers().authorization).toBe('Bearer ' + token)
+      if (pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
       if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
 
       const latest = history[history.length - 1]
@@ -596,6 +605,7 @@ for (const [scenario, late] of [
       const request = route.request()
       const { pathname } = new URL(request.url())
       expect(request.headers().authorization).toBe('Bearer ' + adminToken)
+      if (pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
       if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true, canOrganize: false } })
       if (pathname === adminPath + '/reopen-sales') {
         expect(request.method()).toBe('POST')
@@ -637,6 +647,7 @@ for (const [scenario, late] of [
         const auth = request.headers().authorization
         expect(['Bearer ' + lanToken, 'Bearer ' + minhToken]).toContain(auth)
         const isLan = auth === 'Bearer ' + lanToken
+        if (pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
         if (pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: false, canOrganize: false } })
         if (pathname === '/api/v1/sessions/early/holds') {
           expect(auth).toBe('Bearer ' + minhToken)
@@ -684,7 +695,7 @@ for (const [scenario, late] of [
 
       await minh.goto('/#/sign-in')
       await signIn(minh, 'minh')
-      await expect(minh.getByRole('button', { name: 'Đăng xuất' })).toBeVisible()
+      await expect(minh.getByRole('link', { name: 'Tài khoản của tôi', exact: true })).toBeVisible()
       await minh.goto(oldSession)
       await expect(minh.getByRole('heading', { name: 'Sự kiện đã ngừng bán' })).toBeVisible()
 
@@ -752,6 +763,7 @@ test('admin previews, replaces and confirms removal of an event cover', async ({
     const req = route.request()
     const url = new URL(req.url())
     expect(req.headers().authorization).toBe('Bearer ' + token)
+    if (url.pathname === '/api/v1/me/avatar') return route.fulfill({ status: 204 })
     if (url.pathname === '/api/v1/me/capabilities') return route.fulfill({ json: { canAdmin: true } })
     if (url.pathname === detail) return route.fulfill({ json: {
       ...event, cover: { version, imageUrl: null }, asOf: '2027-01-20T11:30:00Z',

@@ -1,13 +1,13 @@
 .admin-area { max-width: 65rem; margin-inline: auto; overflow-wrap: anywhere }
 .admin-area :is(.admin-results li, .admin-table-scroll, .admin-history, .admin-search) { box-shadow: var(--shadow); border-radius: 1rem }
-.admin-area > .admin-event-meta { background: white; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem }
+.admin-area > .admin-event-meta { background: var(--card); padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem }
 .admin-history h2 { display: flex; align-items: center; gap: .6rem }
 .admin-history h2 svg { color: var(--accent) }
 .admin-results li:has(a:hover) { border-color: var(--accent) }
 .admin-results a:hover { color: var(--accent) }
-.admin-table-scroll thead th, .admin-table-scroll thead th:first-child { background: #f0f1f4; font-size: .92rem }
+.admin-table-scroll thead th, .admin-table-scroll thead th:first-child { background: var(--paper); font-size: .92rem }
 .admin-table-scroll td { font-weight: 700 }
-.admin-area .admin-sales-action { background: white; color: var(--accent); border-color: currentColor }
+.admin-area .admin-sales-action { background: var(--card); color: var(--accent); border-color: currentColor }
 .admin-area .admin-sales-action:hover { background: var(--accent-light) }
 .admin-search {
   padding: clamp(1rem, 3vw, 1.5rem);
@@ -149,8 +149,8 @@
   color: var(--ink);
   font: inherit;
 }
-.admin-sales-dialog textarea[aria-invalid="true"] { border-color: #a2263d }
-.admin-sales-error { color: #a2263d; margin-block: .25rem }
+.admin-sales-dialog textarea[aria-invalid="true"] { border-color: var(--danger) }
+.admin-sales-error { color: var(--danger); margin-block: .25rem }
 .admin-sales-feedback:empty { margin: 0 }
 .admin-sales-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-block-start: .9rem }
 .admin-reopen-sessions { grid-template-columns: minmax(0, 1fr); margin-block-end: 1rem }
@@ -188,7 +188,7 @@
 .admin-cover h2 { margin: 0; font-size: 1.25rem }
 .admin-cover p { margin: .35rem 0; font-size: .94rem }
 .admin-cover .admin-muted { text-wrap: pretty }
-.admin-cover [role=status] { color: #09613b }
+.admin-cover [role=status] { color: var(--success) }
 .cover-buttons, .remove-cover { display: flex; align-items: center; gap: .65rem }
 .cover-buttons { flex-wrap: wrap; margin-top: .7rem }
 .remove-cover { color: var(--accent-hover); font-weight: 700; padding-inline: .75rem; border-radius: 2rem }

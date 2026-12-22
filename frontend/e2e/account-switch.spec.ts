@@ -49,7 +49,7 @@ async function setup(page: Page) {
     if (path === listPath) {
       if (identity === 'minh') return route.fulfill({ json: [minhs] })
       if (state.rejectLanList) return route.fulfill({ status: 401 })
-      if (state.deferLanList) {
+      if (state.deferLanList && !state.pendingList) {
         await new Promise<void>(resolve => {
           state.releaseList = resolve
           state.pendingList = true
@@ -90,7 +90,7 @@ async function signIn(page: Page, customer: typeof lan) {
   await page.getByLabel('Email').fill(customer.email)
   await page.getByLabel('Mật khẩu', {exact: true}).fill('test-password')
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tài khoản của tôi', exact: true })).toBeVisible()
 }
 
 const historyLink = (page: Page) => page.getByRole('link', {name: 'Đơn của tôi', exact: true})
@@ -156,6 +156,7 @@ test('Minh sees zero of Lan’s orders, including after Back, opening the old li
   state.deferLanList = true
   await historyLink(page).click()
   await expect.poll(() => state.pendingList).toBe(true)
+  await page.getByRole('link', { name: 'Tài khoản của tôi' }).click()
   await page.getByRole('button', {name: 'Đăng xuất'}).click()
   await expect(page.getByRole('link', {name: 'Đăng nhập', exact: true})).toBeVisible()
   await signIn(page, minh)
