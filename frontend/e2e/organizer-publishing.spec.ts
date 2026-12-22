@@ -126,8 +126,6 @@ function fixture() {
 }
 
 async function signIn(page: Page, user: User) {
-  const link = page.getByRole('link', { name: 'Đăng nhập', exact: true })
-  if (await link.isVisible()) await link.click()
   await page.getByLabel('Email', { exact: true }).fill(user + '@example.test')
   await page.getByLabel('Mật khẩu', { exact: true }).fill('test-password')
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
@@ -152,6 +150,7 @@ test('Mai publishes, Lan buys A01 and reopens the ticket, and An cannot see Mai�
     const lan = await guest.newPage()
     await page.setViewportSize({ width: 360, height: 820 })
     await page.goto('/')
+    await page.getByRole('link', { name: 'Đăng nhập', exact: true }).click()
     await signIn(page, 'mai')
     const workspace = page.getByRole('link', { name: 'Sự kiện của tôi', exact: true })
     await workspace.click()
@@ -191,6 +190,7 @@ test('Mai publishes, Lan buys A01 and reopens the ticket, and An cannot see Mai�
     const ticket = lan.getByRole('region', { name: 'Vé của bạn' }).getByText(backend.ticketId, { exact: true })
     await expect(ticket).toBeVisible()
     await lan.getByRole('button', { name: 'Đăng xuất' }).click()
+    await lan.getByRole('link', { name: 'Đăng nhập', exact: true }).click()
     await signIn(lan, 'lan')
     await lan.getByRole('link', { name: 'Đơn của tôi', exact: true }).click()
     await lan.getByRole('link', { name: /^Xem vé.*Workshop làm gốm.*A01/ }).click()
@@ -203,6 +203,7 @@ test('Mai publishes, Lan buys A01 and reopens the ticket, and An cannot see Mai�
     await lan.goto(privateUrl)
     await expect(lan.getByRole('alert')).toHaveText('Tài khoản này chưa có quyền tổ chức sự kiện.')
     await page.getByRole('button', { name: 'Đăng xuất' }).click()
+    await page.getByRole('link', { name: 'Đăng nhập', exact: true }).click()
     await signIn(page, 'an')
     await page.goto(privateUrl)
     await expect(page.getByRole('alert')).toHaveText('Không tìm thấy sự kiện này.')

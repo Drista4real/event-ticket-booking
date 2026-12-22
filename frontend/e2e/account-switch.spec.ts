@@ -86,9 +86,7 @@ async function setup(page: Page) {
 }
 
 async function signIn(page: Page, customer: typeof lan) {
-  if (await page.getByRole('link', {name: 'Đăng nhập', exact: true}).isVisible()) {
-    await page.getByRole('link', {name: 'Đăng nhập', exact: true}).click()
-  }
+  await page.getByRole('link', {name: 'Đăng nhập', exact: true}).click()
   await page.getByLabel('Email').fill(customer.email)
   await page.getByLabel('Mật khẩu', {exact: true}).fill('test-password')
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
@@ -172,6 +170,7 @@ test('Minh sees zero of Lan’s orders, including after Back, opening the old li
   await expect(page.getByText('Không tìm thấy đơn giữ ghế.', {exact: true})).toBeVisible()
   await expect(page.getByText(ticketId, {exact: true})).toHaveCount(0)
   await historyLink(page).click()
+  await expect(page.getByRole('link', {name: /Suất của Minh.*A02/})).toBeVisible()
   await page.goBack()
   await expect(page.getByText('Không tìm thấy đơn giữ ghế.', {exact: true})).toBeVisible()
   await expect(page.getByText('Đêm nhạc của Lan', {exact: true})).toHaveCount(0)

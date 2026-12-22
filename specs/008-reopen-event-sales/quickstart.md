@@ -150,3 +150,17 @@ Backend 008 chạy qua role JDBC tạm riêng. Role đọc được bảng lịc
 ### Đối chiếu sau dọn T024
 
 Đã dọn dữ liệu theo mã của lượt thử và thu hồi role JDBC tạm. Còn **0** quyết định, đơn, vé hoặc tài khoản tạm thuộc lượt này. Đã xóa bốn tài khoản tạm và đối chiếu số bản ghi ngoài lượt với mốc ban đầu, gồm hai tài khoản khách có sẵn. Sau khi dọn, Flyway validate đạt, schema `booking_app` ở V8 và đã áp dụng hết migration trong bản nghiệm thu.
+
+## Kiểm tra bản demo trên Render
+
+Ngày 22/12/2026, [bản triển khai](https://dashboard.render.com/web/srv-dcc2i8rm8hqs73bl6sjg/deploys/dep-dccooj9ksfps73cuvn00) chạy commit [`753958c`](https://github.com/Drista4real/event-ticket-booking/commit/753958ced33e24759c08028030789df98f1359ff) trên `develop`. Sau lần gặp HTTP 502, lần truy cập lại đã khởi động ứng dụng. Spring Boot ghi nhận 92,7 giây khởi động. Trang chủ, `/healthz` và `/api/v1/catalog/events` đều trả HTTP 200. Chưa xác định được nguyên nhân của lần 502 trước đó.
+
+Danh mục ban đầu trả `[]` vì suất công khai cuối cùng đã qua từ ngày 17/12. Đã thêm ba sự kiện mẫu vào Supabase demo, giữ nguyên 7 đơn và 4 vé cũ. Tại thời điểm kiểm tra, API trả 4 suất đang mở, mỗi suất có 12 ghế trống.
+
+| Sự kiện mẫu | Lịch tháng 1/2027 theo giờ Việt Nam |
+|---|---|
+| Workshop làm gốm | 05/01 lúc 19:00 và 21:00 |
+| Đêm nhạc Ánh Dương | 12/01 lúc 19:00 |
+| Hội thảo Thiết kế đô thị | 19/01 lúc 09:00 |
+
+Trên Chromium ở chiều rộng 375 px, trang chủ hiển thị đủ ba sự kiện. Chọn được ghế A01 của workshop lúc 19:00 và nút **Giữ ghế** khả dụng. Lần kiểm tra này dừng trước bước tạo đơn. Khi các suất đã qua, cần xuất bản sự kiện có lịch mới để tiếp tục thử từ trang chủ.

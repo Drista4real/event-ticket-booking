@@ -3,7 +3,7 @@
 - **Nhánh kế hoạch** · `feature/004-shared-demo-plan`
 - **Ngày lập** · 08/12/2026
 - **Căn cứ** · [Đặc tả 004 đã duyệt ở PR #28](spec.md)
-- **Trạng thái** · Kế hoạch chờ duyệt
+- **Trạng thái** · [Đã nghiệm thu và bàn giao](quickstart.md)
 
 ## Tóm tắt
 

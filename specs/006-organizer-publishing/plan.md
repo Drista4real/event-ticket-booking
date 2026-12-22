@@ -1,6 +1,6 @@
 # 006 · Kế hoạch triển khai khu vực người tổ chức
 
-**Chờ duyệt kế hoạch** · 09/12/2026 · `feature/006-organizer-plan`
+**[Đã nghiệm thu](quickstart.md)** · Kế hoạch ngày 09/12/2026 · `feature/006-organizer-plan`
 
 Mai có thể chuẩn bị workshop, tự mở bán và theo dõi số ghế từng suất. Đặc tả đã duyệt yêu cầu giá vé nguyên dương theo VND và chỉ cho xuất bản khi **tất cả** các suất hợp lệ. [Đặc tả 006](spec.md) · [Danh sách task](tasks.md)
 

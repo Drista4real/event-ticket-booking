@@ -1,6 +1,6 @@
 # Đặc tả 002 · Thanh toán đơn giữ ghế
 
-**Nhánh** `feature/002-booking-payment` · **Ngày** 29/11/2026 · **Trạng thái** Bản nháp chờ duyệt
+**Nhánh** `feature/002-booking-payment` · **Ngày** 29/11/2026 · **Trạng thái** [Đã nghiệm thu](quickstart.md)
 
 Khách đã giữ một ghế cần biết cổng thanh toán đã thu tiền chưa và mình đã mua được ghế chưa. Một giao dịch có thể thành công sau khi quyền mua ghế đã hết. Khi đó khách cần thấy cả tình trạng khoản tiền lẫn tình trạng đơn.
 
@@ -61,6 +61,6 @@ Các ca dưới đây độc lập. Linh giữ A01 suất 19:00 từ 18:00:00 đ
 - **SC-03** · Trong AC-03, AC-07 và AC-09, số vé cấp từ kết quả chưa đủ điều kiện bằng 0. Khách khác thử thanh toán hoặc tra đơn của Linh đều bị từ chối và không thấy thông tin thanh toán của Linh.
 - **SC-04** · Với AC-08 và các tình huống biên, số vé của đơn xác nhận luôn bằng 1, kể cả khi khách tải lại trang hoặc cổng gửi lại kết quả. Đơn vị vận hành có thể lần ra từng khoản thu thêm qua mã giao dịch riêng.
 
-## Giả định và phạm vi chờ duyệt
+## Giả định và phạm vi
 
 MVP dùng cổng mô phỏng và mỗi đơn có một ghế của một suất như tính năng 001. Đề xuất cho phép thử lại sau một lần thất bại đã xác minh, trong hạn giữ ban đầu. Với khoản thu muộn hoặc thu thừa, phạm vi 002 dừng ở ghi nhận và thông báo đối soát. Quy trình hoàn tiền, thời hạn hoàn và tích hợp cổng thu tiền thật sẽ được đặc tả riêng. Vé trong 002 chỉ cần đủ thông tin để khách nhận biết quyền mua. Tạo mã QR và soát vé tại cửa thuộc giai đoạn sau.

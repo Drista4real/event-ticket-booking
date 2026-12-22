@@ -3,7 +3,7 @@
 - **Nhánh kế hoạch** · `feature/005-mobile-booking-plan`
 - **Ngày lập** · 09/12/2026
 - **Căn cứ** · [Đặc tả 005 đã duyệt](spec.md) · [Sáu màn hình](mobile-mockups.md)
-- **Trạng thái** · Chờ duyệt
+- **Trạng thái** · [Đã nghiệm thu](quickstart.md)
 
 ## Tóm tắt
 

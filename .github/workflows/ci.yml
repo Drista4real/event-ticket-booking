@@ -73,3 +73,8 @@ jobs:
         run: npm run test:unit
       - name: Build frontend
         run: npm run build
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright end-to-end tests
+        timeout-minutes: 10
+        run: npm run test:e2e -- --forbid-only

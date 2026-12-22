@@ -1,6 +1,6 @@
 # 007 · Kế hoạch triển khai quản trị sự kiện
 
-**Chờ duyệt kế hoạch** · 09/12/2026 · `feature/007-admin-events-plan`
+**[Đã nghiệm thu](quickstart.md)** · Kế hoạch ngày 09/12/2026 · `feature/007-admin-events-plan`
 
 Admin tìm đúng workshop của Mai giữa hai sự kiện trùng tên, xem ghế theo giờ và ngừng bán khi cần. Sau khi quyết định có hiệu lực, Minh mở trang chọn ghế cũ sẽ được báo đã ngừng bán. Lan đã có đơn thì vẫn có thể thanh toán trong hạn ban đầu. [Đặc tả đã duyệt](spec.md) · [Danh sách task](tasks.md)
 

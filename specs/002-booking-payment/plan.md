@@ -1,6 +1,6 @@
 # Kế hoạch 002 · Thanh toán đơn giữ ghế
 
-**Chờ duyệt kế hoạch** · Nhánh tài liệu `feature/002-payment-plan` · Cơ sở nghiệp vụ là [đặc tả 002](spec.md) đã duyệt trong [PR #7](https://github.com/Drista4real/event-ticket-booking/pull/7).
+**[Đã nghiệm thu](quickstart.md)** · Nhánh tài liệu `feature/002-payment-plan` · Cơ sở nghiệp vụ là [đặc tả 002](spec.md) đã duyệt trong [PR #7](https://github.com/Drista4real/event-ticket-booking/pull/7).
 
 ## Mục tiêu và phạm vi
 
