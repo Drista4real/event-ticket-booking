@@ -334,7 +334,7 @@ it('clears a seat choice restored after sign-in when the current inventory retur
     resume={{ eventName: 'Hòa nhạc', sessionId: 'early', startsAt, seatId: 's1', seatNumber: 'A01',
       price: '150000.50', currency: 'VND' }} />)
   await screen.findByRole('heading', {name: 'Sự kiện đã ngừng bán'})
-  expect(handled).toHaveBeenCalledOnce()
+  await waitFor(() => expect(handled).toHaveBeenCalledOnce())
   expect(fetcher.mock.calls.some(([url]) => url.endsWith('/holds'))).toBe(false)
   expect(screen.queryByRole('button', {name: 'Giữ ghế'})).toBeNull()
 })
