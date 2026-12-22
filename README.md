@@ -18,7 +18,15 @@ Nếu demo vừa khởi động, chờ tối đa hai phút rồi kiểm tra [tr�
 
 Chọn lại ghế để bỏ chọn. Nếu có ghế vừa đổi giá hoặc bị người khác giữ, cả yêu cầu sẽ bị từ chối. Xem lại nhóm ghế trước khi gửi lại. Khi hết hạn, cả nhóm được trả về kho ghế.
 
-Xem [đặc tả 010](specs/010-multi-seat-booking/spec.md) và [hướng dẫn kiểm tra, nâng cấp V12](specs/010-multi-seat-booking/quickstart.md). Áp dụng V12 trước khi chạy phiên bản này trên demo.
+Xem [đặc tả 010](specs/010-multi-seat-booking/spec.md) và [hướng dẫn kiểm tra, nâng cấp V12](specs/010-multi-seat-booking/quickstart.md).
+
+## Vé QR và check-in
+
+- Khách vào **Đơn của tôi → Xem vé → Hiện mã QR** tại ghế cần dùng. Giữ kín mã vào cửa. Bản sao cũng có thể được dùng nếu vé chưa qua cửa.
+- Chủ sự kiện đã xuất bản hoặc quản trị viên vào chi tiết sự kiện, chọn **Check-in**, chọn suất rồi mở camera trên HTTPS hoặc localhost. Nếu không dùng được camera, nhập mã vào cửa bên dưới QR. Mã vé hiển thị trên biên nhận là mã tra cứu riêng.
+- Chỉ cho khách qua khi thấy **Được vào cửa**. Mỗi vé được dùng một lần, từ 2 giờ trước đến 2 giờ sau giờ bắt đầu, tính cả hai mốc. Kiểm tra vé cần mạng. Nếu mất phản hồi, kiểm tra lại trước khi cho khách vào.
+
+Xem [đặc tả 011](specs/011-ticket-qr-check-in/spec.md) và [hướng dẫn kiểm thử, nâng cấp V13](specs/011-ticket-qr-check-in/quickstart.md). Chạy Flyway V13 và cấp quyền runtime trước khi triển khai demo.
 
 ## Chạy kiểm thử cục bộ
 

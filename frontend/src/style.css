@@ -153,7 +153,7 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
 .issued-tickets li + li { margin-top: .65rem }
 .ticket-card { overflow-wrap: anywhere; background: #37091a; color: white; box-shadow: var(--shadow) }
 .ticket-card h3 { display: flex; align-items: center; gap: .6rem; margin: 1.2rem 1.25rem .25rem; font-size: 1.45rem }
-.ticket-card svg { color: #ffdf8f; transform: rotate(-15deg) }
+.ticket-card h3 svg { color: #ffdf8f; transform: rotate(-15deg) }
 .ticket-card > time { display: block; margin-inline: 1.25rem; color: #ffe3ed }
 .ticket-card dl {
   display: grid; grid-template-columns: minmax(3rem,auto) minmax(0, 1fr);

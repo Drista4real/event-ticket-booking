@@ -82,6 +82,7 @@
 }
 .admin-sale-status[data-status="OPEN"] { color: var(--success); background: var(--success-light) }
 .admin-sale-status[data-status="CLOSED"] { color: var(--muted); background: var(--paper) }
+.admin-entry { margin-top: 1rem; color: var(--accent) }
 .admin-stats-tools {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,63 @@
+.ticket-entry {
+  padding: 0 1.25rem 1.25rem;
+  background: var(--card);
+  color: var(--ink);
+}
+.ticket-entry button { font-size: .94rem }
+.ticket-entry > button { color: var(--accent) }
+.entry-content {
+  border-top: 1px dashed var(--stroke);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  justify-content: center;
+}
+.entry-content > div { flex: 1 1 16rem; min-width: 0 }
+.entry-qr { display: block; max-width: 100%; height: auto; border-radius: .65rem }
+.entry-value { display: block; font: 1rem/1.5 monospace; margin: .35rem 0 .75rem; user-select: all }
+.entry-content p, .entry-content [role=status]:not(:empty) {
+  display: block;
+  color: var(--muted);
+  font-size: .92rem;
+  margin: .6rem 0 0;
+}
+.entry-used { display: flex; gap: .5rem; align-items: center; font-weight: 700; color: var(--success); margin: 1rem 0 0 }
+body:has(.gate) { background: var(--paper); min-height: 100dvh }
+.gate { max-width: 52rem; margin-inline: auto; overflow-wrap: anywhere }
+.gate-panel { padding: clamp(1rem, 4vw, 2rem); background: var(--card); border-radius: 1.25rem; box-shadow: var(--shadow) }
+.gate label { display: block; font-weight: 700; margin-bottom: .5rem }
+.gate select, .gate input {
+  width: 100%;
+  min-height: 48px;
+  padding: .65rem .8rem;
+  border: 1px solid var(--stroke);
+  border-radius: .65rem;
+  background: var(--card);
+}
+.gate input::placeholder { color: var(--muted); opacity: 1 }
+.gate-window { color: var(--muted); margin: .75rem 0 0; font-size: .94rem }
+.gate-methods, .gate-result, .gate-panel > [role=alert] { margin-top: 1.25rem }
+.gate-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: center }
+.gate-methods button { width: 100% }
+.gate-methods .primary { min-height: 7.5rem; flex-direction: column; gap: .75rem; border-radius: 1rem }
+.gate-methods .primary svg { width: 36px; height: 36px }
+.gate-methods form { min-width: 0 }
+.gate-methods form button { margin-top: .875rem }
+.camera-view { text-align: center }
+.camera-view video { display: block; width: 100%; max-height: 45dvh; background: #111; border-radius: 1rem }
+.camera-view p { color: var(--muted); margin: .5rem 0 }
+.gate-result { text-align: center; padding: 1.5rem 1rem; color: var(--warning); background: var(--warning-light); border-radius: 1rem }
+.gate-result[data-accepted=true] { color: var(--success); background: var(--success-light) }
+.gate-result [role=status] { color: inherit }
+.gate-result svg { margin: 0 auto .75rem }
+.gate-result strong { font-size: 1.2rem }
+@media (max-width: 42rem) {
+  .gate-methods { grid-template-columns: minmax(0, 1fr) }
+  .gate-methods .primary { min-height: 56px; flex-direction: row; border-radius: 2rem }
+  .gate-methods .primary svg { width: 24px; height: 24px }
+  .ticket-entry { padding-inline: 1rem }
+  .ticket-entry > button { width: 100% }
+}

@@ -3,6 +3,7 @@ import type { Access } from '../api/CatalogList'
 import { bookingStatusLabels } from '../bookings/bookingList'
 import { showTime } from '../bookings/format'
 import { checkoutApi, CheckoutError, type BookingStatus, type Summary } from './checkoutApi'
+import { TicketPass } from '../admission/TicketPass'
 import { Ticket } from 'lucide-react'
 
 interface Intent {
@@ -45,8 +46,8 @@ function paymentResult(summary: Summary) {
   return summary.attempts.length ? 'Thanh toán thất bại' : 'Chưa có lần thanh toán'
 }
 
-function CheckoutResult({summary, orderStatus, snapshot, enabled}: {
-  summary: Summary | null, orderStatus: BookingStatus, snapshot: Props['snapshot'], enabled: boolean
+function CheckoutResult({summary, orderStatus, snapshot, enabled, access}: {
+  summary: Summary | null, orderStatus: BookingStatus, snapshot: Props['snapshot'], enabled: boolean, access: Access
 }) {
   return <>
     <div role="status" aria-label="Kết quả thanh toán và đơn">
@@ -73,6 +74,7 @@ function CheckoutResult({summary, orderStatus, snapshot, enabled}: {
             <div><dt>Ghế</dt><dd>{ticket.seatNumber}</dd></div>
             <div><dt>Mã vé</dt><dd><code>{ticket.ticketId}</code></dd></div>
           </dl>
+          <TicketPass access={access} ticketId={ticket.ticketId} seat={ticket.seatNumber} />
         </article>
       </li>)}</ul>
     </section>}
@@ -188,7 +190,7 @@ export function Checkout({ bookingId, userId, token, onUnauthorized, snapshot, o
   return <section className="checkout" aria-label="Thanh toán và vé">
     {error && <p role="alert">{error}</p>}
     {!summary && !error && <p>Đang tải kết quả thanh toán…</p>}
-    <CheckoutResult summary={summary} orderStatus={orderStatus} snapshot={snapshot} enabled={enabled} />
+    <CheckoutResult summary={summary} orderStatus={orderStatus} snapshot={snapshot} enabled={enabled} access={{ token, onUnauthorized }} />
     {action && <button type="button" className="primary" disabled={busy} onClick={() => run.current(intent ?? { key: crypto.randomUUID() })}>
       {actionLabel}
     </button>}

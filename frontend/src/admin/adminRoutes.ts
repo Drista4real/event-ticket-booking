@@ -5,6 +5,6 @@ export function adminEventHref(id: string) {
 }
 
 export function adminRouteFromHash(hash: string) {
-  const match = /^#\/admin(?:\/events\/([a-z\d-]+))?$/i.exec(hash)
-  return match ? { eventId: match[1] } : null
+  const match = /^#\/admin(?:\/events\/([a-z\d-]+)(\/check-in)?)?$/i.exec(hash)
+  return match ? { eventId: match[1], checkIn: Boolean(match[2]) } : null
 }

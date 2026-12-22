@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { AccountProps } from '../account/AccountForms'
 import type { Avatar } from '../account/useAvatar'
-import { adminRouteFromHash } from '../admin/adminRoutes'
+import { adminEventHref, adminRouteFromHash } from '../admin/adminRoutes'
 import type { Access } from '../api/CatalogList'
 import { EventDetails } from '../catalog/Catalog'
 import { Catalog, type Discovery } from '../catalog/Discovery'
-import { organizerRouteFromHash } from '../organizer/organizerApi'
+import { organizerEventHref, organizerRouteFromHash } from '../organizer/organizerApi'
 import { Booking } from './Booking'
 import { MyBookings } from './MyBookings'
 import { bookingHref, bookingIdFromHash, eventRouteFromHash, isAccountHref, myBookingsHref, useBookingHash,
@@ -13,6 +13,7 @@ import { bookingHref, bookingIdFromHash, eventRouteFromHash, isAccountHref, myBo
 
 export type CustomerAccess = Access & { userId: string }
 
+const CheckIn = lazy(() => import('../admission/CheckIn'))
 const SeatStats = lazy(() => import('../organizer/SeatStats'))
 const OrganizerArea = lazy(() => import('../organizer/OrganizerArea').then(m => ({ default: m.OrganizerArea })))
 const Account = lazy(() => import('../account/Account'))
@@ -55,6 +56,14 @@ export function BookingArea({ access, account, onSignIn, resume, onResumeHandled
         <Account {...account} access={access} hash={hash} />
       </Suspense>
     </div>
+  }
+
+  const gate = admin ?? organizer
+  if (access && gate?.checkIn && gate.eventId) {
+    const back = admin ? adminEventHref(gate.eventId) : organizerEventHref(gate.eventId)
+    return <Suspense fallback={<p role="status">Đang mở check-in…</p>}>
+      <CheckIn key={access.userId + ':' + hash} access={access} eventId={gate.eventId} back={back} />
+    </Suspense>
   }
 
   if (access && admin) {

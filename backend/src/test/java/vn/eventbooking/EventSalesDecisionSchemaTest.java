@@ -135,7 +135,9 @@ class EventSalesDecisionSchemaTest {
     @Test
     void upgradesEveryVersionSevenStopWithTheOriginalActorReasonAndInstant() {
         flyway.validate();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("12");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("13");
+        assertThat(jdbc.queryForObject("SELECT entry_code FROM booking_app.tickets WHERE id=?",
+                UUID.class, OLD_TICKET)).isNotNull().isNotEqualTo(OLD_TICKET);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM booking_app.account_avatars", Long.class)).isZero();
         var decisions = jdbc.query("""
                 SELECT event_id, revision, kind, admin_subject, decided_at, reason FROM booking_app.event_sales_decisions
@@ -177,7 +179,8 @@ class EventSalesDecisionSchemaTest {
     @Test
     void keepsSalesHistoryPrivateAndLetsRuntimeReadAndAppend() {
         for (String role : List.of("public_probe", "anon", "authenticated")) {
-            for (String relation : List.of(JOURNAL, CURRENT, "booking_app.event_covers")) {
+            for (String relation : List.of(JOURNAL, CURRENT, "booking_app.event_covers",
+                    "booking_app.ticket_check_ins")) {
                 assertThat(jdbc.queryForObject("""
                         SELECT has_table_privilege(?, ?, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
                             OR has_any_column_privilege(?, ?, 'SELECT, INSERT, UPDATE, REFERENCES')
