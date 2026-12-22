@@ -47,152 +47,157 @@ export function Hero({ events, overlay }: { events: EventCard[]; overlay: boolea
   const title = posterTitle(e.name)
   const style = sun ? 0 : artwork(e.name) === 'moon' ? 2 : 1
   return (
-    <section
-      ref={hero}
-      className={'hero wrap slide' + style + (!auto ? ' paused' : '')}
-      aria-label="Sự kiện nổi bật"
-      aria-roledescription="trình chiếu"
-      onMouseEnter={(e) => {
-        if (window.matchMedia?.('(hover:hover)').matches) setHover(true)
-      }}
-      onMouseLeave={() => setHover(false)}
-      onFocus={(e) => {
-        if (e.target.matches(':focus-visible')) setFocus(true)
-      }}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false)
-      }}
-      onKeyDown={(ev) => {
-        if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
-          ev.preventDefault()
-          const next = jump(i + (ev.key === 'ArrowLeft' ? -1 : 1))
-          if (ev.target instanceof HTMLElement && ev.target.closest('.meter [aria-current]')) {
-            hero.current?.querySelectorAll<HTMLButtonElement>('.meter [aria-current]')[next]?.focus()
-          }
-        }
-      }}
-      onTouchStart={(ev) => {
-        touch.current = ev.touches.length === 1 ? ev.touches[0] : null
-      }}
-      onTouchEnd={(ev) => {
-        if (!touch.current) return
-        let x = touch.current.clientX - ev.changedTouches[0].clientX,
-          y = touch.current.clientY - ev.changedTouches[0].clientY
-        if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(y) * 1.3) jump(i + (x > 0 ? 1 : -1))
-      }}
-    >
-      <div className="scene" key={i}>
+    <div className="hero-stage">
+      <div className="poster-light wrap" key={e.eventId} aria-hidden="true">
         <Cover event={e} banner />
       </div>
-      <div className="sparks" aria-hidden="true">
-        {Array.from({ length: 12 }, (_, n) => (
-          <i
-            key={n}
-            style={{
-              left: 40 + n * 4 + '%',
-              animationDelay: -n * 1.7 + 's',
-              animationDuration: 7 + n * 0.35 + 's',
-            }}
-          />
-        ))}
-      </div>
-      <div className="hero-body" key={'slide' + i} aria-live={auto ? 'off' : 'polite'}>
-        <h2 className={'headline' + (sun ? ' sun-copy' : '')} aria-label={e.name} title={e.name}>
-          {sun ? (
-            <>
-              Đêm nhạc <img className="sun" src={sunTitle} alt="Ánh Dương" />
-            </>
-          ) : title === 'Jazz bên sông' ? (
-            <>
-              Jazz
-              <br />
-              <em>bên sông</em>
-            </>
-          ) : title === 'Lễ hội Trăng Xanh' ? (
-            <>
-              Lễ hội
-              <br />
-              <em>Trăng Xanh</em>
-            </>
-          ) : (
-            title
-          )}
-        </h2>
-        <div className="facts">
-          {when && (
-            <>
-              <span>
-                <CalendarDays size={18} />
-                {date.format(when)}
-              </span>
-              <b />
-              <span>
-                <Clock3 size={18} />
-                {time.format(when)}
-              </span>
-            </>
-          )}
-          {e.location && (
-            <>
-              <b />
-              <span>
-                <MapPin size={18} />
-                <span className="venue">{e.location}</span>
-              </span>
-            </>
-          )}
+      <section
+        ref={hero}
+        className={'hero wrap slide' + style + (!auto ? ' paused' : '')}
+        aria-label="Sự kiện nổi bật"
+        aria-roledescription="trình chiếu"
+        onMouseEnter={(e) => {
+          if (window.matchMedia?.('(hover:hover)').matches) setHover(true)
+        }}
+        onMouseLeave={() => setHover(false)}
+        onFocus={(e) => {
+          if (e.target.matches(':focus-visible')) setFocus(true)
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false)
+        }}
+        onKeyDown={(ev) => {
+          if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+            ev.preventDefault()
+            const next = jump(i + (ev.key === 'ArrowLeft' ? -1 : 1))
+            if (ev.target instanceof HTMLElement && ev.target.closest('.meter [aria-current]')) {
+              hero.current?.querySelectorAll<HTMLButtonElement>('.meter [aria-current]')[next]?.focus()
+            }
+          }
+        }}
+        onTouchStart={(ev) => {
+          touch.current = ev.touches.length === 1 ? ev.touches[0] : null
+        }}
+        onTouchEnd={(ev) => {
+          if (!touch.current) return
+          let x = touch.current.clientX - ev.changedTouches[0].clientX,
+            y = touch.current.clientY - ev.changedTouches[0].clientY
+          if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(y) * 1.3) jump(i + (x > 0 ? 1 : -1))
+        }}
+      >
+        <div className="scene" key={i}>
+          <Cover event={e} banner />
         </div>
-        <div className="hero-actions">
-          <a className="btn white" href={eventHref(e.eventId)}>
-            Xem sự kiện <ArrowRight size={20} />
-          </a>
-          {e.priceFrom != null && <strong>Từ {money(e.priceFrom, 'đ')}</strong>}
-        </div>
-      </div>
-      {slides.length > 1 && (
-        <>
-          <div className="meter">
-            <button
-              hidden={!motion()}
-              className="play"
-              aria-label={auto ? 'Tạm dừng trình chiếu' : 'Phát trình chiếu'}
-              onClick={() => {
-                setAuto(!auto)
-                setFocus(false)
-                setHover(false)
+        <div className="sparks" aria-hidden="true">
+          {Array.from({ length: 12 }, (_, n) => (
+            <i
+              key={n}
+              style={{
+                left: 40 + n * 4 + '%',
+                animationDelay: -n * 1.7 + 's',
+                animationDuration: 7 + n * 0.35 + 's',
               }}
-            >
-              {auto ? <Pause size={15} /> : <Play size={15} />}
-            </button>
-            {slides.map((n, k) => (
+            />
+          ))}
+        </div>
+        <div className="hero-body" key={'slide' + i} aria-live={auto ? 'off' : 'polite'}>
+          <h2 className={'headline' + (sun ? ' sun-copy' : '')} aria-label={e.name} title={e.name}>
+            {sun ? (
+              <>
+                Đêm nhạc <img className="sun" src={sunTitle} alt="Ánh Dương" />
+              </>
+            ) : title === 'Jazz bên sông' ? (
+              <>
+                Jazz
+                <br />
+                <em>bên sông</em>
+              </>
+            ) : title === 'Lễ hội Trăng Xanh' ? (
+              <>
+                Lễ hội
+                <br />
+                <em>Trăng Xanh</em>
+              </>
+            ) : (
+              title
+            )}
+          </h2>
+          <div className="facts">
+            {when && (
+              <>
+                <span>
+                  <CalendarDays size={18} />
+                  {date.format(when)}
+                </span>
+                <b />
+                <span>
+                  <Clock3 size={18} />
+                  {time.format(when)}
+                </span>
+              </>
+            )}
+            {e.location && (
+              <>
+                <b />
+                <span>
+                  <MapPin size={18} />
+                  <span className="venue">{e.location}</span>
+                </span>
+              </>
+            )}
+          </div>
+          <div className="hero-actions">
+            <a className="btn white" href={eventHref(e.eventId)}>
+              Xem sự kiện <ArrowRight size={20} />
+            </a>
+            {e.priceFrom != null && <strong>Từ {money(e.priceFrom, 'đ')}</strong>}
+          </div>
+        </div>
+        {slides.length > 1 && (
+          <>
+            <div className="meter">
               <button
-                key={n.eventId}
-                aria-label={'Chuyển đến ' + n.name}
-                aria-current={k === i}
-                tabIndex={k === i ? 0 : -1}
-                onClick={() => jump(k)}
+                hidden={!motion()}
+                className="play"
+                aria-label={auto ? 'Tạm dừng trình chiếu' : 'Phát trình chiếu'}
+                onClick={() => {
+                  setAuto(!auto)
+                  setFocus(false)
+                  setHover(false)
+                }}
               >
-                <i>
-                  {k === i && (
-                    <u
-                      style={{ animationPlayState: playing ? 'running' : 'paused' }}
-                      onAnimationEnd={() => jump(i + 1)}
-                    />
-                  )}
-                </i>
+                {auto ? <Pause size={15} /> : <Play size={15} />}
               </button>
-            ))}
-          </div>
-          <div className="arrows">
-            <button className="circle" aria-label="Sự kiện trước" onClick={() => jump(i - 1)}>
-              <ChevronLeft />
-            </button>
-            <button className="circle" aria-label="Sự kiện tiếp theo" onClick={() => jump(i + 1)}>
-              <ChevronRight />
-            </button>
-          </div>
-        </>
-      )}
-    </section>
+              {slides.map((n, k) => (
+                <button
+                  key={n.eventId}
+                  aria-label={'Chuyển đến ' + n.name}
+                  aria-current={k === i}
+                  tabIndex={k === i ? 0 : -1}
+                  onClick={() => jump(k)}
+                >
+                  <i>
+                    {k === i && (
+                      <u
+                        style={{ animationPlayState: playing ? 'running' : 'paused' }}
+                        onAnimationEnd={() => jump(i + 1)}
+                      />
+                    )}
+                  </i>
+                </button>
+              ))}
+            </div>
+            <div className="arrows">
+              <button className="circle" aria-label="Sự kiện trước" onClick={() => jump(i - 1)}>
+                <ChevronLeft />
+              </button>
+              <button className="circle" aria-label="Sự kiện tiếp theo" onClick={() => jump(i + 1)}>
+                <ChevronRight />
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
   )
 }

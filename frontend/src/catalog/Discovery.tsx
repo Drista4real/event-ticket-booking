@@ -610,12 +610,13 @@ function Results({ events, discovery: d, update, account, query }: {
       },
       { rootMargin: '0px 0px 40px' }
     )
-    document.querySelectorAll('.gplus .show:not(.appear)').forEach((el) => {
+    const targets = '.catalog-home :is(.show, .feature, #events.show .event):not(.appear)'
+    document.querySelectorAll(targets).forEach((el) => {
       el.classList.add('observed')
       observer.observe(el)
     })
     return () => observer.disconnect()
-  }, [full, events])
+  }, [full, events, all, filterKey, matches.length])
   function apply(next: Discovery) {
     update({ ...next, overlay: undefined, savedCount: count })
     scrollToSection('events')

@@ -170,6 +170,34 @@ test('shows every public date, links to its exact session and saves favorites on
  await expect(page.getByRole('list',{name:'Danh sách sự kiện'}).getByRole('link')).toHaveCount(1)
 })
 
+test('both themes use the active poster, honor pause and reveal cards on scroll', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await visit(page)
+  const backdrop = () => page.locator('.gplus').evaluate(el => {
+    const style = getComputedStyle(el, '::before')
+    return { gradient: style.backgroundImage, motion: style.animationPlayState }
+  })
+  const light = await backdrop()
+  expect(light.gradient).toContain('radial-gradient')
+  await page.getByRole('button', { name: 'Tạm dừng trình chiếu' }).click()
+  await expect.poll(async () => (await backdrop()).motion).toBe('paused')
+  const glow = page.locator('.poster-light .cover')
+  await expect(glow).toHaveAttribute('data-art', 'concert')
+  await page.getByRole('button', { name: 'Sự kiện tiếp theo' }).click()
+  await expect(glow).toHaveAttribute('data-art', 'city')
+  await page.getByRole('button', { name: 'Chuyển sang giao diện tối' }).click()
+  await expect.poll(async () => (await backdrop()).gradient).not.toBe(light.gradient)
+  await page.getByRole('button', { name: 'Phát trình chiếu' }).click()
+  await expect.poll(async () => (await backdrop()).motion).toBe('running')
+  const cards = page.getByRole('list', { name: 'Danh sách sự kiện' }).getByRole('listitem')
+  await expect(cards.first()).toHaveCSS('animation-name', 'none')
+  await cards.first().scrollIntoViewIfNeeded()
+  await expect(page.locator('.home-header')).toHaveCSS('backdrop-filter', /blur/)
+  await expect(cards.first()).toHaveCSS('animation-name', 'enter')
+  await expect(cards.nth(1)).not.toHaveCSS('animation-delay', '0s')
+})
+
 test('reduced motion keeps the carousel manual and the long-title layout usable',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.setViewportSize({width:390,height:844})
@@ -177,6 +205,8 @@ test('reduced motion keeps the carousel manual and the long-title layout usable'
  await page.route('**/api/v1/catalog/events',r=>r.fulfill({json:[{...events[0],name:title,location:'Hà Nội '.repeat(25)},events[2],events[3]]}))
  await page.goto('/')
  const hero=page.getByRole('region',{name:'Sự kiện nổi bật'})
+ await expect(page.locator('.poster-light')).toHaveCSS('animation-name', 'none')
+ expect(await page.locator('.gplus').evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('none')
  await expect(hero.getByRole('link')).toHaveAttribute('href','#/events/workshop')
  await expect(hero.getByRole('button',{name:/trình chiếu/})).toHaveCount(0)
  await hero.getByRole('link').press('ArrowRight')

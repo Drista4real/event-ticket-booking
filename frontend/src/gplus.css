@@ -688,16 +688,6 @@
   isolation: isolate;
   transition: translate 0.32s var(--ease);
   min-width: 0;
-  animation: enter 0.45s var(--ease) both;
-}
-.gplus .event:nth-child(4n + 2) {
-  animation-delay: 0.045s;
-}
-.gplus .event:nth-child(4n + 3) {
-  animation-delay: 0.09s;
-}
-.gplus .event:nth-child(4n + 4) {
-  animation-delay: 0.135s;
 }
 .gplus .cardbutton {
   display: flex;
@@ -1847,13 +1837,8 @@ html:has(dialog[open]) {
   .gplus .categories button:hover i {
     transform: translateY(-4px) rotate(-10deg);
   }
-  .gplus .event:hover {
-    translate: 0 -3px;
-  }
-  .gplus .cardbutton:hover .art,
-  .gplus .feature:hover .art,
-  .gplus .placegrid button:hover .art {
-    transform: scale(1.065);
+  .gplus .cardbutton:hover, .gplus .feature:hover {
+    box-shadow: 0 14px 28px -6px var(--lift), 0 3px 7px #21093e17;
   }
   .gplus .cardbutton:hover .tear svg,
   .gplus .feature:hover svg,
@@ -2646,7 +2631,7 @@ html:has(dialog[open]) {
   .gplus .account {
     position: relative;
     z-index: 1;
-    background: var(--card);
+    background: linear-gradient(var(--card) 22px, transparent 135px);
     border-radius: 24px 24px 0 0;
     margin-top: -22px;
     padding: 8px max(22px, 5.6vw) calc(9px + env(safe-area-inset-bottom));
@@ -3267,7 +3252,11 @@ html:has(dialog[open]) {
   background: var(--card);
 }
 .gplus :is(.section, .show, #upcoming) {
-  scroll-margin-top: 98px;
+  scroll-margin-top: 108px;
+}
+/* Keep the scroll target stationary while the individual tiles slide in. */
+.gplus #events.show {
+  transform: none;
 }
 .gplus .show:not(.observed) {
   opacity: 1;
@@ -3379,7 +3368,7 @@ html:has(dialog[open]) {
     gap: 3px;
   }
   .gplus :is(.section, .show, #upcoming) {
-    scroll-margin-top: 115px;
+    scroll-margin-top: 136px;
   }
   .gplus .hero .facts > span:last-child svg {
     display: none;
@@ -3487,7 +3476,6 @@ html:has(dialog[open]) {
 .gplus .catalog-home:has(.search-results) {
   min-height: calc(100dvh - 85px);
   padding-block: clamp(20px,3vw,44px) 64px;
-  background: linear-gradient(170deg, color-mix(in srgb, var(--accent) 6%, var(--page)), var(--page) 360px);
 }
 .gplus .section.search-results:first-child {
   margin-top: 0;
@@ -3555,10 +3543,35 @@ html:has(dialog[open]) {
 .gplus .search-results .empty button {
   margin-top: 10px;
 }
-.gplus .search-results .event {
-  animation: none;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .gplus .event:hover, .gplus .feature:hover {
+    translate: 0 -5px;
+  }
+  .gplus .cardbutton:hover .art,
+  .gplus .feature:hover .art,
+  .gplus .placegrid button:hover .art {
+    transform: scale(1.065);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .gplus .feature {
+    transition: translate .32s var(--ease), box-shadow .25s;
+  }
+  .gplus :is(.feature, #events.show .event).appear {
+    animation: enter .5s var(--ease) var(--reveal-delay, 0s) backwards;
+  }
+  .gplus :is(.feature, #events.show .event).appear:nth-child(4n + 2) {
+    --reveal-delay: .07s;
+  }
+  .gplus :is(.feature, #events.show .event).appear:nth-child(4n + 3) {
+    --reveal-delay: .14s;
+  }
+  .gplus #events.show .event.appear:nth-child(4n) {
+    --reveal-delay: .21s;
+  }
+  .gplus :is(.feature, #events.show .event).appear:focus-within {
+    animation-delay: -.5s;
+  }
   .gplus .search-results {
     animation: search-in .22s var(--ease);
   }
