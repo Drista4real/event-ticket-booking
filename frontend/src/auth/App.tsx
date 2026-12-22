@@ -109,6 +109,9 @@ export function App({ client }: { client: SupabaseClient }) {
   }
 
   const organizerRoute = organizerRouteFromHash(hash)
+  const adminPage = hash === adminHref || hash.startsWith(adminHref + '/')
+  const bookingLayout = organizerRoute || adminPage ? undefined : 'buyer-page'
+  const pageLayout = isAccountHref(hash) ? 'account-page' : bookingLayout
   const signingIn = isAuthPage(hash) || needsSignIn(hash) || organizerRoute !== null
   const waitingForSession =
     signingIn && (busy || session === undefined || (session && isAuthPage(hash) && hash !== resetHref))
@@ -182,7 +185,7 @@ export function App({ client }: { client: SupabaseClient }) {
       </main>
     )
   return (
-    <div className={home ? 'gplus' : isAccountHref(hash) ? 'account-page' : undefined}>
+    <div className={home ? 'gplus' : pageLayout}>
       <header className={home ? 'home-header' + (compact ? ' compact' : '') : undefined}>
         <div className={home ? 'wrap gbar' : 'bar'}>
           {home ? (
@@ -209,7 +212,7 @@ export function App({ client }: { client: SupabaseClient }) {
                 <a
                   className="account-link"
                   href={adminHref}
-                  aria-current={hash === adminHref || hash.startsWith(adminHref + '/') ? 'page' : undefined}
+                  aria-current={adminPage ? 'page' : undefined}
                 >
                   Quản trị sự kiện
                 </a>
@@ -230,7 +233,6 @@ export function App({ client }: { client: SupabaseClient }) {
                 aria-current={isAccountHref(hash) ? 'page' : undefined}
               >
                 <span aria-hidden="true">{avatar.src ? <img src={avatar.src} alt="" /> : initials(session.user)}</span>
-                <span>Tài khoản</span>
               </a>
             </nav>
           )}

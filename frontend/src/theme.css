@@ -66,3 +66,99 @@ button.theme-button:hover, .gplus button.theme-button:hover { background: var(--
     from { opacity: .25; transform: rotate(-45deg) scale(.75) }
   }
 }
+
+/* Keep the moving backdrop behind the customer pages and out of the staff tools. */
+.gplus, .account-page, .buyer-page {
+  --blush: #ffc6dc;
+  --iris: #d4c3ff;
+  --sky: #bde9ff;
+  --beam: #ffffff75;
+  --glow: .3;
+  --lift: #53289b35;
+  --muted: #514e61;
+  --accent: #b20438;
+  isolation: isolate;
+  min-height: 100dvh;
+  background-color: #f6eefa;
+}
+[data-theme=dark] :is(.gplus, .account-page, .buyer-page) {
+  --blush: #551939;
+  --iris: #392469;
+  --sky: #123458;
+  --beam: #ac99ff16;
+  --glow: .58;
+  --lift: #9970ff47;
+  --muted: #d4cfe2;
+  --accent: #ff99b8;
+  background-color: #161426;
+}
+:is(.gplus, .account-page, .buyer-page)::before {
+  content: '';
+  position: fixed;
+  inset: -12%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 67% at 74% 0%, transparent 91%, var(--beam) 99.8%, transparent 100%),
+    radial-gradient(ellipse 87% 61% at 19% 120%, transparent 84%, var(--beam) 99.8%, transparent 100%),
+    radial-gradient(ellipse 48% 67% at 20% 15%, var(--blush), transparent 95%),
+    radial-gradient(ellipse 42% 53% at 90% 24%, var(--sky), transparent),
+    radial-gradient(ellipse 63% 59% at 67% 83%, var(--iris), transparent),
+    radial-gradient(ellipse 45% 50% at 8% 91%, var(--sky), transparent);
+}
+:is(.account-page, .buyer-page) > header {
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+}
+.gplus header.home-header {
+  background: transparent;
+}
+.gplus header.home-header.compact {
+  background: var(--page);
+  box-shadow: 0 6px 24px #1d0b4112;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .gplus header.home-header.compact {
+    background: color-mix(in srgb, var(--page) 78%, transparent);
+    backdrop-filter: blur(20px) saturate(135%);
+  }
+}
+.gplus .hero-stage {
+  position: relative;
+}
+.gplus .poster-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--glow);
+  filter: blur(clamp(28px, 4vw, 64px)) saturate(1.7);
+}
+[data-theme=dark] .poster-light {
+  mix-blend-mode: screen;
+}
+.gplus .hero {
+  box-shadow: 0 12px 32px #160b3824;
+}
+.gplus .categories {
+  border-bottom-color: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.gplus, .account-page, .buyer-page)::before {
+    animation: stage-lights 16s ease-in-out infinite alternate;
+  }
+  .gplus:has(.hero.paused, dialog[open])::before {
+    animation-play-state: paused;
+  }
+  .gplus .poster-light {
+    animation: light-up .85s ease-out;
+  }
+  @keyframes stage-lights {
+    0% { transform: translate(-6%, -5%) }
+    50% { transform: translate(2%, 5%) scale(1.06) }
+    100% { transform: translate(7%, -3%) }
+  }
+  @keyframes light-up {
+    from { opacity: 0 }
+  }
+}
