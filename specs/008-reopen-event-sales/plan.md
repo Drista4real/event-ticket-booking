@@ -1,6 +1,6 @@
 # 008 · Kế hoạch mở bán lại sự kiện
 
-**Chờ duyệt kế hoạch** · 09/12/2026 · Nền `develop` tại `0d47faa`. [Đặc tả đã duyệt](spec.md) · [Task theo mốc](tasks.md)
+**Đã hoàn thành 4 mốc** · Kế hoạch ngày 09/12/2026 trên nền `develop` tại `0d47faa`. [Đặc tả đã duyệt](spec.md) · [Task theo mốc](tasks.md) · [Nghiệm thu trên Supabase dev](quickstart.md#nghiệm-thu-supabase-dev-t023)
 
 Khi workshop của Mai được mở lại, Minh dùng đúng đường dẫn cũ để đặt ghế trống ở suất còn bán. Nếu Lan đang giữ A01, đơn của Lan tiếp tục theo giá và hạn ghi trên đơn. Việc mở lại tác động đến quyền nhận lượt giữ mới của sự kiện.
 

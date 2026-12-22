@@ -1,6 +1,6 @@
 # 006 · Người tổ chức tự xuất bản sự kiện
 
-**Chờ duyệt** · 09/12/2026 · `feature/006-organizer-publishing`
+**[Đã nghiệm thu](quickstart.md)** · Đặc tả ngày 09/12/2026 · `feature/006-organizer-publishing`
 
 Người tổ chức đăng nhập bằng tài khoản được cấp sẵn, vào **Sự kiện của tôi**, chuẩn bị lịch và giá vé rồi tự xuất bản. Khách thấy sự kiện trên trang chủ và đặt ghế qua luồng 005. Người tổ chức theo dõi được từng suất còn bao nhiêu ghế.
 

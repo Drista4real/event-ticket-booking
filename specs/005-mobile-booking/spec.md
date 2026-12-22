@@ -1,6 +1,6 @@
 # 005 · Đặt vé dễ dùng trên điện thoại
 
-**Chờ duyệt** · 09/12/2026 · `feature/005-mobile-booking`
+**[Đã nghiệm thu](quickstart.md)** · Đặc tả ngày 09/12/2026 · `feature/005-mobile-booking`
 
 Khách mở trang chủ để xem các sự kiện sắp tới như buổi hòa nhạc, workshop và hội thảo. Khách có thể đăng nhập ngay hoặc xem sự kiện rồi chọn giờ và ghế trước. Hệ thống yêu cầu đăng nhập để giữ ghế. Sau khi đặt, khách biết mình còn bao lâu để thanh toán và có thể tìm lại vé trong **Đơn của tôi**.
 

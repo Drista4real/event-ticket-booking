@@ -2,7 +2,7 @@
 
 - **Nhánh đặc tả** · `feature/004-shared-demo-spec`
 - **Ngày tạo** · 08/12/2026
-- **Trạng thái** · Bản nháp chờ duyệt
+- **Trạng thái** · [Đã nghiệm thu và bàn giao](quickstart.md)
 
 Lan và Minh nhận cùng một đường dẫn để tự dùng thử ứng dụng đặt vé qua trình duyệt. Đây là chặng 4 của [lộ trình MVP](../../docs/mvp-roadmap.md), tiếp nối [luồng web đã nghiệm thu ở 003](../003-web-booking/quickstart.md#kết-quả-nghiệm-thu).
 
