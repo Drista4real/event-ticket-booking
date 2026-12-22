@@ -8,6 +8,7 @@ COPY frontend/ ./
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
 ARG VITE_ENABLE_MOCK_CHECKOUT=true
+ARG VITE_ENABLE_GOOGLE_AUTH=false
 RUN node <<'JS'
 const url = URL.parse(process.env.VITE_SUPABASE_URL ?? '')
 const local = url?.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)

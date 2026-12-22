@@ -86,3 +86,41 @@ test('opens mobile search, matches Vietnamese without accents and clears empty f
   await expect(field).toBeHidden()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+
+test('shows every public date, links to its exact session and saves favorites on this device', async ({page})=>{
+ const card={...events[0],location:'Xưởng gốm, Hà Nội',sessions:[
+  {sessionId:'early',startsAt:events[0].nextStartsAt},
+  {sessionId:'next',startsAt:'2027-02-07T12:00:00Z'}
+ ]}
+ await page.route('**/api/v1/catalog/events',r=>r.fulfill({json:[card]}))
+ await page.goto('/')
+ await page.getByRole('button',{name:'Lưu Workshop làm gốm'}).click()
+ await page.reload()
+ await page.getByRole('button',{name:'Đã lưu',exact:true}).click()
+ await expect(page.getByRole('dialog').getByRole('link')).toHaveAttribute('href','#/events/workshop')
+ await page.keyboard.press('Escape')
+ await expect(page.getByRole('button',{name:'Đã lưu',exact:true})).toBeFocused()
+ await page.getByRole('button',{name:'Xem ngày 07/02/2027'}).click()
+ await expect(page.getByRole('link',{name:'19:00',exact:true})).toHaveAttribute('href','#/events/workshop/sessions/next')
+ await page.getByRole('button',{name:'Cuối tuần'}).click()
+ await expect(page.getByRole('list',{name:'Danh sách sự kiện'})).toContainText('Tháng 2')
+ await page.keyboard.press('/')
+ const input=page.getByRole('searchbox')
+ await expect(input).toBeFocused()
+ await input.fill('ha noi')
+ await expect(page.getByRole('list',{name:'Danh sách sự kiện'}).getByRole('link')).toHaveCount(1)
+})
+
+test('reduced motion keeps the carousel manual and the long-title layout usable',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await page.setViewportSize({width:390,height:844})
+ const title='Hội thảo '+ 'ĐôThị'.repeat(30)
+ await page.route('**/api/v1/catalog/events',r=>r.fulfill({json:[{...events[0],name:title,location:'Hà Nội '.repeat(25)},events[2],events[3]]}))
+ await page.goto('/')
+ const hero=page.getByRole('region',{name:'Sự kiện nổi bật'})
+ await expect(hero.getByRole('link')).toHaveAttribute('href','#/events/workshop')
+ await expect(hero.getByRole('button',{name:/trình chiếu/})).toHaveCount(0)
+ await hero.getByRole('link').press('ArrowRight')
+ await expect(hero.getByRole('link')).toHaveAttribute('href','#/events/talk')
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
+})

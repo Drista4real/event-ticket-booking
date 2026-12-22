@@ -1,205 +1,870 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Brush, CalendarDays, ChevronDown, Clock3,
-  LayoutGrid, List, Mic, Music, Search, Ticket, X } from 'lucide-react'
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Drama,
+  Film,
+  Heart,
+  LayoutGrid,
+  List,
+  MapPin,
+  Mic2,
+  Music2,
+  Palette,
+  Search,
+  SlidersHorizontal,
+  Ticket,
+  Trophy,
+  X,
+  Check,
+} from 'lucide-react'
 import { CatalogResource, readList, readResource } from '../api/CatalogList'
-import { eventHref } from '../bookings/bookingLinks'
-import sunTitle from '../assets/sun-title.webp'
+import { eventHref, eventSessionHref } from '../bookings/bookingLinks'
 import { money } from '../bookings/format'
 import { artwork, category, Cover, date, posterTitle, searchable, time, type EventCard } from './EventArt'
+import { Hero } from './Hero'
+import { About, scrollToSection } from './About'
 import './discovery.css'
 
-export interface Discovery { query: string; calendar: boolean }
+type Overlay = 'city' | 'category' | 'saved'
+export interface Discovery {
+  query: string
+  calendar: boolean
+  city?: string
+  genre?: string
+  weekend?: boolean
+  month?: string
+  day?: string
+  overlay?: Overlay
+  savedCount?: number
+}
+type Controls = { discovery: Discovery; update: (next: Discovery) => void }
 const initial: Discovery = { query: '', calendar: false }
-
-export function CatalogTools({ discovery, update }: { discovery: Discovery; update: (next: Discovery) => void }) {
-  const [expanded, expand] = useState(false)
-  const field = useRef<HTMLInputElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  function close() {
-    update({ ...discovery, query: '' })
-    expand(false)
-    if (trigger.current?.offsetWidth) trigger.current.focus()
-    else field.current?.focus()
-  }
-  useEffect(() => { if (expanded) field.current?.focus() }, [expanded])
-  return <>
-    <button className="open-search" ref={trigger} aria-label="Tìm sự kiện" aria-expanded={expanded}
-      onClick={() => expanded ? close() : expand(true)}><Search /></button>
-    <form role="search" className="catalog-search" data-expanded={expanded}
-      onSubmit={e => { e.preventDefault(); document.getElementById('upcoming')?.focus() }}>
-      <Search aria-hidden="true" />
-      <input type="search" aria-label="Tìm sự kiện" ref={field} placeholder="Tìm sự kiện"
-        value={discovery.query} onChange={e => update({ ...discovery, query: e.target.value })}
-        onKeyDown={e => { if (e.key === 'Escape') close() }} />
-      {(expanded || discovery.query) && <button type="button" onClick={close} aria-label="Xóa tìm kiếm"><X /></button>}
-    </form>
-    <button className="calendar-toggle" aria-label="Lịch sự kiện" aria-pressed={discovery.calendar}
-      onClick={() => update({ ...discovery, calendar: !discovery.calendar })}>
-      <CalendarDays /><span>Lịch sự kiện</span>
-    </button>
-  </>
-}
-
-function Spotlight({ events }: { events: EventCard[] }) {
-  const [index, select] = useState(() => Math.max(0, events.findIndex(e => artwork(e.name) === 'live')))
-  const event = events[index]
-  const touch = useRef<{x: number; y: number} | null>(null)
-  const when = event.nextStartsAt && new Date(event.nextStartsAt)
-  function cycle(delta: number) { select(i => (i + delta + events.length) % events.length) }
-  return <section className="spotlight" aria-label="Sự kiện nổi bật"
-    onTouchStart={e => { const t = e.touches[0]; touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null }}
-    onTouchEnd={e => {
-      if (!touch.current) return
-      const t = e.changedTouches[0]
-      const dx = t.clientX - touch.current.x
-      if (Math.abs(dx) > Math.max(50, Math.abs(t.clientY - touch.current.y))) cycle(dx > 0 ? -1 : 1)
-      touch.current = null
-    }}>
-    <Cover event={event} banner key={event.eventId} />
-    <div className="spotlight-copy" aria-live="polite" aria-atomic="true">
-      {artwork(event.name) === 'live'
-        ? <p className="show-title">Đêm nhạc <img src={sunTitle} alt="Ánh Dương" width="1280" height="427" /></p>
-        : <p className="show-title">{posterTitle(event.name)}</p>}
-      <div className="show-info">
-        {when && <><span><CalendarDays />{date.format(when)}</span><span><Clock3 />{time.format(when)}</span></>}
-        {event.priceFrom != null && <span>Từ {money(event.priceFrom, 'đ')}</span>}
-      </div>
-      <a href={eventHref(event.eventId)} className="show-link">Xem sự kiện <ArrowRight /></a>
-    </div>
-    {events.length > 1 && <>
-      <div className="slides">{events.map((e, i) =>
-        <button key={e.eventId} onClick={() => select(i)} aria-label={'Trang ' + (i + 1) + ' trong ' + events.length}
-          aria-pressed={i === index} />)}</div>
-      <div className="slide-arrows">
-        <button aria-label="Sự kiện trước" onClick={() => cycle(-1)}><ArrowLeft /></button>
-        <button aria-label="Sự kiện tiếp theo" onClick={() => cycle(1)}><ArrowRight /></button>
-      </div>
-    </>}
-  </section>
-}
-
 const categories = [
-  ['Tất cả', LayoutGrid], ['Âm nhạc', Music], ['Workshop', Brush], ['Hội thảo', Mic], ['Khác', Ticket],
+  ['Tất cả', LayoutGrid, '#f1f2f5'],
+  ['Âm nhạc', Music2, '#ffe1ea'],
+  ['Workshop', Palette, '#ffe9bf'],
+  ['Thể thao', Trophy, '#d9f3d1'],
+  ['Nghệ thuật', Drama, '#e6dbff'],
+  ['Hội thảo', Mic2, '#d9ecff'],
+  ['Điện ảnh', Film, '#ffded2'],
+  ['Khác', Ticket, '#eeeef2'],
 ] as const
-
-interface Schedule {
-  eventId: string
-  sessions: { startsAt: string }[]
+const cities = ['Hà Nội', 'TP. HCM', 'Đà Nẵng']
+function cityOf(event: EventCard) {
+  const place = searchable(event.location ?? '')
+  if (/\bha noi\b/.test(place)) return cities[0]
+  if (/\b(ho chi minh|tp\.?\s*hcm|sai gon|hcm)\b/.test(place)) return cities[1]
+  if (/\bda nang\b/.test(place)) return cities[2]
+  return ''
+}
+const dayName = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'Asia/Ho_Chi_Minh' })
+function localDay(iso: string) {
+  return date.format(new Date(iso))
+}
+function displayMonth(stamp: string) {
+  return 'Tháng ' + Number(stamp.slice(0, 2)) + ', ' + stamp.slice(3)
+}
+function weekday(stamp: string) {
+  const result = dayName.format(new Date(stamp.split('/').reverse().join('-') + 'T05:00Z'))
+  return result[0].toUpperCase() + result.slice(1)
+}
+function href(e: EventCard) {
+  return eventHref(e.eventId)
 }
 
-// The list endpoint only includes the next start. Enrich just the three
-// featured tickets from public schedules without blocking or refetching on filter changes.
-function useFeaturedTimes(events: EventCard[]) {
-  const [times, setTimes] = useState<Record<string, string>>({})
+export function CatalogTools({ discovery: d, update }: Controls) {
+  const [expanded, expand] = useState(false)
+  const field = useRef<HTMLInputElement>(null),
+    trigger = useRef<HTMLButtonElement>(null)
+  function close() {
+    update({ ...d, query: '' })
+    expand(false)
+    requestAnimationFrame(() => trigger.current?.focus())
+  }
   useEffect(() => {
-    const request = new AbortController()
-    async function supplement(event: EventCard) {
-      if (!event.nextStartsAt) return
-      const next = new Date(event.nextStartsAt)
-      try {
-        const schedule = await readResource<Schedule>('/catalog/events/' + encodeURIComponent(event.eventId), {}, request.signal)
-        if (request.signal.aborted || schedule?.eventId !== event.eventId) return
-        const sameDay = schedule.sessions.map(s => new Date(s.startsAt))
-          .filter(start => start >= next && date.format(start) === date.format(next))
-          .sort((a, b) => a.getTime() - b.getTime())
-        const hours = [...new Set(sameDay.map(start => time.format(start)))]
-        if (hours.length > 1 && hours[0] === time.format(next)) {
-          setTimes(previous => ({ ...previous, [event.eventId]: hours.slice(0, 2).join(' · ') }))
-        }
-      } catch {
-        // A missing or unavailable schedule leaves the catalog's own time intact.
+    function shortcut(event: KeyboardEvent) {
+      if (
+        event.key === '/' &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !d.overlay &&
+        !(event.target instanceof HTMLInputElement)
+      ) {
+        event.preventDefault()
+        expand(true)
       }
     }
-    for (const event of events.slice(0, 3)) void supplement(event)
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [d.overlay])
+  useEffect(() => {
+    if (expanded) field.current?.focus()
+  }, [expanded])
+  return (
+    <>
+      <button className="citybtn" onClick={() => update({ ...d, overlay: 'city' })}>
+        <MapPin size={18} />
+        {d.city || 'Toàn quốc'}
+        <ChevronDown size={15} />
+      </button>
+      <button
+        ref={trigger}
+        className="search"
+        onClick={() => (expanded ? close() : expand(true))}
+        aria-label="Tìm sự kiện"
+        aria-expanded={expanded}
+      >
+        <Search size={21} />
+        <span>{d.query || 'Tìm sự kiện, địa điểm...'}</span>
+        <kbd>/</kbd>
+      </button>
+      {expanded && (
+        <form
+          role="search"
+          className="find search-pop"
+          onSubmit={(e) => {
+            e.preventDefault()
+            expand(false)
+            scrollToSection('upcoming')
+          }}
+        >
+          <Search size={20} />
+          <input
+            ref={field}
+            aria-label="Tìm sự kiện"
+            type="search"
+            placeholder="Tìm sự kiện, địa điểm..."
+            value={d.query}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                close()
+              }
+            }}
+            onChange={(e) => {
+              update({ ...d, query: e.target.value })
+              document.documentElement.scrollTop = 0
+            }}
+          />
+          <button className="circle" type="button" onClick={close} aria-label="Xóa tìm kiếm">
+            <X />
+          </button>
+        </form>
+      )}
+      <button
+        className="calbtn"
+        aria-label="Lịch sự kiện"
+        aria-pressed={d.calendar}
+        onClick={() => {
+          expand(false)
+          update({ ...d, calendar: !d.calendar, day: '' })
+          document.documentElement.scrollTop = 0
+        }}
+      >
+        <CalendarDays size={21} />
+        <span>Lịch sự kiện</span>
+      </button>
+      <button className="savebtn" aria-label="Đã lưu" onClick={() => update({ ...d, overlay: 'saved' })}>
+        <Heart size={21} />
+        {!!d.savedCount && <b>{d.savedCount}</b>}
+      </button>
+    </>
+  )
+}
+
+type Slot = { startsAt: string; sessionId?: string }
+type Row = { event: EventCard; genre: string; city: string; slots: Slot[]; stamp: string }
+function makeRow(event: EventCard, slots: Slot[]): Row {
+  const stamp = event.nextStartsAt ? localDay(event.nextStartsAt) : ''
+  return {
+    event,
+    city: cityOf(event),
+    genre: category(event.name),
+    stamp,
+    slots: slots.length ? slots : event.nextStartsAt ? [{ startsAt: event.nextStartsAt }] : [],
+  }
+}
+
+// Older servers only return the next start. Keep requests bounded during a rolling upgrade.
+function useSchedules(events: EventCard[]) {
+  const [extra, setExtra] = useState<Record<string, Slot[]>>({})
+  useEffect(() => {
+    const request = new AbortController()
+    for (const event of events.slice(0, 3)) {
+      if (event.sessions || !event.nextStartsAt) continue
+      void readResource<EventCard>('/catalog/events/' + encodeURIComponent(event.eventId), {}, request.signal)
+        .then((schedule) => {
+          if (!request.signal.aborted && schedule?.eventId === event.eventId && schedule.sessions?.length) {
+            const times = schedule.sessions
+              .filter((s) => Date.parse(s.startsAt) >= Date.parse(event.nextStartsAt!))
+              .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+            if (times.length) setExtra((prev) => ({ ...prev, [event.eventId]: times }))
+          }
+        })
+        .catch(() => {
+          /* Keep the catalog time when a detail is unavailable. */
+        })
+    }
     return () => request.abort()
   }, [events])
-  return times
+  return events.map((e) => makeRow(e, e.sessions ?? extra[e.eventId] ?? []))
 }
 
-function EventTile({ event, hours }: { event: EventCard; hours?: string }) {
-  const when = event.nextStartsAt && new Date(event.nextStartsAt)
-  const [day, month] = when ? date.format(when).split('/') : []
-  return <a className="event-card" href={eventHref(event.eventId)}>
-    <div className="poster">
-      <Cover event={event} />
-      {when && <time className="day" dateTime={event.nextStartsAt!} aria-label={date.format(when)}>
-        <b>{day}</b>Tháng {Number(month)}</time>}
+function Categories({ rows, genre, choose }: { rows: Row[]; genre?: string; choose: (name: string) => void }) {
+  const items = categories.filter(([name]) => name !== 'Khác' || rows.some((r) => r.genre === name))
+  return (
+    <div
+      role="toolbar"
+      className="wrap categories"
+      aria-label="Loại sự kiện"
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        event.preventDefault()
+        const buttons = Array.from(event.currentTarget.querySelectorAll('button'))
+        const i = buttons.indexOf(event.target as HTMLButtonElement)
+        buttons[(i + buttons.length + (event.key === 'ArrowRight' ? 1 : -1)) % buttons.length]?.focus()
+      }}
+    >
+      {items.map(([name, Icon, color]) => {
+        const active = (genre || 'Tất cả') === name
+        return (
+          <button
+            key={name}
+            className={active ? 'chosen' : ''}
+            aria-pressed={active}
+            tabIndex={active ? 0 : -1}
+            onClick={() => choose(name)}
+          >
+            <i style={{ backgroundColor: color }}>
+              <Icon size={23} />
+            </i>
+            {name}
+          </button>
+        )
+      })}
     </div>
-    <div className="ticket-info">
-      <h2 title={event.name} aria-label={event.name}>{posterTitle(event.name)}</h2>
-      {when && <div className="ticket-time"><Clock3 />{hours ?? time.format(when)}</div>}
-      <div className="tear-line">
-        {event.priceFrom != null && <strong>Từ {money(event.priceFrom, 'đ')}</strong>}
-        <ArrowUpRight />
+  )
+}
+
+function Featured({ rows, reset }: { rows: Row[]; reset: () => void }) {
+  if (rows.length < 3) return null
+  const favorites = ['jazz', 'ballet', 'run']
+  const picks = [...rows]
+    .sort(
+      (a, b) =>
+        (favorites.includes(artwork(b.event.name)) ? 1 : 0) - (favorites.includes(artwork(a.event.name)) ? 1 : 0)
+    )
+    .slice(0, 3)
+  if (favorites.every((name) => picks.some((r) => artwork(r.event.name) === name)))
+    picks.sort((a, b) => favorites.indexOf(artwork(a.event.name)) - favorites.indexOf(artwork(b.event.name)))
+  const month = picks[0].stamp.slice(3)
+  return (
+    <section className="wrap featured show">
+      <div className="sectop">
+        <h2>
+          {month && picks.every((r) => r.stamp.endsWith(month))
+            ? 'Tiêu điểm tháng ' + Number(month.slice(0, 2))
+            : 'Sự kiện tiêu điểm'}
+        </h2>
+        <button className="textbtn" onClick={reset}>
+          Tất cả sự kiện <ArrowUpRight size={18} />
+        </button>
       </div>
-    </div>
-  </a>
+      <div className="features">
+        {picks.map(({ event: e, stamp, city }, i) => (
+          <button
+            key={e.eventId}
+            className={'feature f' + i}
+            onClick={() => {
+              window.location.hash = href(e)
+            }}
+          >
+            <Cover event={e} />
+            <div>
+              <span>
+                {stamp.slice(0, 5)}
+                {city && ' · ' + city}
+              </span>
+              <h3>
+                {artwork(e.name) === 'jazz' ? (
+                  <>
+                    Jazz
+                    <br />
+                    bên sông
+                  </>
+                ) : artwork(e.name) === 'ballet' ? (
+                  <>
+                    Ballet
+                    <br />
+                    Mùa hoa nở
+                  </>
+                ) : (
+                  posterTitle(e.name)
+                )}
+              </h3>
+              <span className="smallmore">
+                {e.priceFrom != null && rows.length > 3 ? 'Từ ' + money(e.priceFrom, 'đ') : 'Xem chi tiết'}
+                <ArrowUpRight size={19} />
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
 }
 
-function Results({ events, discovery, resetDiscovery }: {
-  events: EventCard[]; discovery: Discovery; resetDiscovery?: () => void
+function EventTile({ row, mini, saved, toggle }: { row: Row; mini: boolean; saved: boolean; toggle: () => void }) {
+  const { event: e, stamp, slots, city } = row
+  const hours = [
+    ...new Set(slots.filter((s) => localDay(s.startsAt) === stamp).map((s) => time.format(new Date(s.startsAt)))),
+  ].slice(0, 2)
+  return (
+    <li className={'event' + (mini ? ' mini' : '')}>
+      <a className="cardbutton" href={href(e)}>
+        <div className="poster">
+          <Cover event={e} />
+          {stamp && (
+            <span className="stamp">
+              {stamp.slice(0, 2)}
+              <small>Tháng {Number(stamp.slice(3, 5))}</small>
+            </span>
+          )}
+        </div>
+        <div className="desc">
+          {stamp && (
+            <span className="miniDate">
+              {weekday(stamp)}, {stamp.slice(0, 5)}
+            </span>
+          )}
+          <h3 title={e.name} aria-label={e.name}>
+            {posterTitle(e.name)}
+          </h3>
+          {!!hours.length && (
+            <span className="line">
+              <Clock3 size={16} />
+              {hours.join(' · ')}
+            </span>
+          )}
+          {e.location && (
+            <span className="line">
+              <MapPin size={16} />
+              <span>{city || e.location}</span>
+            </span>
+          )}
+          <div className="tear">
+            {e.priceFrom != null && <strong>Từ {money(e.priceFrom, 'đ')}</strong>}
+            <ArrowUpRight size={21} />
+          </div>
+        </div>
+      </a>
+      <button
+        className={'circle like ' + (saved ? 'hit' : '')}
+        onClick={toggle}
+        aria-label={(saved ? 'Bỏ lưu ' : 'Lưu ') + e.name}
+        aria-pressed={saved}
+      >
+        <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
+      </button>
+    </li>
+  )
+}
+
+function Schedule({ rows }: { rows: Row[] }) {
+  const [selected, pick] = useState('')
+  const strip = useRef<HTMLDivElement>(null)
+  const days = [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>
+    a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join(''))
+  )
+  if (!days.length) return null
+  const day = days.includes(selected) ? selected : days[0]
+  function step(delta: number) {
+    const i = (days.indexOf(day) + delta + days.length) % days.length
+    pick(days[i])
+    strip.current?.children[i].scrollIntoView({
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    })
+  }
+  return (
+    <section className="schedule section show" id="lich">
+      <div className="wrap">
+        <div className="sectop">
+          <h2>Lịch sự kiện</h2>
+          <div className="navdays">
+            <b>{displayMonth(day.slice(3))}</b>
+            {days.length > 1 && (
+              <>
+                <button className="circle outline" aria-label="Ngày trước" onClick={() => step(-1)}>
+                  <ChevronLeft size={20} />
+                </button>
+                <button className="circle outline" aria-label="Ngày tiếp theo" onClick={() => step(1)}>
+                  <ChevronRight size={20} />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="dates" ref={strip}>
+          {days.map((d) => (
+            <button
+              aria-label={'Xem ngày ' + d}
+              key={d}
+              aria-pressed={d === day}
+              className={d === day ? 'picked' : ''}
+              onClick={() => pick(d)}
+            >
+              {weekday(d)}
+              <strong>{d.slice(0, 2)}</strong>
+              <i />
+            </button>
+          ))}
+        </div>
+        {rows.map(({ event: e, slots }) => {
+          const today = slots.filter((s) => localDay(s.startsAt) === day)
+          return !today.length ? null : (
+            <div className="slotline" key={e.eventId + day}>
+              <div className="thumb">
+                <Cover event={e} />
+              </div>
+              <div>
+                <h3>{posterTitle(e.name)}</h3>
+                {e.location && (
+                  <span className="line">
+                    <MapPin size={17} />
+                    {e.location}
+                  </span>
+                )}
+              </div>
+              <div className="slots">
+                {today.map((s) => (
+                  <a
+                    className="pill"
+                    key={s.sessionId || s.startsAt}
+                    href={s.sessionId ? eventSessionHref(e.eventId, s.sessionId, false) : href(e)}
+                  >
+                    {time.format(new Date(s.startsAt))}
+                    <ArrowUpRight size={17} />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+function Options({
+  rows,
+  d,
+  apply,
+  close,
+  saved,
+  toggle,
+}: {
+  rows: Row[]
+  d: Discovery
+  apply: (next: Discovery) => void
+  close: () => void
+  saved: string[]
+  toggle: (id: string) => void
 }) {
-  const [genre, setGenre] = useState('Tất cả')
-  const [month, setMonth] = useState('')
-  const [day, setDay] = useState('')
-  const [list, setList] = useState(false)
-  const hours = useFeaturedTimes(events)
-  const query = searchable(discovery.query)
-  const rows = events.map(event => {
-    const stamp = event.nextStartsAt ? date.format(new Date(event.nextStartsAt)) : ''
-    return { event, stamp, month: stamp.slice(3), genre: category(event.name) }
-  })
-  const months = [...new Set(rows.map(r => r.month).filter(Boolean))]
-  const inMonth = rows.filter(r => !month || r.month === month)
-  const days = [...new Set(inMonth.map(r => r.stamp).filter(Boolean))]
-  const matches = inMonth.filter(r => (genre === 'Tất cả' || r.genre === genre) &&
-    (!discovery.calendar || !day || r.stamp === day) && searchable(r.event.name).includes(query))
-  const agenda = discovery.calendar
-  const featured = events.slice(0, 3)
-  const singleMonth = months.length === 1 && rows.every(row => row.month)
-  return <>
-    {!agenda && !query && <Spotlight events={featured} />}
-    <div className="catalog-heading">
-      <h1 tabIndex={-1} id="upcoming">{agenda ? 'Lịch sự kiện' : 'Sự kiện sắp tới'}</h1>
-      {months.length > 0 && <label className="month-select">
-        <CalendarDays />
-        <select aria-label="Tháng diễn ra" value={singleMonth ? months[0] : month}
-          onChange={e => { setMonth(e.target.value); setDay('') }}>
-          {!singleMonth && <option value="">Tất cả tháng</option>}
-          {months.map(m => <option key={m} value={m}>Tháng {Number(m.slice(0, 2))}, {m.slice(3)}</option>)}
-        </select>
-        <ChevronDown />
-      </label>}
-      {!agenda && <div className="view-controls">
-        <button aria-label="Dạng lưới" aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid /></button>
-        <button aria-label="Dạng danh sách" aria-pressed={list} onClick={() => setList(true)}><List /></button>
-      </div>}
-    </div>
-    {agenda && <div className="date-strip">
-      <button aria-pressed={!day} onClick={() => setDay('')}>Tất cả ngày</button>
-      {days.map(d => <button key={d} aria-pressed={day === d} onClick={() => setDay(d)}>{d}</button>)}
-    </div>}
-    <div className="genres" role="group" aria-label="Loại sự kiện">
-      {categories.map(([label, Icon]) => (label !== 'Khác' || rows.some(r => r.genre === label)) &&
-        <button key={label} aria-pressed={genre === label} onClick={() => setGenre(label)}><Icon />{label}</button>)}
-    </div>
-    {matches.length ? <ul className="event-grid" data-list={list || agenda} aria-label="Danh sách sự kiện">
-      {matches.map(({ event }) => <li key={event.eventId}><EventTile event={event} hours={hours[event.eventId]} /></li>)}
-    </ul> : <div className="empty"><p role="status">Không tìm thấy sự kiện phù hợp.</p>
-      <button className="secondary" onClick={() => {
-        setMonth(''); setDay(''); setGenre('Tất cả'); resetDiscovery?.()
-      }}>Xóa bộ lọc</button>
-    </div>}
-  </>
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const previous = document.activeElement
+    const modal = dialog.current
+    modal?.showModal()
+    return () => {
+      modal?.close()
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
+  const isCity = d.overlay === 'city'
+  const options = isCity ? ['Toàn quốc', ...cities] : categories.map((c) => c[0])
+  const chosen = isCity ? d.city : d.genre
+  const favorites = rows.filter((r) => saved.includes(r.event.eventId))
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="options-title"
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close()
+      }}
+    >
+      <div className="panel">
+        <div className="inside">
+          <h2 id="options-title">
+            {d.overlay === 'saved' ? 'Sự kiện đã lưu' : isCity ? 'Chọn thành phố' : 'Danh mục'}
+          </h2>
+          <button className="circle close-modal" aria-label="Đóng" onClick={close}>
+            <X />
+          </button>
+          {d.overlay === 'saved' ? (
+            <>
+              <p>
+                {favorites.length
+                  ? 'Đã lưu trên trình duyệt này.'
+                  : 'Bạn chưa lưu sự kiện nào. Bấm biểu tượng trái tim trên thẻ sự kiện để lưu.'}
+              </p>
+              {favorites.map(({ event, stamp }) => (
+                <div className="result" key={event.eventId}>
+                  <a href={href(event)}>
+                    <div className="resultpic">
+                      <Cover event={event} />
+                    </div>
+                    <div>
+                      <b>{event.name}</b>
+                      <span>{stamp}</span>
+                    </div>
+                  </a>
+                  <button
+                    className="circle like hit"
+                    aria-label={'Bỏ lưu ' + event.name}
+                    onClick={() => toggle(event.eventId)}
+                  >
+                    <Heart fill="currentColor" size={19} />
+                  </button>
+                </div>
+              ))}
+            </>
+          ) : (
+            <div className="options">
+              {options.map((label, i) => (
+                <button key={label} onClick={() => apply({ ...d, [isCity ? 'city' : 'genre']: i ? label : '' })}>
+                  {isCity ? <MapPin /> : <Ticket />}
+                  {label}
+                  {(chosen || options[0]) === label && <Check />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </dialog>
+  )
 }
 
-export function Catalog({ discovery = initial, resetDiscovery }: { discovery?: Discovery; resetDiscovery?: () => void }) {
-  return <section className="catalog-home">
-    <CatalogResource<EventCard[]> path="/catalog/events" noun="sự kiện" read={readList<EventCard>}>
-      {events => events.length
-        ? <Results events={events} discovery={discovery} resetDiscovery={resetDiscovery} />
-        : <div className="empty"><CalendarDays /><h1 tabIndex={-1}>Sự kiện sắp tới</h1>
-          <p role="status">Chưa có sự kiện sắp tới.</p></div>}
-    </CatalogResource>
-  </section>
+function Results({ events, discovery: d, update, account }: { events: EventCard[]; account?: string } & Controls) {
+  const [list, setList] = useState(false),
+    [all, setAll] = useState(false)
+  const storageKey = 'saved-events:' + (account || 'guest')
+  const [saved, setSaved] = useState<string[]>(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
+      return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []
+    } catch {
+      return []
+    }
+  })
+  const rows = useSchedules(events)
+  const count = rows.filter((r) => saved.includes(r.event.eventId)).length
+  useEffect(() => {
+    if (count !== (d.savedCount ?? 0)) update({ ...d, savedCount: count })
+  }, [d, count, update])
+  function toggle(id: string) {
+    const next = saved.includes(id) ? saved.filter((s) => s !== id) : [...saved, id]
+    setSaved(next)
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next))
+    } catch {
+      /* Private browsing can restrict storage. */
+    }
+  }
+  const query = searchable(d.query)
+  const active = !!(query || d.city || d.genre || d.month || d.weekend || d.day)
+  const days = [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>
+    a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join(''))
+  )
+  const months = [...new Set(days.map((day) => day.slice(3)))]
+  const matches = rows.flatMap((r) => {
+    if ((d.city && d.city !== r.city) || (d.genre && d.genre !== r.genre)) return []
+    if (
+      !searchable(
+        [
+          r.event.name,
+          r.genre,
+          r.city,
+          r.event.location,
+          r.city === cities[1] ? 'tphcm ho chi minh sai gon' : '',
+        ].join(' ')
+      ).includes(query)
+    )
+      return []
+    const slots = r.slots.filter((slot) => {
+      const day = localDay(slot.startsAt)
+      return (
+        (!d.month || day.slice(3) === d.month) &&
+        (!d.day || day === d.day) &&
+        (!d.weekend || [0, 6].includes(new Date(day.split('/').reverse().join('-') + 'T05:00Z').getUTCDay()))
+      )
+    })
+    if (!slots.length && (d.month || d.day || d.weekend)) return []
+    return [{ ...r, slots, stamp: slots.length ? localDay(slots[0].startsAt) : r.stamp }]
+  })
+  const filterKey = [query, d.genre, d.city, d.weekend, d.day, d.month, d.calendar].join(':')
+  useEffect(() => {
+    setAll(false)
+  }, [filterKey])
+  const full = events.length > 0 && !query && !d.calendar
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting) {
+            entry.target.classList.add('appear')
+            observer.unobserve(entry.target)
+          }
+      },
+      { rootMargin: '0px 0px 40px' }
+    )
+    document.querySelectorAll('.gplus .show:not(.appear)').forEach((el) => {
+      el.classList.add('observed')
+      observer.observe(el)
+    })
+    return () => observer.disconnect()
+  }, [full, events])
+  function apply(next: Discovery) {
+    update({ ...next, overlay: undefined, savedCount: count })
+    scrollToSection('events')
+  }
+  function reset() {
+    apply(initial)
+  }
+  if (!events.length)
+    return (
+      <>
+        <div id="events" className="empty">
+          <CalendarDays />
+          <h1 tabIndex={-1}>Sự kiện sắp tới</h1>
+          <p role="status">Chưa có sự kiện sắp tới.</p>
+        </div>
+        {d.overlay && (
+          <Options
+            rows={rows}
+            d={d}
+            apply={apply}
+            saved={saved}
+            toggle={toggle}
+            close={() => update({ ...d, overlay: undefined })}
+          />
+        )}
+      </>
+    )
+  const categoriesBar = (
+    <Categories
+      rows={rows}
+      genre={d.genre}
+      choose={(name) => apply({ ...d, genre: name === 'Tất cả' ? '' : name })}
+    />
+  )
+  const featured =
+    events.length > 3 && ['live', 'jazz', 'moon'].every((id) => events.some((e) => artwork(e.name) === id))
+      ? ['live', 'jazz', 'moon'].map((id) => events.find((e) => artwork(e.name) === id)!)
+      : events
+  return (
+    <>
+      {full && (
+        <>
+          <Hero events={featured} overlay={!!d.overlay} />
+          {categoriesBar}
+          <Featured rows={rows} reset={reset} />
+        </>
+      )}
+      <section id="events" className={'wrap section' + (full ? ' show' : '')}>
+        <div className="sectop">
+          <h1 id="upcoming" tabIndex={-1}>
+            {d.calendar ? 'Lịch sự kiện' : 'Sự kiện sắp tới'}
+          </h1>
+          {!d.calendar && (
+            <div className="switch">
+              <button aria-label="Dạng lưới" aria-pressed={!list} onClick={() => setList(false)}>
+                <LayoutGrid size={20} />
+              </button>
+              <button aria-label="Dạng danh sách" aria-pressed={list} onClick={() => setList(true)}>
+                <List size={20} />
+              </button>
+            </div>
+          )}
+        </div>
+        {!full && categoriesBar}
+        <div className="filters">
+          <button
+            className={'pill ' + (d.genre ? 'on' : '')}
+            onClick={() => update({ ...d, overlay: 'category' })}
+            aria-label="Lọc theo danh mục"
+          >
+            <SlidersHorizontal size={17} />
+            {d.genre || 'Danh mục'}
+            <ChevronDown size={14} />
+          </button>
+          <button
+            className={'pill ' + (d.city ? 'on' : '')}
+            onClick={() => update({ ...d, overlay: 'city' })}
+            aria-label="Lọc theo thành phố"
+          >
+            <MapPin size={17} />
+            {d.city || 'Toàn quốc'}
+            <ChevronDown size={14} />
+          </button>
+          <button
+            className="pill"
+            aria-pressed={!!d.weekend}
+            onClick={() => update({ ...d, weekend: !d.weekend })}
+          >
+            <CalendarDays size={17} />
+            Cuối tuần
+          </button>
+          {months.length > 1 && (
+            <label className="pill">
+              <select
+                aria-label="Tháng diễn ra"
+                value={d.month || ''}
+                onChange={(e) => update({ ...d, month: e.target.value, day: '' })}
+              >
+                <option value="">Tất cả tháng</option>
+                {months.map((m) => (
+                  <option key={m} value={m}>
+                    {displayMonth(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {query && (
+            <button className="pill on" onClick={() => update({ ...d, query: '' })}>
+              {d.query}
+              <X size={16} />
+            </button>
+          )}
+          {active && (
+            <button className="clear" onClick={reset}>
+              Xóa bộ lọc
+            </button>
+          )}
+        </div>
+        {d.calendar && (
+          <div className="filters">
+            <button className="pill" aria-pressed={!d.day} onClick={() => update({ ...d, day: '' })}>
+              Tất cả ngày
+            </button>
+            {days
+              .filter((day) => !d.month || day.endsWith(d.month))
+              .map((day) => (
+                <button
+                  key={day}
+                  className="pill"
+                  aria-pressed={d.day === day}
+                  onClick={() => update({ ...d, day })}
+                >
+                  {day}
+                </button>
+              ))}
+          </div>
+        )}
+        <ul
+          className={'catalog ' + (list || d.calendar ? 'list' : '')}
+          aria-label="Danh sách sự kiện"
+          key={filterKey + list}
+        >
+          {matches.slice(0, all || d.calendar ? matches.length : 8).map((r) => (
+            <EventTile
+              key={r.event.eventId}
+              row={r}
+              mini={list || d.calendar}
+              saved={saved.includes(r.event.eventId)}
+              toggle={() => toggle(r.event.eventId)}
+            />
+          ))}
+        </ul>
+        {!matches.length && (
+          <div className="empty">
+            <Search />
+            <p role="status">Không tìm thấy sự kiện phù hợp.</p>
+          </div>
+        )}
+        {!all && !d.calendar && matches.length > 8 && (
+          <div className="center">
+            <button className="btn outline" onClick={() => setAll(true)}>
+              Xem thêm {matches.length - 8} sự kiện <ChevronDown size={18} />
+            </button>
+          </div>
+        )}
+      </section>
+      {full && (
+        <>
+          <Schedule rows={rows} />
+          <section className="wrap section places show">
+            <div className="sectop">
+              <h2>Khám phá theo thành phố</h2>
+            </div>
+            <div className="placegrid">
+              {cities.map((city, i) => (
+                <button key={city} onClick={() => apply({ ...initial, city })}>
+                  <span className="art location">
+                    <span className="sprite bg-locations" style={{ backgroundPosition: i * 50 + '% 0%' }} />
+                  </span>
+                  <div>
+                    <h3>{city}</h3>
+                    <span>{rows.filter((r) => r.city === city).length} sự kiện</span>
+                  </div>
+                  <i className="circle">
+                    <ArrowUpRight size={22} />
+                  </i>
+                </button>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+      {d.overlay && (
+        <Options
+          rows={rows}
+          d={d}
+          apply={apply}
+          saved={saved}
+          toggle={toggle}
+          close={() => update({ ...d, overlay: undefined })}
+        />
+      )}
+    </>
+  )
+}
+
+export function Catalog({
+  discovery = initial,
+  update = () => {},
+  account,
+}: {
+  discovery?: Discovery
+  update?: Controls['update']
+  account?: string
+}) {
+  return (
+    <section className="catalog-home">
+      <CatalogResource<EventCard[]> path="/catalog/events" noun="sự kiện" read={readList<EventCard>}>
+        {(events) => (
+          <>
+            <Results events={events} discovery={discovery} update={update} account={account} />
+            <About
+              signedIn={!!account}
+              reset={() => {
+                update(initial)
+                scrollToSection('events')
+              }}
+            />
+          </>
+        )}
+      </CatalogResource>
+    </section>
+  )
 }

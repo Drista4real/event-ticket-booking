@@ -18,7 +18,7 @@
   accent-color: var(--accent);
 }
 body { margin: 0 }
-body:has(.organizer, .admin-area, .login) { background: var(--paper); min-height: 100dvh }
+body:has(.organizer, .admin-area) { background: var(--paper); min-height: 100dvh }
 a { color: var(--accent); text-underline-offset: .2em }
 h1, h2, h3 { margin: 0 0 1rem; line-height: 1.22; letter-spacing: -.04em; overflow-wrap: anywhere }
 h1 { font-size: clamp(1.75rem, 3.3vw, 2.8rem); font-weight: 800; margin-bottom: 1.5rem }
@@ -88,21 +88,6 @@ main.home { padding: 0 clamp(.625rem, 1.3vw, 1.2rem) 2.5rem; max-width: 96rem }
   .sign-in-link { font-size: .8rem; margin-left: .15rem; padding-inline: .65rem }
 }
 
-/* Sign in */
-.login {
-  display: grid; grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr);
-  max-width: 62rem; margin: 3vh auto 0; border-radius: 1.4rem; background: white;
-  box-shadow: 0 12px 44px #19121e10; overflow: hidden;
-}
-.login-art { background: #390918 url(./assets/concert.webp) 86% 20% / cover }
-.login-content { padding: clamp(1.5rem,4vw,3.6rem) }
-.login h1 { margin-bottom: 1rem; font-size: clamp(1.75rem,3vw,2.4rem) }
-.login form { margin-top: 1.5rem; display: grid }
-.login label { font-weight: 700; margin-bottom: .35rem }
-.login input {
-  width: 100%; padding: .8rem; margin-bottom: 1.25rem; border: 1px solid var(--stroke); border-radius: .7rem;
-}
-.login .primary { margin-top: .25rem; min-height: 50px }
 .sign-in-choice {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem;
   padding: .85rem 1rem; background: #fff1f4; border-radius: .65rem;
@@ -110,10 +95,6 @@ main.home { padding: 0 clamp(.625rem, 1.3vw, 1.2rem) 2.5rem; max-width: 96rem }
 .sign-in-choice > div { min-width: 0; display: grid; overflow-wrap: anywhere }
 .sign-in-choice :is(time, span) { color: var(--muted); font-size: .875rem }
 .sign-in-choice > div:last-child strong { color: var(--accent) }
-.password-field { position: relative; margin-bottom: 1.25rem }
-.password-field input { padding-inline-end: 4.4rem; margin: 0 }
-.password-toggle { position: absolute; inset: 0 .3rem 0 auto; padding-inline: .7rem; color: var(--accent); font-weight: 700 }
-
 /* Event and seat selection */
 .event-page { max-width: 65rem; margin-inline: auto }
 .detail-intro {
@@ -155,10 +136,6 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
 .seat-actions .primary { grid-column: 2; min-width: 12rem }
 .seat-actions small { grid-column: 2; color: var(--muted); text-align: center }
 @media (max-width: 43rem) {
-  .login { display: block; margin-top: 0 }
-  .login-art { height: min(26vw, 9rem); background-position: 78% 20% }
-  .login-content { padding: 1rem 1.25rem 1.6rem }
-  .login form { margin-top: 1rem }
   .event-page { margin-top: -.9rem }
   .detail-intro { display: block }
   .detail-intro .cover { min-height: 0; aspect-ratio: 1.9 }
@@ -168,7 +145,7 @@ legend { margin-bottom: .85rem; font-weight: 800; font-size: 1.35rem; letter-spa
   .seat-actions p { margin-bottom: .75rem; justify-content: space-between }
   .seat-actions small { display: block; margin-top: .5rem }
 }
-@media (max-height: 32rem) { .login-art { display: none } .login { display: block; max-width: 34rem } }
+
 
 /* Booking, payment and tickets */
 .booking-view, .orders-view { max-width: 54rem; margin-inline: auto }

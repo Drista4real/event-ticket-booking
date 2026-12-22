@@ -32,6 +32,12 @@ class OrganizerCatalogBookingTest extends OrganizerPublishFixture {
         String late = slot(LATE, "12", "180000");
         publish("mai").andExpect(status().isOk());
 
+        mvc.perform(get("/api/v1/catalog/events")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].location").value("Quận 3"))
+                .andExpect(jsonPath("$[0].sessions.length()").value(2))
+                .andExpect(jsonPath("$[0].sessions[0].sessionId").value(early))
+                .andExpect(jsonPath("$[0].sessions[1].sessionId").value(late));
+
         catalog().andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Tự làm một chiếc ly"))
                 .andExpect(jsonPath("$.location").value("Quận 3"))
                 .andExpect(jsonPath("$.priceFrom").value("150000.00"))
