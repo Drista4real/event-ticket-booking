@@ -32,7 +32,7 @@ Nhấn `/` để đưa con trỏ vào ô tìm sự kiện. Có thể nhập tên
 
 Trang web dùng giao diện sáng hoặc tối theo thiết bị cho đến khi người dùng chọn bằng nút mặt trời hoặc mặt trăng. Lựa chọn được lưu trên trình duyệt. Trong **Tài khoản**, người dùng cũng có thể đổi giao diện và đăng xuất.
 
-Nhấn biểu tượng máy ảnh trên thẻ tài khoản để chọn ảnh JPG, PNG hoặc WebP tối đa 5 MB. Trình duyệt cắt hình vuông ở giữa ảnh và cho xem trước khi lưu. Ảnh đã lưu gắn với tài khoản qua [API ảnh đại diện V10](../backend/README.md#ảnh-đại-diện-v10).
+Nhấn biểu tượng máy ảnh trên thẻ tài khoản để chọn ảnh JPG, PNG hoặc WebP tối đa 5 MB. Kéo ảnh, chạm vào điểm muốn đưa vào giữa hoặc dùng phím mũi tên khi khung ảnh có tiêu điểm. Thanh trượt cho phép phóng to từ 100% đến 400%. **Đặt lại** đưa ảnh về giữa ở mức 100%. Khi nhấn **Lưu ảnh**, trình duyệt chỉ gửi phần ảnh vuông 256 × 256 px đến [API ảnh đại diện V10](../backend/README.md#ảnh-đại-diện-v10). Khung tròn cho biết phần sẽ hiển thị trên hồ sơ.
 
 ## Kiểm tra
 
