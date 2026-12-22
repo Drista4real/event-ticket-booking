@@ -207,3 +207,31 @@ it('shows a retryable network failure, a missing event and then an expired sessi
   expect(screen.getByText(/Phiên đăng nhập đã hết hạn/)).toBeDefined()
   expect(fetcher.mock.calls.filter(([path]) => path === detail)).toHaveLength(3)
 })
+
+it('validates the cover file and refuses to overwrite a more recent change', async () => {
+  const saved = { imageUrl: '/old.png', version: null }
+  const write = vi.fn()
+  start('admin', detailHash, (path, token, init) => {
+    if (path === detail) return Response.json({ ...stats(), cover: saved })
+    write(path, token, new Headers(init.headers).get('If-Match'), init.method)
+    return new Response(null, { status: 412 })
+  })
+  const picker = await screen.findByLabelText('Chọn ảnh bìa')
+  const select = (file: File) => fireEvent.change(picker, { target: { files: [file] } })
+  select(new File(['x'], 'bad.gif', { type: 'image/gif' }))
+  expect(screen.getByRole('alert').textContent).toMatch(/JPEG/)
+  select(new File([new Uint8Array(2097153)], 'large.png', { type: 'image/png' }))
+  expect(screen.getByRole('alert').textContent).toMatch(/2 MiB/)
+  expect(write).not.toHaveBeenCalled()
+  const revoke = vi.fn()
+  vi.stubGlobal('URL', class extends URL {
+    static createObjectURL() { return 'blob:preview' }
+    static revokeObjectURL = revoke
+  })
+  select(new File(['image'], 'photo.png', { type: 'image/png' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu ảnh' }))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Ảnh đã thay đổi/)
+  expect(write).toHaveBeenCalledWith(detail + '/cover', 'Bearer admin', '"none"', 'PUT')
+  expect(screen.getByAltText('Ảnh bìa đã lưu').getAttribute('src')).toBe('/old.png')
+  expect(revoke).toHaveBeenCalledWith('blob:preview')
+})

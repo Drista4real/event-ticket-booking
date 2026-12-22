@@ -3,9 +3,11 @@ import { readResource, ResourceRequestError, type Access } from '../api/CatalogL
 import { showTime } from '../bookings/format'
 import { organizerName, sessionTime, type EventDetail, type EventSummary, type SaleStatus } from './adminEvent'
 import { adminEventHref, adminHref } from './adminRoutes'
+import { AdminCover } from './AdminCover'
 import { ReopenSales } from './ReopenSales'
 import { StopSales } from './StopSales'
 import './admin.css'
+import { ArrowUpRight, History, RefreshCw, Search } from 'lucide-react'
 
 const eventsPath = '/admin/events'
 const saleLabels = { OPEN: 'Đang mở bán', CLOSED: 'Đã đóng bán', STOPPED: 'Đã ngừng bán' }
@@ -34,7 +36,10 @@ function useAdminRead<T>(path: string, { token, onUnauthorized }: Access) {
   return {
     state,
     reload: () => setAttempt(value => value + 1),
-    replace: (data: T) => setResult({ request: key, token, value: { status: 'ready', data } }),
+    update: (apply: (current: T) => T) => setResult(current => {
+      if (current?.request !== key || current.token !== token || current.value.status !== 'ready') return current
+      return { ...current, value: { status: 'ready', data: apply(current.value.data) } }
+    }),
   }
 }
 
@@ -75,7 +80,7 @@ function EventList({ access }: AdminProps) {
       <label htmlFor="admin-query">Tên hoặc mã sự kiện</label>
       <div>
         <input type="search" id="admin-query" name="q" autoComplete="off" />
-        <button type="submit" className="primary">Tìm kiếm</button>
+        <button type="submit" className="primary"><Search size={19} />Tìm kiếm</button>
       </div>
     </form>}
     <LoadMessage state={state} retry={reload} />
@@ -84,7 +89,7 @@ function EventList({ access }: AdminProps) {
       <ul className="admin-results">
         {events.map(event => <li key={event.eventId}>
           <div>
-            <a href={adminEventHref(event.eventId)}>{event.name}</a>
+            <a href={adminEventHref(event.eventId)}>{event.name}<ArrowUpRight size={20} /></a>
             <dl className="admin-result-meta">
               <dt>Mã sự kiện</dt><dd><code>{event.eventId}</code></dd>
               <dt>Người tổ chức</dt><dd>{organizerName(event.organizer)}</dd>
@@ -99,7 +104,7 @@ function EventList({ access }: AdminProps) {
 
 function EventDetails({ access, eventId }: { access: Access; eventId: string }) {
   const path = eventsPath + '/' + encodeURIComponent(eventId)
-  const { state, reload, replace } = useAdminRead<EventDetail>(path, access)
+  const { state, reload, update } = useAdminRead<EventDetail>(path, access)
   const heading = useRef<HTMLHeadingElement>(null)
   const historyHeading = useRef<HTMLHeadingElement>(null)
   const historyTitle = useId()
@@ -121,23 +126,25 @@ function EventDetails({ access, eventId }: { access: Access; eventId: string }) 
       <dt>Người tổ chức</dt><dd>{organizerName(event.organizer)}</dd>
       <dt>Tình trạng</dt><dd><SaleBadge status={event.saleStatus} /></dd>
     </dl>}
+    {event?.cover && <AdminCover access={access} path={path + '/cover'} name={event.name} cover={event.cover}
+      onSaved={cover => update(current => ({ ...current, cover }))} reload={reload} />}
     {state.status !== 'error' && <div className="admin-stats-tools">
       <p className="admin-muted" role="status">
         {event && <>Cập nhật lúc <time dateTime={event.asOf}>{showTime.format(new Date(event.asOf))}</time> · Giờ Việt Nam</>}
       </p>
       <button type="button" className="secondary" aria-disabled={state.status === 'loading'}
-        onClick={() => { if (state.status !== 'loading') reload() }}>Làm mới</button>
+        onClick={() => { if (state.status !== 'loading') reload() }}><RefreshCw size={17} />Làm mới</button>
     </div>}
     <LoadMessage state={state} retry={reload} />
     {event && <EventStats sessions={event.sessions} />}
     {notice && <p ref={feedback} role="status" tabIndex={-1}>{notice}</p>}
     {event && <SalesAction key={event.revision} access={access} path={path} event={event} onReadDenied={reload}
       onResolved={(latest, notice) => {
-        replace(latest)
+        update(() => latest)
         setResolution({ token: access.token, notice, stopped: !event.stop && Boolean(latest.stop) })
       }} />}
     {event && <section className="admin-history">
-      <h2 id={historyTitle} ref={historyHeading} tabIndex={-1}>Lịch sử bán vé</h2>
+      <h2 id={historyTitle} ref={historyHeading} tabIndex={-1}><History />Lịch sử bán vé</h2>
       {event.history.length === 0 ? <p>Chưa có lần ngừng hay mở bán lại.</p> :
         <ol aria-labelledby={historyTitle}>
           {event.history.map(decision => <li key={decision.revision}>

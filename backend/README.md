@@ -61,3 +61,18 @@ EXECUTE lookup_payment('charge-b');
 ```
 
 Mỗi dòng là một bằng chứng cần xử lý. `EXTRA_PAYMENT` là khoản thu riêng cho đơn đã xác nhận. `CONFLICTING_RESULT` là thông báo khác nội dung nhưng dùng lại mã giao dịch. Đối chiếu `evidence` với các cột `original_*` để xem sai lệch. `booking_id` trống khi chưa khớp được lần thử và đơn trong bằng chứng. `applied_booking_id` cho biết khoản gốc đã được dùng để xác nhận đơn nào. Gửi lại cùng bằng chứng giữ nguyên số hồ sơ. Việc hoàn tiền thuộc phạm vi đặc tả sau.
+
+## Ảnh bìa sự kiện V9
+
+Trong **Quản trị sự kiện**, chọn sự kiện rồi dùng **Thêm ảnh** hoặc **Thay ảnh**, xem trước và chọn **Lưu ảnh**. Chấp nhận JPEG hoặc PNG tối đa 2 MiB. **Gỡ ảnh** yêu cầu xác nhận. Trang công khai dùng hình mặc định sau khi tải lại. Với ảnh từ đường dẫn bên ngoài, thao tác gỡ chỉ bỏ liên kết.
+
+Admin quản lý ảnh của các sự kiện đã xuất bản, kể cả sự kiện chưa có chủ hoặc đang ngừng bán. Trạng thái bán vé giữ nguyên. Chủ sự kiện vẫn có thể thay ảnh của mình. Bản nháp vẫn thuộc khu vực tổ chức.
+
+Triển khai backend và frontend cùng phiên bản. Trước khi chuyển sang V9, tạm dừng các tiến trình cũ có thể ghi ảnh hoặc xuất bản sự kiện. Flyway chuyển ảnh đã xuất bản vào `booking_app.event_covers`, giữ nguyên mã phiên bản và đường dẫn. Ảnh nháp ở lại `booking_app.organizer_covers`. Khi dùng tài khoản runtime tách biệt với tài khoản migration, cấp thêm các quyền sau cho role backend thực tế sau khi chạy V9.
+
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON booking_app.event_covers TO booking_runtime;
+GRANT DELETE ON booking_app.organizer_covers TO booking_runtime;
+```
+
+Chi tiết sự kiện cho admin trả về `cover.version` và `cover.imageUrl`. Tại `/api/v1/admin/events/{eventId}/cover`, dùng GET kèm `?v={version}` để xem ảnh đã tải lên. PUT nhận trực tiếp dữ liệu ảnh. PUT và DELETE cần header `If-Match` chứa mã phiên bản trong dấu ngoặc kép, hoặc `"none"` khi chưa có phiên bản. Nếu nhận HTTP 412, tải lại chi tiết để kiểm tra ảnh hiện tại trước khi thao tác tiếp.

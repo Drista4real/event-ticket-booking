@@ -1,56 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { CatalogList, CatalogResource, ResourceRequestError, type Access } from '../api/CatalogList'
+import { CalendarDays, MapPin } from 'lucide-react'
+import { CatalogResource, ResourceRequestError, type Access } from '../api/CatalogList'
 import { money } from '../bookings/format'
-import { bookingHref, eventHref, eventsHref, myBookingsHref, type HoldConfirmation, type SetHoldUnresolved, type SignInToHold,
+import { bookingHref, eventsHref, myBookingsHref, type HoldConfirmation, type SetHoldUnresolved, type SignInToHold,
   type UnresolvedHold } from '../bookings/bookingLinks'
+import { Cover, date, time, type EventCard } from './EventArt'
 import { Seats } from './Seats'
 
-interface EventCard {
-  eventId: string
-  name: string
-  nextStartsAt: string | null
-  priceFrom: string | null
-  imageUrl: string | null
-}
 interface Session { sessionId: string, startsAt: string, priceVnd?: string | null }
 interface EventDetail extends EventCard {
   sessions: Session[]
   description?: string | null
   location?: string | null
-}
-
-const date = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric'
-})
-const time = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-})
-
-function EventCover({ url }: { url?: string | null }) {
-  const [failed, setFailed] = useState(false)
-  if (!url || failed) return null
-  return <img className="event-cover" src={url} alt="" onError={() => setFailed(true)} />
-}
-
-function EventTile({ event }: { event: EventCard }) {
-  return <a className="event-card" href={eventHref(event.eventId)}>
-    <EventCover key={event.imageUrl} url={event.imageUrl} />
-    <div className="event-card-content">
-      {event.nextStartsAt && <time dateTime={event.nextStartsAt}>{date.format(new Date(event.nextStartsAt))}</time>}
-      <h2>{event.name}</h2>
-      {event.priceFrom != null && <p>Từ {money(event.priceFrom, '₫')}</p>}
-    </div>
-    <span className="event-arrow" aria-hidden="true">→</span>
-  </a>
-}
-
-export function Catalog() {
-  return <section className="catalog-home">
-    <h1 tabIndex={-1}>Sự kiện sắp tới</h1>
-    <CatalogList<EventCard> path="/catalog/events" noun="sự kiện" empty="Chưa có sự kiện sắp tới.">
-      {events => <ul className="event-grid">{events.map(event => <li key={event.eventId}><EventTile event={event} /></li>)}</ul>}
-    </CatalogList>
-  </section>
 }
 
 interface EventFlow {
@@ -79,9 +40,15 @@ function Show({ event, demo, access, onHeld, onSignIn, resume, onResumeHandled, 
   const prefix = demo ? '/demo/catalog' : '/catalog'
 
   return <section className="event-detail">
-    <h1 ref={heading} tabIndex={-1}>{event.name}</h1>
-    <EventCover key={event.imageUrl} url={event.imageUrl} />
-    {event.location && <p className="event-location"><strong>Địa điểm</strong> {event.location}</p>}
+    <div className="detail-intro">
+      <Cover event={event} banner />
+      <div className="detail-copy">
+        <h1 ref={heading} tabIndex={-1}>{event.name}</h1>
+        {event.nextStartsAt && <p className="event-location"><CalendarDays />{date.format(new Date(event.nextStartsAt))}</p>}
+        {event.location && <p className="event-location"><MapPin /><span>{event.location}</span></p>}
+        {event.priceFrom != null && <strong className="detail-price">Từ {money(event.priceFrom, 'đ')}</strong>}
+      </div>
+    </div>
     {event.description && <p className="event-description">{event.description}</p>}
     {closedSelection && <p role="alert">Suất đã chọn không còn mở bán.</p>}
     {event.sessions.length === 0 ? <p role="status">Sự kiện này chưa có suất mở bán.</p> :
@@ -133,7 +100,7 @@ export function EventDetails({ eventId, ...flow }: EventFlow & { eventId: string
     return <StoppedEvent bookingId={bookingId} canReadOrders={Boolean(flow.access)}
       clearResume={flow.resume ? flow.onResumeHandled : undefined} />
   }
-  return <>
+  return <div className="event-page">
     <a className="catalog-back" href={eventsHref}>‹ Trang chủ</a>
     {stopped ? stoppedView(stopped.bookingId) :
       <CatalogResource<EventDetail> {...(flow.demo ? flow.access : undefined)}
@@ -141,5 +108,5 @@ export function EventDetails({ eventId, ...flow }: EventFlow & { eventId: string
         renderError={error => error instanceof ResourceRequestError && error.status === 410 ? stoppedView() : undefined}>
         {event => <Show event={event} {...flow} onStopped={bookingId => setStopped({ bookingId })} />}
       </CatalogResource>}
-  </>
+  </div>
 }

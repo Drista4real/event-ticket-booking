@@ -7,6 +7,7 @@ import {
   type EventSummary, type OrganizerEvent, type OrganizerEventDetails
 } from './organizerApi'
 import './organizer.css'
+import { CalendarDays, CirclePlus, List } from 'lucide-react'
 
 type OrganizerContent = { events: EventSummary[] } | { event: OrganizerEventDetails }
 type LoadResult = { status: 'loading' } | { status: 'error', error: unknown } | { status: 'ready', content: OrganizerContent }
@@ -69,19 +70,19 @@ export function OrganizerArea({ access, eventId }: { access: Access, eventId?: s
     </>}
     {content && 'events' in content && <div className="organizer-workspace">
       <div className="organizer-panel">
-        <h2>Danh sách sự kiện</h2>
+        <h2><List />Danh sách sự kiện</h2>
         {content.events.length === 0 ? <p>Bạn chưa có sự kiện nào.</p>
           : <ul className="organizer-events">
             {content.events.map(item => <li key={item.id}>
               <a className="route-link" href={organizerEventHref(item.id)}>
-                {item.name}
+                <CalendarDays size={19} />{item.name}
               </a>
-              <span>{item.state === 'DRAFT' ? 'Bản nháp' : 'Đã xuất bản'}</span>
+              <span data-state={item.state}>{item.state === 'DRAFT' ? 'Bản nháp' : 'Đã xuất bản'}</span>
             </li>)}
           </ul>}
       </div>
       <div className="organizer-panel">
-        <h2>Tạo sự kiện</h2>
+        <h2><CirclePlus />Tạo sự kiện</h2>
         <EventForm access={access} path={path} onSaved={onSaved} />
       </div>
     </div>}

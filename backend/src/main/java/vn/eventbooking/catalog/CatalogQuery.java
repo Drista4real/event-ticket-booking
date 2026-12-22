@@ -3,7 +3,6 @@ package vn.eventbooking.catalog;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
-import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -109,10 +108,9 @@ class CatalogQuery {
 
     Cover publicCover(UUID eventId, UUID version) {
         return db.query("""
-                SELECT cover.content_type, cover.content FROM booking_app.organizer_covers cover
-                JOIN booking_app.organizer_events organizer ON organizer.id=cover.event_id
+                SELECT cover.content_type, cover.content FROM booking_app.event_covers cover
                 JOIN booking_app.events e ON e.id=cover.event_id
-                WHERE e.id=? AND e.visibility='PUBLIC' AND organizer.state='PUBLISHED' AND cover.version=?
+                WHERE e.id=? AND e.visibility='PUBLIC' AND cover.version=?
                     AND NOT
                 """ + IS_STOPPED, (row, index) -> new Cover(row.getString("content_type"), row.getBytes("content")),
                 eventId, version)
@@ -171,7 +169,7 @@ class CatalogQuery {
     private static EventCard card(ResultSet row) throws SQLException {
         Timestamp next = row.getTimestamp("next_start");
         return new EventCard(row.getObject("id", UUID.class), row.getString("name"),
-                safeImageUrl(row.getString("image_url")), next == null ? null : next.toInstant(),
+                CoverUrls.safeImageUrl(row.getString("image_url")), next == null ? null : next.toInstant(),
                 row.getBigDecimal("price_from"));
     }
 
@@ -181,21 +179,6 @@ class CatalogQuery {
         }
         if (rows.getBoolean("stopped")) {
             throw new EventSalesStopped();
-        }
-    }
-
-    private static String safeImageUrl(String value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            URI uri = URI.create(value);
-            boolean local = value.startsWith("/") && !value.startsWith("//") && uri.getRawAuthority() == null;
-            boolean secureRemote = "https".equalsIgnoreCase(uri.getScheme())
-                    && uri.getHost() != null && uri.getRawUserInfo() == null;
-            return local || secureRemote ? value : null;
-        } catch (IllegalArgumentException invalidUri) {
-            return null;
         }
     }
 

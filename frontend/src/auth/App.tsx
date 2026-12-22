@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { LogOut } from 'lucide-react'
 import { adminHref } from '../admin/adminRoutes'
 import { BookingArea } from '../bookings/BookingArea'
+import { CatalogTools, type Discovery } from '../catalog/Discovery'
 import { eventsHref, myBookingsHref, needsSignIn, signInHref, signInReturnHref, useBookingHash,
   type HoldConfirmation, type SignInToHold } from '../bookings/bookingLinks'
 import { organizerEventsHref, organizerRouteFromHash } from '../organizer/organizerApi'
@@ -76,25 +78,34 @@ export function App({client}: { client: SupabaseClient }) {
   const waitingForSession = signingIn && (busy || session === undefined || (session && hash === signInHref))
   const access = session && !busy ? { userId: session.user.id, token: session.access_token, onUnauthorized: unauthorized } : undefined
   const capabilities = useCapabilities(access?.token)
+  const home = !hash || hash === eventsHref
+  const [discovery, setDiscovery] = useState<Discovery>({ query: '', calendar: false })
+  const resetDiscovery = useCallback(() => setDiscovery({ query: '', calendar: false }), [])
+  useEffect(() => { if (!home) resetDiscovery() }, [home, resetDiscovery])
 
-  return <><header><div className="bar"><a className="brand" href={eventsHref}>Đặt vé</a>
+  return <><header className={home ? 'home-header' : undefined}><div className="bar">
+    <a className="brand" href={eventsHref} onClick={resetDiscovery}>Đặt vé</a>
+    {home && <CatalogTools discovery={discovery} update={setDiscovery} />}
     {session && !busy && <nav className="bar-actions" aria-label="Tài khoản">
       {capabilities?.canOrganize && <a className="account-link" href={organizerEventsHref}
-        aria-current={hash === organizerEventsHref ? 'page' : undefined}>Sự kiện của tôi</a>}
+        aria-current={organizerRoute ? 'page' : undefined}>Sự kiện của tôi</a>}
       {capabilities?.canAdmin && <a className="account-link" href={adminHref}
-        aria-current={hash === adminHref ? 'page' : undefined}>Quản trị sự kiện</a>}
+        aria-current={hash === adminHref || hash.startsWith(adminHref + '/') ? 'page' : undefined}>Quản trị sự kiện</a>}
       <a className="account-link" href={myBookingsHref} aria-current={hash === myBookingsHref ? 'page' : undefined}>Đơn của tôi</a>
-      <button className="secondary" onClick={() => void leave(false)}>Đăng xuất</button>
+      <button className="secondary logout" aria-label="Đăng xuất" onClick={() => void leave(false)}>
+        <LogOut size={18} /><span>Đăng xuất</span>
+      </button>
     </nav>}
-    {session === null && !signingIn && <a className="secondary route-link" href={signInHref}
+    {session === null && !signingIn && <a className="primary route-link sign-in-link" href={signInHref}
       onClick={() => { returnTo.current = signInReturnHref(hash); clearResume() }}>Đăng nhập</a>}
-  </div></header><main>
+  </div></header><main className={home ? 'home' : undefined}>
     {waitingForSession ? <p role="status">Đang xử lý phiên đăng nhập…</p> :
       !session && signingIn ? <SignIn client={client} notice={notice}
         returnTo={hash === signInHref ? returnTo.current : eventsHref}
         choice={hash === signInHref ? resume?.choice : undefined} /> :
         <>{notice && <p role="alert">{notice}</p>}
           <BookingArea key={access?.userId ?? 'guest'} access={access} onSignIn={requestSignIn}
+            discovery={discovery} resetDiscovery={resetDiscovery}
             resume={hash === resume?.href ? resume.choice : undefined} onResumeHandled={clearResume} /></>}
   </main></>
 }

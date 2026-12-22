@@ -4,6 +4,7 @@ import { Checkout } from '../payments/Checkout'
 import type { BookingStatus } from '../payments/checkoutApi'
 import { money, showTime } from './format'
 import { eventSessionHref, eventsHref, myBookingsHref } from './bookingLinks'
+import { Timer } from 'lucide-react'
 
 interface Detail {
   eventName: string, startsAt: string, seatNumber: string, bookedPrice: string, currency: string,
@@ -96,11 +97,13 @@ export function Booking({bookingId, userId, token, onUnauthorized}: Access & {bo
     {error && <><p role="alert">{error}</p><button className="secondary" onClick={() => reload.current()}>Thử lại</button></>}
     {!error && !detail && <p role="status">Đang tải đơn giữ ghế…</p>}
     {detail && <>
-      {!finished && <h2>{detail.eventName}</h2>}
-      {status === 'PENDING_PAYMENT' && <div className="hold-clock">
-        <span>Còn lại để thanh toán</span><strong role="timer">{clock}</strong>
+      {!finished && <div className="booking-details pending">
+        <h2>{detail.eventName}</h2>
+        {orderDetails}
       </div>}
-      {!finished && orderDetails}
+      {status === 'PENDING_PAYMENT' && <div className="hold-clock">
+        <Timer /><span>Còn lại để thanh toán</span><strong role="timer">{clock}</strong>
+      </div>}
       <Checkout bookingId={bookingId} userId={userId} token={token} onUnauthorized={onUnauthorized}
         snapshot={detail} orderStatus={status ?? detail.status}
         canPay={status === 'PENDING_PAYMENT' && seconds > 0 && !error} onStatus={setPaymentStatus} />

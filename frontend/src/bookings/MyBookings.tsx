@@ -2,6 +2,8 @@ import { CatalogList, type Access } from '../api/CatalogList'
 import { money, showTime } from './format'
 import { bookingStatusLabels, myBookingsPath, type BookingListEntry } from './bookingList'
 import { bookingHref, eventsHref } from './bookingLinks'
+import { ArrowUpRight, CalendarDays } from 'lucide-react'
+import { artwork } from '../catalog/EventArt'
 
 export function MyBookings(access: Access) {
   return <section className="orders-view">
@@ -12,11 +14,13 @@ export function MyBookings(access: Access) {
         const startsAt = showTime.format(new Date(order.startsAt))
         const action = order.status === 'CONFIRMED' && order.ticketCount > 0 ? 'Xem vé' : 'Xem đơn'
         return <li key={order.bookingId}><article className="booking-card" aria-labelledby={titleId}>
+          <div className="cover" aria-hidden="true" data-art={artwork(order.eventName)} />
+          <div className="order-info">
           <div className="booking-card-heading">
             <h2 id={titleId}>{order.eventName}</h2>
             <span className="booking-status" data-status={order.status}>{bookingStatusLabels[order.status]}</span>
           </div>
-          <time dateTime={order.startsAt}>{startsAt}</time>
+          <time dateTime={order.startsAt}><CalendarDays size={18} />{startsAt}</time>
           <dl className="booking-card-details">
             <div><dt>Ghế</dt><dd>{order.seatNumber}</dd></div>
             <div><dt>Giá đã chốt</dt><dd>{money(order.bookedPrice, order.currency)}</dd></div>
@@ -25,8 +29,9 @@ export function MyBookings(access: Access) {
               <dd><time dateTime={order.expiresAt}>{showTime.format(new Date(order.expiresAt))}</time></dd>
             </div>}
           </dl>
-          <a className="secondary route-link" href={bookingHref(order.bookingId)}
-            aria-label={action + ' · ' + order.eventName + ' · Ghế ' + order.seatNumber + ' · ' + startsAt}>{action}</a>
+          <a className="primary route-link" href={bookingHref(order.bookingId)}
+            aria-label={action + ' · ' + order.eventName + ' · Ghế ' + order.seatNumber + ' · ' + startsAt}>{action}<ArrowUpRight size={19} /></a>
+          </div>
         </article></li>
       })}</ul>}
     </CatalogList>

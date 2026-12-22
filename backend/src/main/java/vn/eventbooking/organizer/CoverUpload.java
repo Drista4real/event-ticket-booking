@@ -13,12 +13,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.server.ResponseStatusException;
 
-record CoverUpload(String contentType, byte[] content) {
+public record CoverUpload(String contentType, byte[] content) {
     private static final int MAX_BYTES = 2 * 1024 * 1024;
     private static final byte[] PNG_END = HexFormat.of().parseHex("0000000049454e44ae426082");
     private static final byte[] JPEG_END = HexFormat.of().parseHex("ffd9");
 
-    static CoverUpload read(HttpServletRequest request) {
+    public static CoverUpload read(HttpServletRequest request) {
         long declaredLength = request.getContentLengthLong();
         if (declaredLength > MAX_BYTES) throw tooLarge();
 

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Access } from '../api/CatalogList'
 import { showTime } from '../bookings/format'
+import { RefreshCw } from 'lucide-react'
+import './organizer.css'
 import { organizerEventHref, organizerEventsPath, organizerRequest, OrganizerRequestError } from './organizerApi'
 
 interface Snapshot {
@@ -64,7 +66,7 @@ export default function SeatStats({ access, eventId }: Readonly<{ access: Access
             if (loading) return
             setResult({ status: 'loading' })
             setReload(value => value + 1)
-          }}>{result.status === 'error' ? 'Thử lại' : 'Làm mới'}</button>}
+          }}><RefreshCw size={17} />{result.status === 'error' ? 'Thử lại' : 'Làm mới'}</button>}
       </div>
       {result.status === 'error' && <p role="alert">{result.message}</p>}
       {snapshot && <table>
