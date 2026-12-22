@@ -36,17 +36,22 @@ class CatalogQuery {
     record ShowTime(UUID sessionId, Instant startsAt) {}
     record EventCard(UUID eventId, String name, String imageUrl, Instant nextStartsAt,
                      @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceFrom,
-                     @JsonInclude(JsonInclude.Include.NON_NULL) String location, List<ShowTime> sessions) {}
+                     @JsonInclude(JsonInclude.Include.NON_NULL) String location,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) String category,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) String city,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) String address, List<ShowTime> sessions) {}
     record EventDetail(UUID eventId, String name, String imageUrl, Instant nextStartsAt,
                        @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal priceFrom, List<Session> sessions,
                        @JsonInclude(JsonInclude.Include.NON_NULL) String description,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) String location) {
-        EventDetail(EventCard card, List<Session> sessions, EventText text) {
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String location,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String category,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String city,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String address) {
+        EventDetail(EventCard card, List<Session> sessions, String description) {
             this(card.eventId(), card.name(), card.imageUrl(), card.nextStartsAt(), card.priceFrom(), sessions,
-                    text.description(), text.location());
+                    description, card.location(), card.category(), card.city(), card.address());
         }
     }
-    private record EventText(String description, String location) {}
     record Cover(String contentType, byte[] content) {}
     record Seat(UUID seatId, String seatNumber, @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal price,
                 String currency, String status) {}
@@ -57,11 +62,14 @@ class CatalogQuery {
                     WHERE st.event_id=e.id AND st.kind='STOP')""";
     private static final String CARD_QUERY = """
             SELECT e.id, e.name, e.image_url,
+                COALESCE(o.category, e.category) AS category, COALESCE(o.city, e.city) AS city,
+                COALESCE(o.address, e.address) AS address, COALESCE(o.location, e.location) AS location,
                 COALESCE(min(s.starts_at) FILTER (WHERE s.sale_status='OPEN'), min(s.starts_at)) AS next_start,
                 min(ss.price) FILTER (WHERE s.sale_status='OPEN') AS price_from,
             """ + IS_STOPPED + """
              AS stopped
             FROM booking_app.events e
+            LEFT JOIN booking_app.organizer_events o ON o.id=e.id AND o.state='PUBLISHED'
             LEFT JOIN booking_app.event_sessions s ON s.event_id=e.id AND s.starts_at>?
             LEFT JOIN booking_app.session_seats ss ON ss.session_id=s.id
             WHERE e.visibility=?
@@ -91,12 +99,11 @@ class CatalogQuery {
         var cards = new LinkedHashMap<UUID, EventCard>();
         // Aggregate prices before joining the open times. A seat must not multiply a show.
         db.query("WITH cards AS (" + CARD_QUERY + "AND NOT " + IS_STOPPED + """
-                GROUP BY e.id
+                GROUP BY e.id, o.id
                 HAVING min(s.starts_at) IS NOT NULL
             )
-            SELECT c.*, o.location, s.id AS session_id, s.starts_at
+            SELECT c.*, s.id AS session_id, s.starts_at
             FROM cards c
-            LEFT JOIN booking_app.organizer_events o ON o.id=c.id AND o.state='PUBLISHED'
             LEFT JOIN booking_app.event_sessions s
                 ON s.event_id=c.id AND s.sale_status='OPEN' AND s.starts_at>?
             ORDER BY c.next_start, c.id, s.starts_at, s.id
@@ -104,7 +111,7 @@ class CatalogQuery {
             UUID id = row.getObject("id", UUID.class);
             EventCard item = cards.get(id);
             if (item == null) {
-                item = card(row, row.getString("location"));
+                item = card(row);
                 cards.put(id, item);
             }
             UUID sessionId = row.getObject("session_id", UUID.class);
@@ -117,16 +124,16 @@ class CatalogQuery {
 
     EventDetail event(UUID eventId, Scope scope) {
         Instant now = clock.instant();
-        var card = db.query(CARD_QUERY + "AND e.id=? GROUP BY e.id", rows -> {
+        var card = db.query(CARD_QUERY + "AND e.id=? GROUP BY e.id, o.id", rows -> {
             requireAvailable(rows);
-            return card(rows, null);
+            return card(rows);
         }, Timestamp.from(now), scope.visibility(), eventId);
-        var text = db.query("""
-                SELECT description, location FROM booking_app.organizer_events
-                WHERE id=? AND state='PUBLISHED'
-                """, (row, index) -> new EventText(row.getString("description"), row.getString("location")), eventId)
-                .stream().findFirst().orElse(new EventText(null, null));
-        return new EventDetail(card, sessions(eventId, scope, now), text);
+        String description = db.queryForObject("""
+                SELECT COALESCE(o.description, e.description) FROM booking_app.events e
+                LEFT JOIN booking_app.organizer_events o ON o.id=e.id AND o.state='PUBLISHED'
+                WHERE e.id=?
+                """, String.class, eventId);
+        return new EventDetail(card, sessions(eventId, scope, now), description);
     }
 
     Cover publicCover(UUID eventId, UUID version) {
@@ -189,11 +196,12 @@ class CatalogQuery {
                 }, Timestamp.from(now), sessionId, scope.visibility(), scope.visibility());
     }
 
-    private static EventCard card(ResultSet row, String location) throws SQLException {
+    private static EventCard card(ResultSet row) throws SQLException {
         Timestamp next = row.getTimestamp("next_start");
         return new EventCard(row.getObject("id", UUID.class), row.getString("name"),
                 CoverUrls.safeImageUrl(row.getString("image_url")), next == null ? null : next.toInstant(),
-                row.getBigDecimal("price_from"), location, new ArrayList<>());
+                row.getBigDecimal("price_from"), row.getString("location"), row.getString("category"),
+                row.getString("city"), row.getString("address"), new ArrayList<>());
     }
 
     private static void requireAvailable(ResultSet rows) throws SQLException {

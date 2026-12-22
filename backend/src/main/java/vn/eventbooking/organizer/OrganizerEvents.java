@@ -16,14 +16,19 @@ import tools.jackson.databind.JsonNode;
 @Service
 class OrganizerEvents {
     record Summary(UUID id, String name, String state) {}
-    record Event(UUID id, String name, String state, String description, String location) {}
+    record Event(UUID id, String name, String state, String description, String location,
+                 String category, String city, String address) {}
     record Details(UUID id, String name, String state, String description, String location,
+                   String category, String city, String address,
                    List<OrganizerSlots.Slot> slots, UUID coverVersion) {}
 
-    private static final Set<String> EDITABLE = Set.of("name", "description", "location");
+    private static final Set<String> EDITABLE = Set.of("name", "description", "location", "category", "city", "address");
+    private static final Set<String> CATEGORIES = Set.of("MUSIC", "WORKSHOP", "SPORT", "ART", "CONFERENCE", "FILM", "OTHER");
+    private static final String FIELDS = "id, name, state, description, location, category, city, address";
     private static final RowMapper<Event> EVENT = (row, index) -> new Event(
             row.getObject("id", UUID.class), row.getString("name"), row.getString("state"),
-            row.getString("description"), row.getString("location"));
+            row.getString("description"), row.getString("location"), row.getString("category"),
+            row.getString("city"), row.getString("address"));
 
     private final JdbcTemplate jdbc;
 
@@ -50,8 +55,8 @@ class OrganizerEvents {
         requireOrganizer(subject);
         return jdbc.queryForObject("""
                 INSERT INTO booking_app.organizer_events (id, owner_subject, name) VALUES (?, ?, ?)
-                RETURNING id, name, state, description, location
-                """, EVENT, UUID.randomUUID(), subject, requiredText(name, "NAME_REQUIRED"));
+                RETURNING %s
+                """.formatted(FIELDS), EVENT, UUID.randomUUID(), subject, requiredText(name, "NAME_REQUIRED"));
     }
 
     Event get(UUID subject, UUID id) {
@@ -62,7 +67,7 @@ class OrganizerEvents {
     Details details(UUID subject, UUID id) {
         Event event = get(subject, id);
         return new Details(event.id(), event.name(), event.state(), event.description(), event.location(),
-                slots(id), coverVersion(id));
+                event.category(), event.city(), event.address(), slots(id), coverVersion(id));
     }
 
     List<OrganizerSlots.Slot> slots(UUID id) {
@@ -94,30 +99,36 @@ class OrganizerEvents {
         }
 
         if ("PUBLISHED".equals(current.state())) {
-            if (changes.has("name") || changes.has("location")) {
+            if (changes.size() != 1 || !changes.has("description")) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "PUBLISHED_EVENT_FIELDS_LOCKED");
             }
             return jdbc.queryForObject("""
                     UPDATE booking_app.organizer_events SET description=? WHERE id=? AND owner_subject=?
-                    RETURNING id, name, state, description, location
-                    """, EVENT, requiredText(changes.get("description"), "DESCRIPTION_REQUIRED"), id, subject);
+                    RETURNING %s
+                    """.formatted(FIELDS), EVENT, requiredText(changes.get("description"), "DESCRIPTION_REQUIRED"), id, subject);
         }
 
         String name = changes.has("name") ? requiredText(changes.get("name"), "NAME_REQUIRED") : current.name();
         String description = changes.has("description") ? optionalText(changes.get("description")) : current.description();
         String location = changes.has("location") ? optionalText(changes.get("location")) : current.location();
+        String category = changes.has("category") ? optionalText(changes.get("category")) : current.category();
+        String city = changes.has("city") ? singleLine(changes.get("city"), 80) : current.city();
+        String address = changes.has("address") ? singleLine(changes.get("address"), 240) : current.address();
+        if (category != null && !CATEGORIES.contains(category)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_CATEGORY");
+        }
         return jdbc.queryForObject("""
-                UPDATE booking_app.organizer_events SET name=?, description=?, location=?
+                UPDATE booking_app.organizer_events SET name=?, description=?, location=?, category=?, city=?, address=?
                 WHERE id=? AND owner_subject=?
-                RETURNING id, name, state, description, location
-                """, EVENT, name, description, location, id, subject);
+                RETURNING %s
+                """.formatted(FIELDS), EVENT, name, description, location, category, city, address, id, subject);
     }
 
     private Event ownedEvent(UUID subject, UUID id, boolean lock) {
         String query = """
-                SELECT id, name, state, description, location FROM booking_app.organizer_events
+                SELECT %s FROM booking_app.organizer_events
                 WHERE id=? AND owner_subject=?
-                """;
+                """.formatted(FIELDS);
         return DataAccessUtils.optionalResult(jdbc.query(query + (lock ? "FOR UPDATE" : ""), EVENT, id, subject))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
@@ -130,6 +141,15 @@ class OrganizerEvents {
         String text = optionalText(value);
         if (text == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errorCode);
         return text;
+    }
+
+    private static String singleLine(JsonNode value, int limit) {
+        String text = optionalText(value);
+        if (text == null) return null;
+        if (text.length() > limit || text.chars().anyMatch(Character::isISOControl)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_EVENT_FIELDS");
+        }
+        return text.replaceAll("[\\p{Z} ]+", " ");
     }
 
     private static String optionalText(JsonNode value) {

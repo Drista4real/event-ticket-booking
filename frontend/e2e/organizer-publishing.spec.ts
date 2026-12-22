@@ -16,7 +16,8 @@ interface Slot { id: string, startsAt: string, seatCount: number, priceVnd: stri
 
 function fixture() {
   const slots: Slot[] = []
-  let event = { id: eventId, name: eventName, description: '', location: '', state: 'DRAFT' }
+  let event = { id: eventId, name: eventName, description: '', location: '', state: 'DRAFT',
+    category: '', city: '', address: '' }
   let created = false
   let seatStatus = 'AVAILABLE'
   const bookedAt = new Date()
@@ -29,7 +30,8 @@ function fixture() {
   const token = (user: User) => [encode({ alg: 'ES256', typ: 'JWT' }),
     encode({ sub: users[user], exp: expires, role: 'authenticated' }), 'dGVzdA'].join('.')
   const role = (authorization?: string) => (Object.keys(users) as User[]).find(user => authorization === 'Bearer ' + token(user))
-  const card = () => ({ eventId, name: eventName, imageUrl: null, priceFrom: '150000.00', nextStartsAt: slots[0]?.startsAt })
+  const card = () => ({ eventId, name: eventName, imageUrl: null, priceFrom: '150000.00', nextStartsAt: slots[0]?.startsAt,
+    category: event.category, city: event.city, location: event.location, address: event.address })
   const order = () => ({
     bookingId, sessionId: 'early', seatId: 'a01', seatNumber: 'A01', eventName, expiresAt,
     bookedPrice: '150000.00', currency: 'VND', serverNow: bookedAt.toISOString(), startsAt: slots[0].startsAt,
@@ -159,12 +161,18 @@ test('Mai publishes, Lan buys A01 and reopens the ticket, and An cannot see Mai�
     await page.getByRole('link', { name: eventName }).click()
     await page.getByLabel('Mô tả').fill('Tự làm một chiếc cốc')
     await page.getByLabel('Địa điểm').fill('Quận 3')
+    await page.getByLabel('Danh mục').selectOption('WORKSHOP')
+    await page.getByLabel('Tỉnh, thành phố').fill('TP. HCM')
+    await page.getByLabel('Địa chỉ').fill('12 đường Tú Xương')
     await page.getByRole('button', { name: 'Lưu bản nháp' }).click()
     await expect(page.getByText('Đã lưu bản nháp.')).toBeVisible()
     await addSlot(page, '19:00', '20', '150000')
     await addSlot(page, '21:00', '12', '180000')
     await page.getByRole('button', { name: 'Xuất bản', exact: true }).click()
     await page.getByRole('button', { name: 'Xác nhận xuất bản' }).click()
+    await expect(page.getByLabel('Danh mục')).toBeDisabled()
+    await expect(page.getByLabel('Tỉnh, thành phố')).not.toBeEditable()
+    await expect(page.getByLabel('Địa chỉ')).not.toBeEditable()
     await page.getByRole('link', { name: 'Thống kê ghế' }).click()
 
     const table = page.getByRole('table', { name: 'Số ghế theo suất' })
@@ -174,7 +182,10 @@ test('Mai publishes, Lan buys A01 and reopens the ticket, and An cannot see Mai�
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 
     await lan.goto('/')
+    await lan.getByRole('searchbox').fill('tu xuong sai gon gom')
     await lan.getByRole('link', { name: /Workshop làm gốm/ }).click()
+    await expect(lan.getByText('Quận 3, 12 đường Tú Xương, TP. HCM')).toBeVisible()
+    await expect(lan.getByText('Workshop', { exact: true })).toBeVisible()
     await lan.getByRole('radio', { name: /19:00/ }).click()
     await lan.getByRole('radio', { name: /A01.*Còn trống/ }).click()
     const hold = lan.getByRole('button', { name: 'Giữ ghế', exact: true })

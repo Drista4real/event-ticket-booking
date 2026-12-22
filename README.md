@@ -8,8 +8,8 @@
 
 | Vai trò | Thao tác |
 |---|---|
-| Khách mua vé | Xem sự kiện và chọn suất trên điện thoại hoặc máy tính. Chọn ghế, đăng nhập, xác nhận giá và giữ ghế. Thanh toán thử trong hạn rồi mở lại vé trong **Đơn của tôi**. |
-| Người tổ chức | Vào **Sự kiện của tôi**, tạo bản nháp, thêm ảnh, lịch, giá và số ghế. Xuất bản rồi xem số ghế trống, đang giữ và đã bán theo suất. |
+| Khách mua vé | Tìm theo tên, danh mục hoặc địa điểm, kể cả khi gõ không dấu. Lọc theo tỉnh/thành và lịch, chọn suất, chọn ghế, đăng nhập rồi giữ ghế. Thanh toán thử trong hạn rồi mở lại vé trong **Đơn của tôi**. |
+| Người tổ chức | Vào **Sự kiện của tôi**, tạo bản nháp, nhập danh mục và địa điểm, thêm ảnh, lịch, giá và số ghế. Xuất bản rồi xem số ghế trống, đang giữ và đã bán theo suất. |
 | Quản trị viên | Vào [Quản trị sự kiện](https://event-ticket-booking-demo.onrender.com/admin), tìm theo tên hoặc mã, thay hoặc gỡ ảnh bìa, ngừng bán, mở bán lại và xem lịch sử quyết định. |
 
 Nếu demo vừa khởi động, chờ tối đa hai phút rồi kiểm tra [trạng thái ứng dụng](https://event-ticket-booking-demo.onrender.com/healthz) và [danh mục công khai](https://event-ticket-booking-demo.onrender.com/api/v1/catalog/events). Khi ứng dụng trả `UP` và danh mục trả `[]`, kiểm tra lịch suất tương lai và trạng thái mở bán. Xem [hướng dẫn vận hành demo](specs/004-shared-demo/quickstart.md).
@@ -36,7 +36,7 @@ Pop-Location
 
 ## Chạy ứng dụng với Supabase dev
 
-**Backend.** Cấu hình kết nối JDBC, tài khoản Flyway và JWT theo [hướng dẫn backend](backend/README.md). Dùng project phát triển riêng. Nếu dùng role runtime riêng, đối chiếu [quyền JDBC sau Flyway V8](specs/008-reopen-event-sales/quickstart.md#quyền-jdbc-sau-flyway-v8), [quyền quản lý ảnh bìa sau V9](backend/README.md#ảnh-bìa-sự-kiện-v9) và [quyền lưu ảnh đại diện sau V10](backend/README.md#ảnh-đại-diện-v10). Trong cửa sổ PowerShell thứ nhất, chạy từ gốc repo.
+**Backend.** Cấu hình kết nối JDBC, tài khoản Flyway và JWT theo [hướng dẫn backend](backend/README.md). Dùng project phát triển riêng. Nếu dùng role runtime riêng, đối chiếu [quyền JDBC sau Flyway V8](specs/008-reopen-event-sales/quickstart.md#quyền-jdbc-sau-flyway-v8), [quyền quản lý ảnh bìa sau V9](backend/README.md#ảnh-bìa-sự-kiện-v9), [quyền lưu ảnh đại diện sau V10](backend/README.md#ảnh-đại-diện-v10) và [quyền sửa dữ liệu sự kiện sau V11](specs/009-event-discovery/quickstart.md). Trong cửa sổ PowerShell thứ nhất, chạy từ gốc repo.
 
 ```powershell
 Set-Location backend
@@ -63,6 +63,7 @@ Vite chuyển tiếp `/api` tới backend ở cổng 8080. Xem [cấu hình fron
 | Đặt vé | [001 · Giữ ghế theo suất](specs/001-session-seat-hold/spec.md) · [002 · Thanh toán và cấp vé](specs/002-booking-payment/spec.md) · [003 · Đặt vé trên web](specs/003-web-booking/spec.md) |
 | Demo và giao diện | [004 · Demo dùng chung](specs/004-shared-demo/spec.md) · [005 · Đặt vé trên điện thoại](specs/005-mobile-booking/spec.md) |
 | Tổ chức và quản trị | [006 · Xuất bản sự kiện](specs/006-organizer-publishing/spec.md) · [007 · Quản trị và ngừng bán](specs/007-admin-events/spec.md) · [008 · Mở bán lại và lịch sử](specs/008-reopen-event-sales/spec.md) |
+| Khám phá | [009 · Dữ liệu sự kiện, danh mục, địa điểm và tìm kiếm](specs/009-event-discovery/spec.md) · [Quyền JDBC và kiểm tra sau V11](specs/009-event-discovery/quickstart.md) |
 
 ## Chọn tính năng 001 trong Spec Kit bằng PowerShell
 

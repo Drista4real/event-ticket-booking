@@ -25,7 +25,8 @@ import {
 import { CatalogResource, readList, readResource } from '../api/CatalogList'
 import { eventHref, eventSessionHref } from '../bookings/bookingLinks'
 import { money } from '../bookings/format'
-import { artwork, category, Cover, date, posterTitle, searchable, time, type EventCard } from './EventArt'
+import { artwork, category, Cover, date, posterTitle, time, type EventCard } from './EventArt'
+import { categoryLabels, cityOf, eventPlace, featuredCities, matchesSearch, searchTerms } from './eventMetadata'
 import { useSavedEvents } from './useSavedEvents'
 import { Hero } from './Hero'
 import { About, scrollToSection } from './About'
@@ -47,22 +48,14 @@ type Controls = { discovery: Discovery; update: (next: Discovery) => void }
 const initial: Discovery = { query: '', calendar: false }
 const categories = [
   ['Tất cả', LayoutGrid, '#f1f2f5'],
-  ['Âm nhạc', Music2, '#ffe1ea'],
-  ['Workshop', Palette, '#ffe9bf'],
-  ['Thể thao', Trophy, '#d9f3d1'],
-  ['Nghệ thuật', Drama, '#e6dbff'],
-  ['Hội thảo', Mic2, '#d9ecff'],
-  ['Điện ảnh', Film, '#ffded2'],
-  ['Khác', Ticket, '#eeeef2'],
+  [categoryLabels.MUSIC, Music2, '#ffe1ea'],
+  [categoryLabels.WORKSHOP, Palette, '#ffe9bf'],
+  [categoryLabels.SPORT, Trophy, '#d9f3d1'],
+  [categoryLabels.ART, Drama, '#e6dbff'],
+  [categoryLabels.CONFERENCE, Mic2, '#d9ecff'],
+  [categoryLabels.FILM, Film, '#ffded2'],
+  [categoryLabels.OTHER, Ticket, '#eeeef2'],
 ] as const
-const cities = ['Hà Nội', 'TP. HCM', 'Đà Nẵng']
-function cityOf(event: EventCard) {
-  const place = searchable(event.location ?? '')
-  if (/\bha noi\b/.test(place)) return cities[0]
-  if (/\b(ho chi minh|tp\.?\s*hcm|sai gon|hcm)\b/.test(place)) return cities[1]
-  if (/\bda nang\b/.test(place)) return cities[2]
-  return ''
-}
 const dayName = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'Asia/Ho_Chi_Minh' })
 function localDay(iso: string) {
   return date.format(new Date(iso))
@@ -106,7 +99,7 @@ export function CatalogTools({ discovery: d, update }: Controls) {
     <>
       <button className="citybtn" onClick={() => update({ ...d, overlay: 'city' })}>
         <MapPin size={18} />
-        {d.city || 'Toàn quốc'}
+        <span className="city-label">{d.city || 'Toàn quốc'}</span>
         <ChevronDown size={15} />
       </button>
       <form
@@ -170,12 +163,18 @@ export function CatalogTools({ discovery: d, update }: Controls) {
 
 type Slot = { startsAt: string; sessionId?: string }
 type Row = { event: EventCard; genre: string; city: string; slots: Slot[]; stamp: string }
+function scheduleDays(rows: Row[]) {
+  return [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>
+    a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join(''))
+  )
+}
+
 function makeRow(event: EventCard, slots: Slot[]): Row {
   const stamp = event.nextStartsAt ? localDay(event.nextStartsAt) : ''
   return {
     event,
     city: cityOf(event),
-    genre: category(event.name),
+    genre: category(event),
     stamp,
     slots: slots.length ? slots : event.nextStartsAt ? [{ startsAt: event.nextStartsAt }] : [],
   }
@@ -207,7 +206,7 @@ function useSchedules(events: EventCard[]) {
 }
 
 function Categories({ rows, genre, choose }: { rows: Row[]; genre?: string; choose: (name: string) => void }) {
-  const items = categories.filter(([name]) => name !== 'Khác' || rows.some((r) => r.genre === name))
+  const items = categories.filter(([name]) => name !== 'Khác' || name === genre || rows.some((r) => r.genre === name))
   return (
     <div
       role="toolbar"
@@ -311,7 +310,8 @@ function Featured({ rows, reset }: { rows: Row[]; reset: () => void }) {
 }
 
 function EventTile({ row, mini, saved, toggle }: { row: Row; mini: boolean; saved: boolean; toggle: () => void }) {
-  const { event: e, stamp, slots, city } = row
+  const { event: e, stamp, slots, genre } = row
+  const place = eventPlace(e)
   const hours = [
     ...new Set(slots.filter((s) => localDay(s.startsAt) === stamp).map((s) => time.format(new Date(s.startsAt)))),
   ].slice(0, 2)
@@ -339,13 +339,16 @@ function EventTile({ row, mini, saved, toggle }: { row: Row; mini: boolean; save
           {!!hours.length && (
             <span className="line">
               <Clock3 size={16} />
-              {hours.join(' · ')}
+              <span>
+                {hours.join(' · ')}
+                {e.category && <strong className={hours.length > 1 ? 'tile-category multiple' : 'tile-category'}> {genre}</strong>}
+              </span>
             </span>
           )}
-          {e.location && (
+          {place && (
             <span className="line">
               <MapPin size={16} />
-              <span>{city || e.location}</span>
+              <span title={place}>{place}</span>
             </span>
           )}
           <div className="tear">
@@ -368,6 +371,7 @@ function EventTile({ row, mini, saved, toggle }: { row: Row; mini: boolean; save
 
 function ScheduleEvent({ row, day }: Readonly<{ row: Row; day: string }>) {
   const { event, slots, genre } = row
+  const place = eventPlace(event)
   const today = slots.filter((slot) => localDay(slot.startsAt) === day)
   if (!today.length) return null
   return (
@@ -379,10 +383,10 @@ function ScheduleEvent({ row, day }: Readonly<{ row: Row; day: string }>) {
           {event.priceFrom != null && <span>Từ {money(event.priceFrom, 'đ')}</span>}
         </div>
         <h3>{posterTitle(event.name)}</h3>
-        {event.location && (
+        {place && (
           <span className="line">
             <MapPin size={16} aria-hidden="true" />
-            {event.location}
+            {place}
           </span>
         )}
       </div>
@@ -465,6 +469,7 @@ function Schedule({ rows, days }: Readonly<{ rows: Row[]; days: string[] }>) {
 }
 function Options({
   rows,
+  cities,
   d,
   apply,
   close,
@@ -472,6 +477,7 @@ function Options({
   toggle,
 }: {
   rows: Row[]
+  cities: string[]
   d: Discovery
   apply: (next: Discovery) => void
   close: () => void
@@ -510,7 +516,7 @@ function Options({
       <div className="panel">
         <div className="inside">
           <h2 id="options-title">
-            {d.overlay === 'saved' ? 'Sự kiện đã lưu' : isCity ? 'Chọn thành phố' : 'Danh mục'}
+            {d.overlay === 'saved' ? 'Sự kiện đã lưu' : isCity ? 'Chọn tỉnh, thành phố' : 'Danh mục'}
           </h2>
           <button className="circle close-modal" aria-label="Đóng" onClick={close}>
             <X />
@@ -546,7 +552,8 @@ function Options({
           ) : (
             <div className="options">
               {options.map((label, i) => (
-                <button key={label} onClick={() => apply({ ...d, [isCity ? 'city' : 'genre']: i ? label : '' })}>
+                <button key={label} aria-pressed={(chosen || options[0]) === label}
+                  onClick={() => apply({ ...d, [isCity ? 'city' : 'genre']: i ? label : '' })}>
                   {isCity ? <MapPin /> : <Ticket />}
                   {label}
                   {(chosen || options[0]) === label && <Check />}
@@ -569,30 +576,27 @@ function Results({ events, discovery: d, update, account, query }: {
     [all, setAll] = useState(false)
   const { saved, toggle } = useSavedEvents(account)
   const rows = useSchedules(events)
+  const places = new Map<string, { label: string; count: number }>()
+  for (const { city } of rows) {
+    const key = searchTerms(city)
+    if (!key) continue
+    const place = places.get(key)
+    if (place) place.count++
+    else places.set(key, { label: city, count: 1 })
+  }
+  const cities = Array.from(places.values(), place => place.label).sort((a, b) => a.localeCompare(b, 'vi'))
   const count = rows.filter((r) => saved.includes(r.event.eventId)).length
   useEffect(() => {
     if (count !== (d.savedCount ?? 0)) update({ ...d, savedCount: count })
   }, [d, count, update])
   const list = layout ?? !!query
   const filtered = !!(d.city || d.genre || d.month || d.weekend || d.day)
-  const days = [...new Set(rows.flatMap((r) => r.slots.map((s) => localDay(s.startsAt))))].sort((a, b) =>
-    a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join(''))
-  )
+  const days = scheduleDays(rows)
   const months = [...new Set(days.map((day) => day.slice(3)))]
   const matches = rows.flatMap((r) => {
-    if ((d.city && d.city !== r.city) || (d.genre && d.genre !== r.genre)) return []
-    if (
-      !searchable(
-        [
-          r.event.name,
-          r.genre,
-          r.city,
-          r.event.location,
-          r.city === cities[1] ? 'tphcm ho chi minh sai gon' : '',
-        ].join(' ')
-      ).includes(query)
-    )
-      return []
+    if (d.city && searchTerms(d.city) !== searchTerms(r.city)) return []
+    if (d.genre && d.genre !== r.genre) return []
+    if (!matchesSearch(r.event, r.genre, r.city, query)) return []
     const slots = r.slots.filter((slot) => {
       const day = localDay(slot.startsAt)
       return (
@@ -646,6 +650,7 @@ function Results({ events, discovery: d, update, account, query }: {
         {d.overlay && (
           <Options
             rows={rows}
+            cities={cities}
             d={d}
             apply={apply}
             saved={saved}
@@ -679,7 +684,7 @@ function Results({ events, discovery: d, update, account, query }: {
         <div className="sectop">
           <h1 id="upcoming" tabIndex={-1} aria-live="polite">
             {d.calendar ? 'Lịch sự kiện' : query ? 'Kết quả tìm kiếm' : 'Sự kiện sắp tới'}
-            {query && <small>{matches.length} sự kiện phù hợp</small>}
+            {(query || filtered) && <small>{matches.length} sự kiện phù hợp</small>}
           </h1>
           {!d.calendar && (
             <div className="switch">
@@ -709,7 +714,7 @@ function Results({ events, discovery: d, update, account, query }: {
             aria-label="Lọc theo thành phố"
           >
             <MapPin size={17} />
-            {d.city || 'Toàn quốc'}
+            <span className="city-label">{d.city || 'Toàn quốc'}</span>
             <ChevronDown size={14} />
           </button>
           <button
@@ -797,20 +802,20 @@ function Results({ events, discovery: d, update, account, query }: {
       </section>
       {full && (
         <>
-          <Schedule rows={rows} days={days} />
-          <section className="wrap section places show">
+          <Schedule rows={matches} days={filtered ? scheduleDays(matches) : days} />
+          {cities.length > 0 && <section className="wrap section places show">
             <div className="sectop">
-              <h2>Khám phá theo thành phố</h2>
+              <h2>Khám phá theo tỉnh, thành</h2>
             </div>
             <div className="placegrid">
-              {cities.map((city, i) => (
+              {featuredCities.map((city, i) => places.has(searchTerms(city)) && (
                 <button key={city} onClick={() => apply({ ...initial, city })}>
                   <span className="art location">
                     <span className="sprite bg-locations" style={{ backgroundPosition: i * 50 + '% 0%' }} />
                   </span>
                   <div>
                     <h3>{city}</h3>
-                    <span>{rows.filter((r) => r.city === city).length} sự kiện</span>
+                    <span>{places.get(searchTerms(city))?.count} sự kiện</span>
                   </div>
                   <i className="circle">
                     <ArrowUpRight size={22} />
@@ -818,12 +823,20 @@ function Results({ events, discovery: d, update, account, query }: {
                 </button>
               ))}
             </div>
-          </section>
+            <div className="other-cities">
+              {cities.filter(city => !featuredCities.includes(city)).map(city =>
+                <button className="pill" key={city} onClick={() => apply({ ...initial, city })}>
+                  <MapPin size={17} />{city} · {places.get(searchTerms(city))?.count} sự kiện
+                </button>
+              )}
+            </div>
+          </section>}
         </>
       )}
       {d.overlay && (
         <Options
           rows={rows}
+          cities={cities}
           d={d}
           apply={apply}
           saved={saved}
@@ -844,7 +857,7 @@ export function Catalog({
   update?: Controls['update']
   account?: string
 }) {
-  const query = useDeferredValue(searchable(discovery.query))
+  const query = useDeferredValue(searchTerms(discovery.query))
   return (
     <section className="catalog-home">
       <CatalogResource<EventCard[]> path="/catalog/events" noun="sự kiện" read={readList<EventCard>}>

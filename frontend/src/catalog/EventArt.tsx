@@ -1,22 +1,19 @@
 import { useState } from 'react'
 import { Ticket } from 'lucide-react'
+import { categoryLabels, searchable, type EventMetadata } from './eventMetadata'
 
-export interface EventCard {
+export interface EventCard extends EventMetadata {
   eventId: string
   name: string
   nextStartsAt: string | null
   priceFrom: string | null
   imageUrl: string | null
-  location?: string | null
   sessions?: { sessionId?: string; startsAt: string }[]
 }
 
-export function searchable(name: string) {
-  return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd').trim()
-}
-
-// The public catalog currently supplies a title, but no category field.
-export function category(name: string) {
+// Older catalog entries can lack a category. Never override a declared category, including OTHER.
+export function category({ category, name }: EventCard) {
+  if (category && Object.hasOwn(categoryLabels, category)) return categoryLabels[category]
   const title = searchable(name)
   if (/\b(workshop|lop hoc|thuc hanh|cam hoa|pha phin)\b/.test(title)) return 'Workshop'
   if (/\b(hoi thao|toa dam|hoi nghi|talkshow|seminar|conference)\b/.test(title)) return 'Hội thảo'
