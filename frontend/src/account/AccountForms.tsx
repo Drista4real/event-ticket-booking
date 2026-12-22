@@ -185,7 +185,7 @@ export function PersonalInfo(props: AccountProps) {
             >
               Hủy
             </button>
-            <button className="primary" disabled={busy}>
+            <button type="submit" className="primary" disabled={busy}>
               {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
             </button>
           </div>
@@ -281,7 +281,7 @@ export function Security(props: AccountProps) {
           <PasswordField name="confirm" label="Xác nhận mật khẩu mới" />
         </fieldset>
         {feedback}
-        <button className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy}>
           {busy ? 'Đang lưu…' : 'Đổi mật khẩu'}
         </button>
       </form>
