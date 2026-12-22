@@ -63,7 +63,7 @@
 }
 .seat-prompt div { display: flex; gap: .45rem; color: #878491; align-items: end }
 .seat-prompt svg { width: 2.15rem; height: 2.15rem; stroke-width: 1.45 }
-.seat-prompt svg:nth-child(2) { color: var(--accent); fill: #ffe0e9; width: 2.6rem; height: 2.6rem }
+.seat-prompt svg:nth-child(2) { color: var(--accent); fill: var(--accent-light); width: 2.6rem; height: 2.6rem }
 .seat-prompt p { text-align: center; margin: 0; font-size: .95rem; color: var(--muted); text-wrap: balance }
 .session-grid, .seat-grid { display: grid; gap: .75rem; grid-template-columns: minmax(0,1fr) }
 .slot {

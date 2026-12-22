@@ -234,5 +234,5 @@ it('validates the cover file and refuses to overwrite a more recent change', asy
   expect((await screen.findByRole('alert')).textContent).toMatch(/Ảnh đã thay đổi/)
   expect(write).toHaveBeenCalledWith(detail + '/cover', 'Bearer admin', '"none"', 'PUT')
   expect(screen.getByAltText('Ảnh bìa đã lưu').getAttribute('src')).toBe('/old.png')
-  expect(revoke).toHaveBeenCalledWith('blob:preview')
+  await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:preview'))
 })

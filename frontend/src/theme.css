@@ -11,13 +11,14 @@
   --accent-hover: #ffa6be;
   --accent-light: #462335;
   --success: #7ae6bd;
+  --success-light: #173c35;
+  --warning: #ffca94;
+  --warning-light: #463021;
   --danger: #ffabbb;
   --focus: #88c5ff;
   --shadow: 0 5px 22px #07051026;
 }
 
-[data-theme=dark] .payment-overview [data-status=CONFIRMED] { color: var(--success) }
-[data-theme=dark] .payment-overview [data-status=EXPIRED] { color: #ffbf94 }
 [data-theme=dark] .gplus .categories i { color: #201c27 }
 [data-theme=dark] .gplus .categories .chosen i { color: white; background: var(--action) !important }
 [data-theme=dark] .gplus .print { background: #411c33 }
@@ -25,7 +26,6 @@
 [data-theme=dark] .gplus .panel { border: 1px solid var(--line) }
 [data-theme=dark] .gplus .like { color: var(--ink) }
 [data-theme=dark] .gplus .like:is(.hit,:hover) { color: var(--accent) }
-.gplus .pill[aria-pressed=true]:hover { color: var(--ink) }
 .gplus .filters option { background: var(--card); color: var(--ink) }
 
 button.theme-button, .gplus button.theme-button {

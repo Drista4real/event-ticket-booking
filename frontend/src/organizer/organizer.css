@@ -4,10 +4,10 @@
 .organizer-panel h2 { display: flex; align-items: center; gap: .65rem }
 .organizer-panel h2 svg, .organizer-events a svg { color: var(--accent) }
 .organizer :is(.organizer-events span, .organizer-state) {
-  display: inline-block; padding: .3rem .75rem; background: #fff1d7;
-  color: #764610; font-size: .82rem; font-weight: 700; border-radius: 1rem;
+  display: inline-block; padding: .3rem .75rem; background: var(--warning-light);
+  color: var(--warning); font-size: .82rem; font-weight: 700; border-radius: 1rem;
 }
-.organizer .organizer-panel [data-state=PUBLISHED] { color: #096444; background: #def6eb }
+.organizer .organizer-panel [data-state=PUBLISHED] { color: var(--success); background: var(--success-light) }
 .organizer-publish .route-link { padding: .45rem .85rem; color: var(--accent); background: var(--accent-light) }
 .organizer-publish .route-link:hover { background: var(--paper) }
 .organizer-sections, .organizer-field { min-width: 0 }
